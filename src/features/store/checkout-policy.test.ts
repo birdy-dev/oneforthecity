@@ -5,7 +5,7 @@ import {
   PRESALE_PAYMENT_CUTOFF_SECONDS,
   getPresaleCheckoutExpiration,
   getStripeCheckoutIdempotencyKey,
-} from "@src/features/store/checkout-policy";
+} from "@/src/features/store/checkout-policy";
 
 describe("presale checkout deadline", () => {
   it("uses Stripe's normal 24-hour expiry when the deadline is more than a day away", () => {

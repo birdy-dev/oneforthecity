@@ -3,15 +3,15 @@ import { cn } from "cn";
 import { useEffect, useRef, useState } from "react";
 import { redirectToCheckout, useShoppingCart } from "use-shopping-cart";
 
-import { buttonStyles } from "@src/components/button";
+import { buttonStyles } from "@/src/components/button";
 import {
   beginCheckout,
   finishCheckout,
   getOrCreateCheckoutAttemptId,
   subscribeToCheckoutPageRestore,
   withCheckoutTimeout,
-} from "@src/features/store/checkout-attempt";
-import { createCheckoutSession } from "@src/features/store/checkout-button.functions";
+} from "@/src/features/store/checkout-attempt";
+import { createCheckoutSession } from "@/src/features/store/checkout-button.functions";
 
 type CheckoutCartEntry = {
   productId?: string;

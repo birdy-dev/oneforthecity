@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-import { Container } from "@src/components/container";
-import { Footer } from "@src/components/footer";
-import { HomeButton } from "@src/components/home-button";
-import { People } from "@src/routes/2024/-components/people";
-import { Schedule } from "@src/routes/2024/-components/schedule";
-import { Sponsors } from "@src/routes/2024/-components/sponsors";
+import { Container } from "@/src/components/container";
+import { Footer } from "@/src/components/footer";
+import { HomeButton } from "@/src/components/home-button";
+import { People } from "@/src/routes/2024/-components/people";
+import { Schedule } from "@/src/routes/2024/-components/schedule";
+import { Sponsors } from "@/src/routes/2024/-components/sponsors";
 
 export const Route = createFileRoute("/2024/")({
   head: () => ({

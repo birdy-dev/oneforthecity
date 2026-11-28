@@ -3,8 +3,8 @@ import { cn } from "cn";
 import { useEffect } from "react";
 import { useShoppingCart } from "use-shopping-cart";
 
-import { buttonStyles } from "@src/components/button";
-import { clearCheckoutAttempt } from "@src/features/store/checkout-attempt";
+import { buttonStyles } from "@/src/components/button";
+import { clearCheckoutAttempt } from "@/src/features/store/checkout-attempt";
 
 export function SuccessPage() {
   const { clearCart } = useShoppingCart();

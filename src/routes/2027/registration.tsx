@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-import { Container } from "@src/components/container";
+import { Container } from "@/src/components/container";
 
 export const Route = createFileRoute("/2027/registration")({
   head: () => ({

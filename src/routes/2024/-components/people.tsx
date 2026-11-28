@@ -1,13 +1,13 @@
-import { Container } from "@src/components/container";
-import curtisImage from "@src/images/avatars/curtis.jpg";
-import dizzylockImage from "@src/images/avatars/dizzylock.jpg";
-import djbennyImage from "@src/images/avatars/dj-benny.jpg";
-import djroxswiftImage from "@src/images/avatars/dj-roxswift.jpg";
-import genieImage from "@src/images/avatars/genie.png";
-import jamalAliImage from "@src/images/avatars/jamal-ali.png";
-import jinImage from "@src/images/avatars/jin.png";
-import slimBoogieImage from "@src/images/avatars/slim-boogie.jpg";
-import ynotImage from "@src/images/avatars/ynot.jpg";
+import { Container } from "@/src/components/container";
+import curtisImage from "@/src/images/avatars/curtis.jpg";
+import dizzylockImage from "@/src/images/avatars/dizzylock.jpg";
+import djbennyImage from "@/src/images/avatars/dj-benny.jpg";
+import djroxswiftImage from "@/src/images/avatars/dj-roxswift.jpg";
+import genieImage from "@/src/images/avatars/genie.png";
+import jamalAliImage from "@/src/images/avatars/jamal-ali.png";
+import jinImage from "@/src/images/avatars/jin.png";
+import slimBoogieImage from "@/src/images/avatars/slim-boogie.jpg";
+import ynotImage from "@/src/images/avatars/ynot.jpg";
 
 type Category = {
   name: string;

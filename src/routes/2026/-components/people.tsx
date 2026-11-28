@@ -1,10 +1,10 @@
-import emmaImage from "@src/routes/2026/-components/emma.jpg?url";
-import genieImage from "@src/routes/2026/-components/genie.png?url";
-import ladycImage from "@src/routes/2026/-components/lady-c.jpg?url";
-import nobunagaImage from "@src/routes/2026/-components/nobunaga.jpg?url";
-import ontonImage from "@src/routes/2026/-components/onton.jpg?url";
-import rubixImage from "@src/routes/2026/-components/rubix.jpg?url";
-import stormImage from "@src/routes/2026/-components/storm.jpg?url";
+import emmaImage from "@/src/routes/2026/-components/emma.jpg?url";
+import genieImage from "@/src/routes/2026/-components/genie.png?url";
+import ladycImage from "@/src/routes/2026/-components/lady-c.jpg?url";
+import nobunagaImage from "@/src/routes/2026/-components/nobunaga.jpg?url";
+import ontonImage from "@/src/routes/2026/-components/onton.jpg?url";
+import rubixImage from "@/src/routes/2026/-components/rubix.jpg?url";
+import stormImage from "@/src/routes/2026/-components/storm.jpg?url";
 
 type Person = {
   name: string;

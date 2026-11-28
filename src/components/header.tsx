@@ -1,9 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import type { JSX } from "react";
 
-import { Container } from "@src/components/container";
-import { DiamondIcon } from "@src/components/diamond-icon";
-import { Logo } from "@src/components/logo";
+import { Container } from "@/src/components/container";
+import { DiamondIcon } from "@/src/components/diamond-icon";
+import { Logo } from "@/src/components/logo";
 
 export function Header(props: { action?: JSX.Element }) {
   return (

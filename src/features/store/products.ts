@@ -1,4 +1,4 @@
-import type { ProductImage } from "@src/features/store/product-image-carousel";
+import type { ProductImage } from "@/src/features/store/product-image-carousel";
 
 const classicFrontImage = "/store/classic-front.png";
 const classicBackImage = "/store/classic-back.png";

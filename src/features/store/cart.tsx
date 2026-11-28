@@ -2,8 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useShoppingCart } from "use-shopping-cart";
 
-import { buttonStyles } from "@src/components/button";
-import { CheckoutButton } from "@src/features/store/checkout-button";
+import { buttonStyles } from "@/src/components/button";
+import { CheckoutButton } from "@/src/features/store/checkout-button";
 
 type CartItem = {
   formattedPrice?: string;

@@ -15,8 +15,9 @@
 
 - Use `import type` for type-only imports. Let TypeScript infer obvious types
   and use explicit types where they clarify a contract.
-- Use `@src/` for imports within `src/`, including nearby modules and assets.
-  Reuse existing components and helpers when they fit.
+- Use the repository-root alias `@/` for local imports in app code. Use
+  `@/src/` for app modules and assets, including nearby files. Reuse existing
+  components and helpers when they fit.
 - Use Tailwind classes for styling and import `cn` from the `cn` package when
   combining conditional classes.
 

@@ -9,14 +9,14 @@ import {
   inPersonSales,
   orderItems,
   orders,
-} from "@src/features/store/db/schema";
+} from "@/src/features/store/db/schema";
 
 const dbState = vi.hoisted(() => ({
   db: undefined as any,
   sqlite: undefined as Database.Database | undefined,
 }));
 
-vi.mock("@src/features/store/db", () => ({
+vi.mock("@/src/features/store/db", () => ({
   getDb: () => dbState.db,
 }));
 
@@ -26,7 +26,7 @@ import {
   getOrders,
   recordInPersonSale,
   setOrderFulfilled,
-} from "@src/features/store/store-inventory";
+} from "@/src/features/store/store-inventory";
 
 const migrationSql = readFileSync(
   new URL("../../../drizzle/0000_store.sql", import.meta.url),

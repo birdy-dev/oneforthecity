@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
-import { Container } from "@src/components/container";
-import { Logo } from "@src/components/logo";
+import { Container } from "@/src/components/container";
+import { Logo } from "@/src/components/logo";
 
 export function Footer() {
   const [copyrightYear] = useState(() => new Date().getFullYear());

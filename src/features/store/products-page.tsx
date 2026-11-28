@@ -1,8 +1,8 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useShoppingCart } from "use-shopping-cart";
 
-import { ProductImageCarousel } from "@src/features/store/product-image-carousel";
-import { getProductSizes, products } from "@src/features/store/products";
+import { ProductImageCarousel } from "@/src/features/store/product-image-carousel";
+import { getProductSizes, products } from "@/src/features/store/products";
 
 type CartEntry = {
   productId?: string;

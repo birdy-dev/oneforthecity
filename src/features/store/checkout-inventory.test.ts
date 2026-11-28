@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { getUnavailableInventoryMessage } from "@src/features/store/checkout-inventory";
+import { getUnavailableInventoryMessage } from "@/src/features/store/checkout-inventory";
 
 describe("checkout inventory messaging", () => {
   it("identifies each product size without enough stock", () => {

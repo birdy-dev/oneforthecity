@@ -8,7 +8,7 @@ import {
   getOrCreateCheckoutAttemptId,
   subscribeToCheckoutPageRestore,
   withCheckoutTimeout,
-} from "@src/features/store/checkout-attempt";
+} from "@/src/features/store/checkout-attempt";
 
 function createStorage() {
   const values = new Map<string, string>();

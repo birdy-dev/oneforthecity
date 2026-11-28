@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ArrowLeft } from "lucide-react";
 
-import { buttonStyles } from "@src/components/button";
+import { buttonStyles } from "@/src/components/button";
 
 type HomeButtonProps = {
   className?: string;

@@ -2,12 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { BrandInstagram, BrandYoutube } from "tabler-icons-react";
 
-import { buttonStyles } from "@src/components/button";
-import { getStoreEnabled } from "@src/features/store/store-enabled.functions";
-import { Hero } from "@src/routes/2026/-components/hero";
-import { OrganizingTeam } from "@src/routes/2026/-components/organizing-team";
-import { People } from "@src/routes/2026/-components/people";
-import { Schedule } from "@src/routes/2026/-components/schedule";
+import { buttonStyles } from "@/src/components/button";
+import { getStoreEnabled } from "@/src/features/store/store-enabled.functions";
+import { Hero } from "@/src/routes/2026/-components/hero";
+import { OrganizingTeam } from "@/src/routes/2026/-components/organizing-team";
+import { People } from "@/src/routes/2026/-components/people";
+import { Schedule } from "@/src/routes/2026/-components/schedule";
 
 export const Route = createFileRoute("/2026/")({
   head: () => ({

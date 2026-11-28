@@ -27,8 +27,8 @@ export default defineConfig({
             {
               patterns: [
                 {
-                  regex: "^(?:\\.{1,2}(?:/|$)|@/|/src/)",
-                  message: "Use an @src/ import for modules in src/.",
+                  regex: "^(?:\\.{1,2}(?:/|$)|@src/|/src/)",
+                  message: "Use the repository-root @/ alias for local imports.",
                 },
               ],
             },
@@ -43,7 +43,7 @@ export default defineConfig({
   },
   fmt: {
     ignorePatterns: ["/src/route-tree.gen.ts"],
-    sortImports: { internalPattern: ["@src/"] },
+    sortImports: { internalPattern: ["@/"] },
     sortTailwindcss: {
       stylesheet: "./src/tailwind.css",
       functions: ["clsx", "cn"],

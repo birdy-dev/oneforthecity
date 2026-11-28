@@ -3,14 +3,14 @@ import { getRequest } from "@tanstack/react-start/server";
 import Stripe from "stripe";
 import { z } from "zod";
 
-import { getUnavailableInventoryMessage } from "@src/features/store/checkout-inventory";
+import { getUnavailableInventoryMessage } from "@/src/features/store/checkout-inventory";
 import {
   getPresaleCheckoutExpiration,
   getStripeCheckoutIdempotencyKey,
-} from "@src/features/store/checkout-policy";
-import { getProductById, hasProductSize } from "@src/features/store/products";
-import { getInventoryRows } from "@src/features/store/store-inventory";
-import { STRIPE_STORE_SESSION_SOURCE } from "@src/features/store/stripe-store";
+} from "@/src/features/store/checkout-policy";
+import { getProductById, hasProductSize } from "@/src/features/store/products";
+import { getInventoryRows } from "@/src/features/store/store-inventory";
+import { STRIPE_STORE_SESSION_SOURCE } from "@/src/features/store/stripe-store";
 
 const checkoutCartItemSchema = z.object({
   productId: z.string().trim().min(1),

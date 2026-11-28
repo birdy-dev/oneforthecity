@@ -1,4 +1,4 @@
-import { getProductById } from "@src/features/store/products";
+import { getProductById } from "@/src/features/store/products";
 
 export type CheckoutInventoryRow = {
   productId: string;

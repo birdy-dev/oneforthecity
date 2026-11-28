@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 
-import { sendEmail } from "@src/lib/email/email.server";
+import { sendEmail } from "@/src/lib/email/email.server";
 
 const smtp = vi.hoisted(() => {
   const sendMail = vi.fn();

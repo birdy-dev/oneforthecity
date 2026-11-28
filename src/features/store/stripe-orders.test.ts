@@ -9,7 +9,7 @@ import {
   inPersonSales,
   orderItems,
   orders,
-} from "@src/features/store/db/schema";
+} from "@/src/features/store/db/schema";
 
 const dbState = vi.hoisted(() => ({
   db: undefined as any,
@@ -20,7 +20,7 @@ const stripeState = vi.hoisted(() => ({
   listLineItems: vi.fn(),
 }));
 
-vi.mock("@src/features/store/db", () => ({
+vi.mock("@/src/features/store/db", () => ({
   getDb: () => dbState.db,
 }));
 
@@ -36,7 +36,7 @@ vi.mock("stripe", () => ({
   }),
 }));
 
-import { createPaidOrderFromCheckoutSession } from "@src/features/store/stripe-orders";
+import { createPaidOrderFromCheckoutSession } from "@/src/features/store/stripe-orders";
 
 const migrationSql = readFileSync(
   new URL("../../../drizzle/0000_store.sql", import.meta.url),

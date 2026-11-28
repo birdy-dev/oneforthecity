@@ -2,14 +2,14 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { useShoppingCart } from "use-shopping-cart";
 
-import { buttonStyles } from "@src/components/button";
-import { ProductImageCarousel } from "@src/features/store/product-image-carousel";
+import { buttonStyles } from "@/src/components/button";
+import { ProductImageCarousel } from "@/src/features/store/product-image-carousel";
 import {
   createCartItem,
   getProductById,
   getProductSizes,
   type StoreProduct,
-} from "@src/features/store/products";
+} from "@/src/features/store/products";
 
 type CartEntry = {
   quantity: number;

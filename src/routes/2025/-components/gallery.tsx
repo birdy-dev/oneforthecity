@@ -1,6 +1,6 @@
-import breakingWinnersUrl from "@src/routes/2025/-components/breaking-winners-2025.webp?url";
-import judgesDjUrl from "@src/routes/2025/-components/judges-dj-2025.webp?url";
-import openstyleWinnersUrl from "@src/routes/2025/-components/open-style-winners-2025.webp?url";
+import breakingWinnersUrl from "@/src/routes/2025/-components/breaking-winners-2025.webp?url";
+import judgesDjUrl from "@/src/routes/2025/-components/judges-dj-2025.webp?url";
+import openstyleWinnersUrl from "@/src/routes/2025/-components/open-style-winners-2025.webp?url";
 
 const images = [
   { src: breakingWinnersUrl, alt: "Breaking winners 2025" },

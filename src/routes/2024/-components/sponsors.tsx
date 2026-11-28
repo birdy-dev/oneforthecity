@@ -1,7 +1,7 @@
-import { Container } from "@src/components/container";
-import eacImage from "@src/images/sponsors/eac.png";
-import edmontonImage from "@src/images/sponsors/edmonton.png";
-import stanceImage from "@src/images/sponsors/stance.png";
+import { Container } from "@/src/components/container";
+import eacImage from "@/src/images/sponsors/eac.png";
+import edmontonImage from "@/src/images/sponsors/edmonton.png";
+import stanceImage from "@/src/images/sponsors/stance.png";
 
 const sponsors = [
   { name: "Stance Elements", logo: stanceImage, width: 1560, height: 571 },

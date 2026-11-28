@@ -2,10 +2,10 @@ import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import { cn } from "cn";
 import { CartProvider, useShoppingCart } from "use-shopping-cart";
 
-import { buttonStyles } from "@src/components/button";
-import { HomeButton } from "@src/components/home-button";
-import { getProductById } from "@src/features/store/products";
-import { StoreBreadcrumbNav } from "@src/features/store/store-breadcrumb-nav";
+import { buttonStyles } from "@/src/components/button";
+import { HomeButton } from "@/src/components/home-button";
+import { getProductById } from "@/src/features/store/products";
+import { StoreBreadcrumbNav } from "@/src/features/store/store-breadcrumb-nav";
 
 export function StoreLayout({ isStoreEnabled }: { isStoreEnabled: boolean }) {
   const location = useLocation();

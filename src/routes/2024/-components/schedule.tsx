@@ -1,4 +1,4 @@
-import { Container } from "@src/components/container";
+import { Container } from "@/src/components/container";
 
 interface Day {
   date: string;
