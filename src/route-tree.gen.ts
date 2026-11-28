@@ -16,6 +16,8 @@ import { Route as R2024IndexRouteImport } from './routes/2024/index'
 import { Route as R2025IndexRouteImport } from './routes/2025/index'
 import { Route as R2026IndexRouteImport } from './routes/2026/index'
 import { Route as R2026RulebookRouteImport } from './routes/2026/rulebook'
+import { Route as R2027IndexRouteImport } from './routes/2027/index'
+import { Route as R2027RegistrationRouteImport } from './routes/2027/registration'
 import { Route as StoreIndexRouteImport } from './routes/store/index'
 import { Route as StoreAdminRouteImport } from './routes/store/admin'
 import { Route as StoreCartRouteImport } from './routes/store/cart'
@@ -59,6 +61,16 @@ const R2026IndexRoute = R2026IndexRouteImport.update({
 const R2026RulebookRoute = R2026RulebookRouteImport.update({
   id: '/2026/rulebook',
   path: '/2026/rulebook',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R2027IndexRoute = R2027IndexRouteImport.update({
+  id: '/2027/',
+  path: '/2027/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const R2027RegistrationRoute = R2027RegistrationRouteImport.update({
+  id: '/2027/registration',
+  path: '/2027/registration',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StoreIndexRoute = StoreIndexRouteImport.update({
@@ -112,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/store': typeof StoreRouteRouteWithChildren
   '/archive': typeof ArchiveRoute
   '/2026/rulebook': typeof R2026RulebookRoute
+  '/2027/registration': typeof R2027RegistrationRoute
   '/store/admin': typeof StoreAdminRoute
   '/store/cart': typeof StoreCartRoute
   '/store/health': typeof StoreHealthRoute
@@ -120,6 +133,7 @@ export interface FileRoutesByFullPath {
   '/2024/': typeof R2024IndexRoute
   '/2025/': typeof R2025IndexRoute
   '/2026/': typeof R2026IndexRoute
+  '/2027/': typeof R2027IndexRoute
   '/store/': typeof StoreIndexRoute
   '/timer/': typeof TimerIndexRoute
   '/store/product/$id': typeof StoreProductIdRoute
@@ -129,6 +143,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
   '/2026/rulebook': typeof R2026RulebookRoute
+  '/2027/registration': typeof R2027RegistrationRoute
   '/store/admin': typeof StoreAdminRoute
   '/store/cart': typeof StoreCartRoute
   '/store/health': typeof StoreHealthRoute
@@ -137,6 +152,7 @@ export interface FileRoutesByTo {
   '/2024': typeof R2024IndexRoute
   '/2025': typeof R2025IndexRoute
   '/2026': typeof R2026IndexRoute
+  '/2027': typeof R2027IndexRoute
   '/store': typeof StoreIndexRoute
   '/timer': typeof TimerIndexRoute
   '/store/product/$id': typeof StoreProductIdRoute
@@ -148,6 +164,7 @@ export interface FileRoutesById {
   '/store': typeof StoreRouteRouteWithChildren
   '/archive': typeof ArchiveRoute
   '/2026/rulebook': typeof R2026RulebookRoute
+  '/2027/registration': typeof R2027RegistrationRoute
   '/store/admin': typeof StoreAdminRoute
   '/store/cart': typeof StoreCartRoute
   '/store/health': typeof StoreHealthRoute
@@ -156,6 +173,7 @@ export interface FileRoutesById {
   '/2024/': typeof R2024IndexRoute
   '/2025/': typeof R2025IndexRoute
   '/2026/': typeof R2026IndexRoute
+  '/2027/': typeof R2027IndexRoute
   '/store/': typeof StoreIndexRoute
   '/timer/': typeof TimerIndexRoute
   '/store/product/$id': typeof StoreProductIdRoute
@@ -168,6 +186,7 @@ export interface FileRouteTypes {
     | '/store'
     | '/archive'
     | '/2026/rulebook'
+    | '/2027/registration'
     | '/store/admin'
     | '/store/cart'
     | '/store/health'
@@ -176,6 +195,7 @@ export interface FileRouteTypes {
     | '/2024/'
     | '/2025/'
     | '/2026/'
+    | '/2027/'
     | '/store/'
     | '/timer/'
     | '/store/product/$id'
@@ -185,6 +205,7 @@ export interface FileRouteTypes {
     | '/'
     | '/archive'
     | '/2026/rulebook'
+    | '/2027/registration'
     | '/store/admin'
     | '/store/cart'
     | '/store/health'
@@ -193,6 +214,7 @@ export interface FileRouteTypes {
     | '/2024'
     | '/2025'
     | '/2026'
+    | '/2027'
     | '/store'
     | '/timer'
     | '/store/product/$id'
@@ -203,6 +225,7 @@ export interface FileRouteTypes {
     | '/store'
     | '/archive'
     | '/2026/rulebook'
+    | '/2027/registration'
     | '/store/admin'
     | '/store/cart'
     | '/store/health'
@@ -211,6 +234,7 @@ export interface FileRouteTypes {
     | '/2024/'
     | '/2025/'
     | '/2026/'
+    | '/2027/'
     | '/store/'
     | '/timer/'
     | '/store/product/$id'
@@ -222,9 +246,11 @@ export interface RootRouteChildren {
   StoreRouteRoute: typeof StoreRouteRouteWithChildren
   ArchiveRoute: typeof ArchiveRoute
   R2026RulebookRoute: typeof R2026RulebookRoute
+  R2027RegistrationRoute: typeof R2027RegistrationRoute
   R2024IndexRoute: typeof R2024IndexRoute
   R2025IndexRoute: typeof R2025IndexRoute
   R2026IndexRoute: typeof R2026IndexRoute
+  R2027IndexRoute: typeof R2027IndexRoute
   TimerIndexRoute: typeof TimerIndexRoute
 }
 
@@ -277,6 +303,20 @@ declare module '@tanstack/react-router' {
       path: '/2026/rulebook'
       fullPath: '/2026/rulebook'
       preLoaderRoute: typeof R2026RulebookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/2027/': {
+      id: '/2027/'
+      path: '/2027'
+      fullPath: '/2027/'
+      preLoaderRoute: typeof R2027IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/2027/registration': {
+      id: '/2027/registration'
+      path: '/2027/registration'
+      fullPath: '/2027/registration'
+      preLoaderRoute: typeof R2027RegistrationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/store/': {
@@ -376,9 +416,11 @@ const rootRouteChildren: RootRouteChildren = {
   StoreRouteRoute: StoreRouteRouteWithChildren,
   ArchiveRoute: ArchiveRoute,
   R2026RulebookRoute: R2026RulebookRoute,
+  R2027RegistrationRoute: R2027RegistrationRoute,
   R2024IndexRoute: R2024IndexRoute,
   R2025IndexRoute: R2025IndexRoute,
   R2026IndexRoute: R2026IndexRoute,
+  R2027IndexRoute: R2027IndexRoute,
   TimerIndexRoute: TimerIndexRoute,
 }
 export const routeTree = rootRouteImport
