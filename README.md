@@ -19,7 +19,7 @@ development and build tools.
 
 ## Email preview
 
-Run `pnpm email:dev` and open [localhost:3000](http://localhost:3000) to preview
+Run `pnpm email:preview` and open [localhost:3000](http://localhost:3000) to preview
 the crew confirmation email with sample registration details.
 
 ## Email delivery
@@ -27,11 +27,10 @@ the crew confirmation email with sample registration details.
 Call `sendEmail` from server code with `to` and `email: { template, args }`.
 The template uses `args` to generate the subject and body.
 
-Run `pnpm email:inbox` to start MailDev and open the
-[local inbox](http://127.0.0.1:1081). With `pnpm dev`, the app sends to
-MailDev over SMTP and the inbox shows the requested recipient. Run
-`pnpm email:send-test` from another terminal to send a sample crew
-confirmation through the same sender. Local delivery needs no API key.
+Run `pnpm email:dev` to start the app and MailDev together. MailDev prints its
+SMTP address and inbox URL at startup. The defaults are SMTP at `127.0.0.1:1026`
+and the [local inbox](http://127.0.0.1:1081). Set `MAILDEV_SMTP_PORT` and
+`MAILDEV_WEB_PORT` in `.env` to change them. Local delivery needs no API key.
 
 Deployed builds use Resend. Set `RESEND_API_KEY` and `EMAIL_FROM` in the
 server environment. Use a sender address on a domain verified in Resend, such

@@ -42,7 +42,7 @@ export async function sendEmail<Name extends keyof TemplateArgs>({
     const { createTransport } = await import("nodemailer");
     const smtp = createTransport({
       host: "127.0.0.1",
-      port: 1026,
+      port: Number(process.env.MAILDEV_SMTP_PORT || 1026),
       secure: false,
       ignoreTLS: true,
       connectionTimeout: 5000,
