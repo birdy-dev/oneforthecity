@@ -2,31 +2,53 @@ import { afterEach, expect, it, vi } from "vite-plus/test";
 
 import { sendEmail } from "./email.server";
 
+const smtp = vi.hoisted(() => ({ sendMail: vi.fn() }));
+vi.mock("nodemailer", () => ({ createTransport: vi.fn(() => smtp) }));
+
+const email = {
+  template: "crew-registration-confirmation",
+  args: { crewName: "River City Crew", division: "Breaking" },
+} as const;
+const to = "captain@example.com";
+
 afterEach(() => {
+  vi.clearAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
 
-it.each([
-  { dev: true, recipient: "delivered@resend.dev" },
-  { dev: false, recipient: "captain@example.com" },
-])("sends to $recipient when DEV is $dev", async ({ dev, recipient }) => {
-  vi.stubEnv("DEV", dev);
+it("sends through local SMTP without Resend credentials in development", async () => {
+  vi.stubEnv("DEV", true);
+  vi.stubEnv("RESEND_API_KEY", undefined);
+  vi.stubEnv("EMAIL_FROM", undefined);
+  const fetchMock = vi.fn<typeof fetch>();
+  vi.stubGlobal("fetch", fetchMock);
+
+  await sendEmail({ to, email });
+
+  expect(smtp.sendMail).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      to,
+      subject: "Crew registration confirmed for River City Crew",
+      html: expect.stringContaining("River City Crew"),
+      text: expect.stringContaining("River City Crew"),
+    }),
+  );
+  expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it("sends to the requested recipient through Resend in production", async () => {
+  vi.stubEnv("DEV", false);
   vi.stubEnv("RESEND_API_KEY", "test-key");
   vi.stubEnv("EMAIL_FROM", "registration@example.com");
   const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ id: "test-email" }));
   vi.stubGlobal("fetch", fetchMock);
 
-  await sendEmail({
-    to: "captain@example.com",
-    email: {
-      template: "crew-registration-confirmation",
-      args: { crewName: "River City Crew", division: "Breaking" },
-    },
-  });
+  await sendEmail({ to, email });
 
+  expect(smtp.sendMail).not.toHaveBeenCalled();
   expect(fetchMock).toHaveBeenCalledTimes(1);
   const [url, request] = fetchMock.mock.calls[0];
   expect(url).toBe("https://api.resend.com/emails");
-  expect(await new Request(url, request).json()).toMatchObject({ to: [recipient] });
+  expect(await new Request(url, request).json()).toMatchObject({ to: [to] });
 });

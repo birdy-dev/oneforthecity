@@ -25,13 +25,17 @@ the crew confirmation email with sample registration details.
 ## Email delivery
 
 Call `sendEmail` from server code with `to` and `email: { template, args }`.
-The template uses `args` to generate the subject and body. With `pnpm dev`,
-all sends go to `delivered@resend.dev`. For a standalone local script, set
-`NODE_ENV=development` to enable the same redirect.
+The template uses `args` to generate the subject and body.
 
-Set `RESEND_API_KEY` and `EMAIL_FROM` in the server environment. Use a sender
-address on a domain verified in Resend, such as
-`One for the City <registration@oneforthecity.com>`.
+Run `pnpm email:inbox` to start MailDev and open the
+[local inbox](http://127.0.0.1:1081). With `pnpm dev`, the app sends to
+MailDev over SMTP and the inbox shows the requested recipient. Run
+`pnpm email:send-test` from another terminal to send a sample crew
+confirmation through the same sender. Local delivery needs no API key.
+
+Deployed builds use Resend. Set `RESEND_API_KEY` and `EMAIL_FROM` in the
+server environment. Use a sender address on a domain verified in Resend, such
+as `One for the City <registration@oneforthecity.com>`.
 
 ## Deployments
 
