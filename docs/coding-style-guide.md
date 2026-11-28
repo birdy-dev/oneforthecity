@@ -40,6 +40,7 @@
   from `vite.config.ts`. Oxlint enforces the import paths. Oxfmt sorts import
   declarations, and CI checks source formatting. Keep formatting changes scoped
   to the files you edit.
+- Run `pnpm knip` to find unused files, dependencies, exports, and types.
 - Format on save uses the Oxc extension (`oxc.oxc-vscode`) in VS Code and
   `pnpm` in Zed. Open the repository root as the workspace so both editors use
   the project's formatter settings.

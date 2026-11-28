@@ -1,5 +1,5 @@
 export const DEFAULT_DURATION_MS = 6 * 60 * 1000;
-export const MAX_DURATION_MS = 24 * 60 * 60 * 1000;
+const MAX_DURATION_MS = 24 * 60 * 60 * 1000;
 export const TIMER_STORAGE_KEY = "battle-timers:v2";
 
 export type BattleMode = "2WAY" | "3WAY";

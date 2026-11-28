@@ -40,7 +40,7 @@ export type AdminOrder = {
   items: AdminOrderItem[];
 };
 
-export type AdminOrderItem = {
+type AdminOrderItem = {
   id: number;
   productId: string;
   productName: string;

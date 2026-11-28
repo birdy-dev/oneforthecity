@@ -1,6 +1,6 @@
 import { getRequest } from "@tanstack/react-start/server";
 
-export const adminAuthRealm = "One for the City Store Admin";
+const adminAuthRealm = "One for the City Store Admin";
 const adminAuthCookieName = "oftc_store_admin_auth";
 const adminAuthCookieMaxAgeSeconds = 60 * 60 * 12;
 
@@ -72,7 +72,7 @@ export function createAdminAuthCookieHeader(username: string, password: string, 
     .join("; ");
 }
 
-export function isAdminAuthCookieAuthorized(
+function isAdminAuthCookieAuthorized(
   cookieHeader: string | null,
   username: string,
   password: string,
