@@ -1,5 +1,5 @@
 import { buttonStyles } from "@/components/button";
-import { cn } from "@/utils/cn";
+import { cn } from "cn";
 import { getStoreEnabled } from "@/features/store/store-enabled.functions";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { People } from "./-components/people";

@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ComponentPropsWithoutRef } from "react";
 
-import { cn } from "@/utils/cn";
+import { cn } from "cn";
 
 export const buttonStyles =
   "inline-flex items-center justify-center rounded-2xl bg-black p-4 text-base font-semibold text-white transition-colors duration-200 hover:bg-neutral-800 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60";

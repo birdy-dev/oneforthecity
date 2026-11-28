@@ -17,8 +17,8 @@
   and use explicit types where they clarify a contract.
 - Use `@/` for imports across areas of `src/` and relative imports for nearby
   modules. Reuse existing components and helpers when they fit.
-- Use Tailwind classes for styling and the shared `cn` helper in
-  `src/utils/cn.ts` when combining conditional classes.
+- Use Tailwind classes for styling and import `cn` from the `cn` package when
+  combining conditional classes.
 
 ## Routes and server code
 

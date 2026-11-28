@@ -1,5 +1,5 @@
 import { buttonStyles } from "@/components/button";
-import { cn } from "@/utils/cn";
+import { cn } from "cn";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 

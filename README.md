@@ -17,6 +17,12 @@ review the `engines.node` compatibility range, and commit `package.json` and
 Cloudflare Workers runs the deployed app; this Node.js version is for local
 development and build tools.
 
+## Email
+
+- `pnpm email:dev` starts the app and the [MailDev inbox](http://127.0.0.1:1081).
+- `pnpm email:preview` starts the [template preview](http://localhost:3000).
+- SMTP settings are in [`.env.example`](.env.example).
+
 ## Deployments
 
 - In Cloudflare Workers Builds, enable **Disable builds** and uncheck **Builds

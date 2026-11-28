@@ -1,7 +1,7 @@
 import { Image } from "@unpic/react";
 
 import logoImage from "@/images/brand/logo.png";
-import { cn } from "@/utils/cn";
+import { cn } from "cn";
 
 export function BackgroundImage({
   className,

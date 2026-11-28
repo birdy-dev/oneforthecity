@@ -1,5 +1,5 @@
 import { buttonStyles } from "@/components/button";
-import { cn } from "@/utils/cn";
+import { cn } from "cn";
 import { useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { redirectToCheckout, useShoppingCart } from "use-shopping-cart";

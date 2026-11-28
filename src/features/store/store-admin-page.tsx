@@ -1,5 +1,5 @@
 import { buttonStyles } from "@/components/button";
-import { cn } from "@/utils/cn";
+import { cn } from "cn";
 import type { AdminDashboardData, AdminOrder, InventoryRow } from "./store-inventory";
 import { useServerFn } from "@tanstack/react-start";
 import { Check, RotateCcw, Search, Shirt, SlidersHorizontal, Store } from "lucide-react";

@@ -12,7 +12,7 @@ import {
   type TimerId,
   type TimerMachineState,
 } from "./timer-machine";
-import { cn } from "@/utils/cn";
+import { cn } from "cn";
 
 type Competitor = {
   id: TimerId;
