@@ -1,4 +1,4 @@
-import { cn } from "@/utils/cn";
+import { cn } from "cn";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
 import { useState } from "react";
 

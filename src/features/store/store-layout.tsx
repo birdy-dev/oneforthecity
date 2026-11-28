@@ -1,6 +1,6 @@
 import { buttonStyles } from "@/components/button";
 import { HomeButton } from "@/components/home-button";
-import { cn } from "@/utils/cn";
+import { cn } from "cn";
 import { Link, Outlet, useLocation } from "@tanstack/react-router";
 import { CartProvider, useShoppingCart } from "use-shopping-cart";
 import { StoreBreadcrumbNav } from "./store-breadcrumb-nav";

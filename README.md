@@ -17,6 +17,22 @@ review the `engines.node` compatibility range, and commit `package.json` and
 Cloudflare Workers runs the deployed app; this Node.js version is for local
 development and build tools.
 
+## Email preview
+
+Run `pnpm email:dev` and open [localhost:3000](http://localhost:3000) to preview
+the crew confirmation email with sample registration details.
+
+## Email delivery
+
+Call `sendEmail` from server code with `to` and `email: { template, args }`.
+The template uses `args` to generate the subject and body. With `pnpm dev`,
+all sends go to `delivered@resend.dev`. For a standalone local script, set
+`NODE_ENV=development` to enable the same redirect.
+
+Set `RESEND_API_KEY` and `EMAIL_FROM` in the server environment. Use a sender
+address on a domain verified in Resend, such as
+`One for the City <registration@oneforthecity.com>`.
+
 ## Deployments
 
 - In Cloudflare Workers Builds, enable **Disable builds** and uncheck **Builds
