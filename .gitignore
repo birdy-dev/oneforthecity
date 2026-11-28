@@ -4,6 +4,7 @@ tmp
 .wrangler
 .DS_Store
 .env*
+!/.env.example
 .agents
 .pnpm-store
 tsconfig.tsbuildinfo

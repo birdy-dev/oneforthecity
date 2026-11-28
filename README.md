@@ -29,8 +29,9 @@ The template uses `args` to generate the subject and body.
 
 Run `pnpm email:dev` to start the app and MailDev together. MailDev prints its
 SMTP address and inbox URL at startup. The defaults are SMTP at `127.0.0.1:1026`
-and the [local inbox](http://127.0.0.1:1081). Set `MAILDEV_SMTP_PORT` and
-`MAILDEV_WEB_PORT` in `.env` to change them. Local delivery needs no API key.
+and the [local inbox](http://127.0.0.1:1081). Copy the settings from
+[`.env.example`](.env.example) into `.env` to configure the ports. Local
+delivery needs no API key.
 
 Deployed builds use Resend. Set `RESEND_API_KEY` and `EMAIL_FROM` in the
 server environment. Use a sender address on a domain verified in Resend, such
