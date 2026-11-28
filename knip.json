@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "entry": [
+    "scripts/fix-after-turn.mjs",
+    "src/routes/**/*.{ts,tsx}",
+    "!src/routes/**/-*/**",
+    "!src/routes/**/-*.{ts,tsx}"
+  ],
+  "ignoreBinaries": ["stripe"],
+  "ignoreIssues": {
+    "src/route-tree.gen.ts": ["types"]
+  }
+}

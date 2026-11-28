@@ -1,5 +1,5 @@
 export const CHECKOUT_ATTEMPT_STORAGE_KEY = "oneforthecity-store-checkout-attempt";
-export const CHECKOUT_REQUEST_TIMEOUT_MS = 20_000;
+const CHECKOUT_REQUEST_TIMEOUT_MS = 20_000;
 
 export type CheckoutCartItem = {
   productId: string;

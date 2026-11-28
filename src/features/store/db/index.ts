@@ -16,5 +16,3 @@ export function getDb() {
 
   return drizzle(db, { schema });
 }
-
-export type StoreDb = ReturnType<typeof getDb>;
