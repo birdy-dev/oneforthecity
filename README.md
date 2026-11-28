@@ -30,12 +30,14 @@ The template uses `args` to generate the subject and body.
 Run `pnpm email:dev` to start the app and MailDev together. MailDev prints its
 SMTP address and inbox URL at startup. The defaults are SMTP at `127.0.0.1:1026`
 and the [local inbox](http://127.0.0.1:1081). Copy the settings from
-[`.env.example`](.env.example) into `.env` to configure the ports. Local
-delivery needs no API key.
+[`.env.example`](.env.example) into `.env`. The `SMTP_URL` port configures
+both the app and MailDev's SMTP listener.
 
-Deployed builds use Resend. Set `RESEND_API_KEY` and `EMAIL_FROM` in the
-server environment. Use a sender address on a domain verified in Resend, such
-as `One for the City <registration@oneforthecity.com>`.
+For Resend, set the Worker secret `SMTP_URL` to
+`smtps://resend:REPLACE_WITH_API_KEY@smtp.resend.com:465`. Percent-encode
+reserved URL characters in credentials. The app uses
+`registration@oneforthecity.com` as its sender, so verify `oneforthecity.com`
+in Resend before sending. [Resend SMTP settings](https://resend.com/changelog/smtp-service)
 
 ## Deployments
 

@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 
 import { sendEmail } from "./email.server";
 
@@ -13,49 +13,70 @@ const email = {
   args: { crewName: "River City Crew", division: "Breaking" },
 } as const;
 const to = "captain@example.com";
+const from = "One for the City <registration@oneforthecity.com>";
+
+beforeEach(() => {
+  vi.stubEnv("SMTP_URL", "smtp://127.0.0.1:1026");
+});
 
 afterEach(() => {
   vi.clearAllMocks();
   vi.unstubAllEnvs();
-  vi.unstubAllGlobals();
 });
 
-it("sends through local SMTP without Resend credentials in development", async () => {
-  vi.stubEnv("DEV", true);
-  vi.stubEnv("MAILDEV_SMTP_PORT", "2026");
-  vi.stubEnv("RESEND_API_KEY", undefined);
-  vi.stubEnv("EMAIL_FROM", undefined);
-  const fetchMock = vi.fn<typeof fetch>();
-  vi.stubGlobal("fetch", fetchMock);
-
+it("sends the rendered email through an unauthenticated SMTP server", async () => {
   await sendEmail({ to, email });
 
   expect(smtp.createTransport).toHaveBeenCalledExactlyOnceWith(
-    expect.objectContaining({ host: "127.0.0.1", port: 2026 }),
+    expect.objectContaining({
+      host: "127.0.0.1",
+      port: 1026,
+      secure: false,
+      requireTLS: false,
+      auth: undefined,
+    }),
   );
   expect(smtp.sendMail).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({
+      from,
       to,
       subject: "Crew registration confirmed for River City Crew",
       html: expect.stringContaining("River City Crew"),
       text: expect.stringContaining("River City Crew"),
     }),
   );
-  expect(fetchMock).not.toHaveBeenCalled();
 });
 
-it("sends to the requested recipient through Resend in production", async () => {
-  vi.stubEnv("DEV", false);
-  vi.stubEnv("RESEND_API_KEY", "test-key");
-  vi.stubEnv("EMAIL_FROM", "registration@example.com");
-  const fetchMock = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ id: "test-email" }));
-  vi.stubGlobal("fetch", fetchMock);
+it("uses the configured authentication and TLS for Resend SMTP", async () => {
+  vi.stubEnv("SMTP_URL", "smtps://resend:test%40key@smtp.resend.com");
 
   await sendEmail({ to, email });
 
-  expect(smtp.sendMail).not.toHaveBeenCalled();
-  expect(fetchMock).toHaveBeenCalledTimes(1);
-  const [url, request] = fetchMock.mock.calls[0];
-  expect(url).toBe("https://api.resend.com/emails");
-  expect(await new Request(url, request).json()).toMatchObject({ to: [to] });
+  expect(smtp.createTransport).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      host: "smtp.resend.com",
+      port: 465,
+      secure: true,
+      auth: { user: "resend", pass: "test@key" },
+      getSocket: expect.any(Function),
+    }),
+  );
+  expect(smtp.sendMail).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ from, to }));
+});
+
+it("requires TLS upgrades for remote smtp:// URLs", async () => {
+  vi.stubEnv("SMTP_URL", "smtp://smtp.example.test:587");
+
+  await sendEmail({ to, email });
+
+  expect(smtp.createTransport).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ secure: false, requireTLS: true }),
+  );
+});
+
+it("requires both SMTP credentials before attempting to send", async () => {
+  vi.stubEnv("SMTP_URL", "smtps://resend@smtp.resend.com");
+
+  await expect(sendEmail({ to, email })).rejects.toThrow("both a username and a password");
+  expect(smtp.createTransport).not.toHaveBeenCalled();
 });

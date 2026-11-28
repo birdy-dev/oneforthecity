@@ -1,7 +1,13 @@
+import { isIP } from "node:net";
+import { connect as connectTls } from "node:tls";
+import { createTransport } from "nodemailer";
 import { createElement, type ComponentProps, type ComponentType } from "react";
 import { render, toPlainText } from "react-email";
 
 import CrewConfirmation from "./crew-registration-confirmation";
+
+const emailFrom = "One for the City <registration@oneforthecity.com>";
+const smtpTimeout = 10_000;
 
 const templates = {
   "crew-registration-confirmation": CrewConfirmation,
@@ -30,52 +36,60 @@ export async function sendEmail<Name extends keyof TemplateArgs>({
   to,
   email,
 }: SendEmailRequest<Name>): Promise<void> {
-  const isDevelopment = import.meta.env?.DEV ?? process.env.NODE_ENV === "development";
+  const smtpUrl = URL.parse(process.env.SMTP_URL ?? "");
+  if (!smtpUrl?.hostname || !["smtp:", "smtps:"].includes(smtpUrl.protocol)) {
+    throw new Error("SMTP_URL must be a valid smtp:// or smtps:// URL.");
+  }
+
+  const host = smtpUrl.hostname.replace(/^\[|\]$/g, "");
+  const secure = smtpUrl.protocol === "smtps:";
+  const port = Number(smtpUrl.port || (secure ? 465 : 25));
+  if (port === 0) {
+    throw new Error("SMTP_URL must specify a valid SMTP port.");
+  }
+  const user = decodeURIComponent(smtpUrl.username);
+  const pass = decodeURIComponent(smtpUrl.password);
+  if (Boolean(user) !== Boolean(pass)) {
+    throw new Error("SMTP_URL authentication requires both a username and a password.");
+  }
+
+  const isLoopback = ["127.0.0.1", "localhost", "::1"].includes(host.toLowerCase());
+  const smtp = createTransport({
+    host,
+    port,
+    secure,
+    requireTLS: !secure && (!isLoopback || Boolean(user)),
+    auth: user && pass ? { user, pass } : undefined,
+    connectionTimeout: smtpTimeout,
+    greetingTimeout: smtpTimeout,
+    socketTimeout: smtpTimeout,
+    // Use the runtime's hostname lookup for implicit TLS in Cloudflare Workers.
+    getSocket: secure
+      ? (_options, callback) => {
+          const socket = connectTls(
+            { host, port, servername: isIP(host) ? undefined : host },
+            () => {
+              clearTimeout(timeout);
+              socket.off("error", onError);
+              callback(null, { connection: socket, secured: true });
+            },
+          );
+          const timeout = setTimeout(
+            () => socket.destroy(new Error("SMTP TLS connection timed out.")),
+            smtpTimeout,
+          );
+          const onError = (error: Error) => {
+            clearTimeout(timeout);
+            callback(error);
+          };
+          socket.once("error", onError);
+        }
+      : undefined,
+  });
   const component = templateComponents[email.template];
   const subject = component.getSubject(email.args);
   const html = await render(
     createElement<TemplateArgs[Name]>(component, { ...email.args, key: email.template }),
   );
-  const text = toPlainText(html);
-
-  if (isDevelopment) {
-    const { createTransport } = await import("nodemailer");
-    const smtp = createTransport({
-      host: "127.0.0.1",
-      port: Number(process.env.MAILDEV_SMTP_PORT || 1026),
-      secure: false,
-      ignoreTLS: true,
-      connectionTimeout: 5000,
-      greetingTimeout: 5000,
-      socketTimeout: 5000,
-    });
-    await smtp.sendMail({
-      from: "One for the City <registration@example.test>",
-      to,
-      subject,
-      html,
-      text,
-    });
-    return;
-  }
-
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM;
-  if (!apiKey || !from) {
-    throw new Error("Email delivery requires RESEND_API_KEY and EMAIL_FROM.");
-  }
-
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ from, to: [to], subject, html, text }),
-  });
-
-  await response.body?.cancel();
-  if (!response.ok) {
-    throw new Error(`Resend rejected the email (HTTP ${response.status}).`);
-  }
+  await smtp.sendMail({ from: emailFrom, to, subject, html, text: toPlainText(html) });
 }
