@@ -1,4 +1,4 @@
-import { Cart } from "./cart";
+import { Cart } from "@src/features/store/cart";
 
 export function CartPage() {
   return (

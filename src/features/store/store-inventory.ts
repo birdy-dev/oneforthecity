@@ -1,14 +1,18 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
-import { getDb } from "./db";
+import { getDb } from "@src/features/store/db";
 import {
   inventoryAdjustments,
   inventoryStock,
   inPersonSales,
   orderItems,
   orders,
-} from "./db/schema";
-import { getCatalogStockQuantity, getCatalogStockRows, getProductById } from "./products";
+} from "@src/features/store/db/schema";
+import {
+  getCatalogStockQuantity,
+  getCatalogStockRows,
+  getProductById,
+} from "@src/features/store/products";
 
 export type InventoryRow = {
   productId: string;

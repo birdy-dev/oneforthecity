@@ -33,6 +33,9 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Check source formatting
+        run: pnpm fmt --check '**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx}'
+
       - name: Test
         run: pnpm test
 

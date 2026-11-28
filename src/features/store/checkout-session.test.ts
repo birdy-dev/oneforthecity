@@ -12,7 +12,7 @@ vi.mock("@tanstack/react-start/server", () => ({
   getRequest: () => new Request("https://oneforthecity.com/store/cart"),
 }));
 
-vi.mock("./store-inventory", () => ({
+vi.mock("@src/features/store/store-inventory", () => ({
   getInventoryRows: async () => [{ productId: "vol-6-tee", size: "M", remainingAvailable: 20 }],
 }));
 
@@ -22,8 +22,8 @@ vi.mock("stripe", () => ({
   }),
 }));
 
-import { createCheckoutSession } from "./checkout-button.functions";
-import { PRESALE_PAYMENT_CUTOFF_SECONDS } from "./checkout-policy";
+import { createCheckoutSession } from "@src/features/store/checkout-button.functions";
+import { PRESALE_PAYMENT_CUTOFF_SECONDS } from "@src/features/store/checkout-policy";
 
 const checkoutAttemptId = "67e55044-10b1-426f-9247-bb680e5fe0c8";
 const runCheckout = createCheckoutSession as unknown as (input: {

@@ -1,8 +1,10 @@
-import { NotFound } from "@/components/not-found";
-import "@/tailwind.css";
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+
+import "@src/tailwind.css";
 import { Toaster } from "sonner";
 import { GoogleAnalytics } from "tanstack-router-ga4";
+
+import { NotFound } from "@src/components/not-found";
 
 const meta = {
   title: "One for the City",

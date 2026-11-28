@@ -1,7 +1,7 @@
-import { BackgroundImage } from "@/components/background-image";
-import { Button } from "@/components/button";
-import { Container } from "@/components/container";
-import { Layout } from "@/components/layout";
+import { BackgroundImage } from "@src/components/background-image";
+import { Button } from "@src/components/button";
+import { Container } from "@src/components/container";
+import { Layout } from "@src/components/layout";
 
 export function NotFound() {
   return (

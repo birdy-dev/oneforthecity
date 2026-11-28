@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+
 import {
   createInitialTimerState,
   DEFAULT_DURATION_MS,
@@ -7,7 +8,7 @@ import {
   serializeTimerState,
   timerReducer,
   type TimerMachineState,
-} from "./timer-machine";
+} from "@src/features/battle-timer/timer-machine";
 
 describe("timer machine", () => {
   it("starts the focused timer without changing its configured duration", () => {

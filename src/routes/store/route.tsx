@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { StoreLayout } from "@/features/store/store-layout";
-import { getStoreEnabled } from "@/features/store/store-enabled.functions";
+import { getStoreEnabled } from "@src/features/store/store-enabled.functions";
+import { StoreLayout } from "@src/features/store/store-layout";
 
 export const Route = createFileRoute("/store")({
   loader: async () => getStoreEnabled(),

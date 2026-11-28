@@ -1,18 +1,22 @@
-import { buttonStyles } from "@/components/button";
-import { cn } from "cn";
-import type { AdminDashboardData, AdminOrder, InventoryRow } from "./store-inventory";
 import { useServerFn } from "@tanstack/react-start";
+import { cn } from "cn";
 import { Check, RotateCcw, Search, Shirt, SlidersHorizontal, Store } from "lucide-react";
 import { type FormEvent, type ReactNode, useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { buttonStyles } from "@src/components/button";
 import {
   createInPersonSale,
   createInventoryAdjustment,
   getAdminDashboard,
   updateOrderFulfillment,
-} from "./admin.functions";
-import { getProductSizes, products } from "./products";
+} from "@src/features/store/admin.functions";
+import { getProductSizes, products } from "@src/features/store/products";
+import type {
+  AdminDashboardData,
+  AdminOrder,
+  InventoryRow,
+} from "@src/features/store/store-inventory";
 
 function readTextField(formData: FormData, name: string) {
   const value = formData.get(name);

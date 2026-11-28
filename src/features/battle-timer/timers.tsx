@@ -1,5 +1,7 @@
+import { cn } from "cn";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { BattleTimer, type BattleColor } from "./battle-timer";
+
+import { BattleTimer, type BattleColor } from "@src/features/battle-timer/battle-timer";
 import {
   availableTimerIds,
   createInitialTimerState,
@@ -11,8 +13,7 @@ import {
   type BattleMode,
   type TimerId,
   type TimerMachineState,
-} from "./timer-machine";
-import { cn } from "cn";
+} from "@src/features/battle-timer/timer-machine";
 
 type Competitor = {
   id: TimerId;

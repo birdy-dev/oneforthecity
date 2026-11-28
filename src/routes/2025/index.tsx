@@ -1,8 +1,9 @@
-import { Container } from "@/components/container";
-import { Footer } from "@/components/footer";
-import { HomeButton } from "@/components/home-button";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Gallery } from "./-components/gallery";
+
+import { Container } from "@src/components/container";
+import { Footer } from "@src/components/footer";
+import { HomeButton } from "@src/components/home-button";
+import { Gallery } from "@src/routes/2025/-components/gallery";
 
 export const Route = createFileRoute("/2025/")({
   head: () => ({

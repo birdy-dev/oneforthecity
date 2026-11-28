@@ -15,8 +15,8 @@
 
 - Use `import type` for type-only imports. Let TypeScript infer obvious types
   and use explicit types where they clarify a contract.
-- Use `@/` for imports across areas of `src/` and relative imports for nearby
-  modules. Reuse existing components and helpers when they fit.
+- Use `@src/` for imports within `src/`, including nearby modules and assets.
+  Reuse existing components and helpers when they fit.
 - Use Tailwind classes for styling and import `cn` from the `cn` package when
   combining conditional classes.
 
@@ -36,7 +36,9 @@
   `package.json`. See the [development setup](../README.md#development).
 - Run `pnpm lint` for Oxlint and `pnpm fmt <path>` to format changed files with
   Oxfmt. Both commands use the project-local Vite+ CLI and read their settings
-  from `vite.config.ts`. Keep formatting changes scoped to the files you edit.
+  from `vite.config.ts`. Oxlint enforces the import paths. Oxfmt sorts import
+  declarations, and CI checks source formatting. Keep formatting changes scoped
+  to the files you edit.
 - Format on save uses the Oxc extension (`oxc.oxc-vscode`) in VS Code and
   `pnpm` in Zed. Open the repository root as the workspace so both editors use
   the project's formatter settings.
