@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { getProductById, getProductSizes, products } from "./products";
+import { getProductById, getProductSizes, products } from "@/src/features/store/products";
 
 describe("store products", () => {
   it("lists products in merchandising order", () => {

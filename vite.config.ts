@@ -20,6 +20,22 @@ export default defineConfig({
     },
     overrides: [
       {
+        files: ["src/**/*"],
+        rules: {
+          "eslint/no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  regex: "^(?:\\.{1,2}(?:/|$)|@src/|/src/)",
+                  message: "Use the repository-root @/ alias for local imports.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+      {
         files: ["**/*.test.ts", "**/*.test.tsx"],
         rules: { "typescript/no-explicit-any": "off" },
       },
@@ -27,6 +43,7 @@ export default defineConfig({
   },
   fmt: {
     ignorePatterns: ["/src/route-tree.gen.ts"],
+    sortImports: { internalPattern: ["@/"] },
     sortTailwindcss: {
       stylesheet: "./src/tailwind.css",
       functions: ["clsx", "cn"],

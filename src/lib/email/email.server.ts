@@ -1,10 +1,11 @@
 import { isIP } from "node:net";
 import { connect as connectTls } from "node:tls";
+
 import { createTransport } from "nodemailer";
 import { createElement, type ComponentProps, type ComponentType } from "react";
 import { render, toPlainText } from "react-email";
 
-import CrewConfirmation from "./crew-registration-confirmation";
+import CrewConfirmation from "@/src/lib/email/crew-registration-confirmation";
 
 const emailFrom = "One for the City <registration@oneforthecity.com>";
 const smtpTimeout = 10_000;

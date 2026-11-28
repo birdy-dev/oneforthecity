@@ -1,6 +1,7 @@
-import { Button } from "@/components/button";
-import { Container } from "@/components/container";
 import { createFileRoute } from "@tanstack/react-router";
+
+import { Button } from "@/src/components/button";
+import { Container } from "@/src/components/container";
 
 export const Route = createFileRoute("/2027/")({
   head: () => ({

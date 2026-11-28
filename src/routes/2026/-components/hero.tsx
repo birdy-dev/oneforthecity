@@ -1,5 +1,6 @@
 import { CalendarIcon, DotIcon, MapPinIcon } from "lucide-react";
-import videoMp4 from "./video-loop-opt.mp4?url";
+
+import videoMp4 from "@/src/routes/2026/-components/video-loop-opt.mp4?url";
 
 export function Hero() {
   return (

@@ -1,9 +1,15 @@
-import Database from "better-sqlite3";
 import { readFileSync } from "node:fs";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { drizzle } from "drizzle-orm/better-sqlite3";
 
-import { inventoryAdjustments, inPersonSales, orderItems, orders } from "./db/schema";
+import Database from "better-sqlite3";
+import { drizzle } from "drizzle-orm/better-sqlite3";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+
+import {
+  inventoryAdjustments,
+  inPersonSales,
+  orderItems,
+  orders,
+} from "@/src/features/store/db/schema";
 
 const dbState = vi.hoisted(() => ({
   db: undefined as any,
@@ -14,7 +20,7 @@ const stripeState = vi.hoisted(() => ({
   listLineItems: vi.fn(),
 }));
 
-vi.mock("./db", () => ({
+vi.mock("@/src/features/store/db", () => ({
   getDb: () => dbState.db,
 }));
 
@@ -30,7 +36,7 @@ vi.mock("stripe", () => ({
   }),
 }));
 
-import { createPaidOrderFromCheckoutSession } from "./stripe-orders";
+import { createPaidOrderFromCheckoutSession } from "@/src/features/store/stripe-orders";
 
 const migrationSql = readFileSync(
   new URL("../../../drizzle/0000_store.sql", import.meta.url),

@@ -16,7 +16,7 @@
     "noEmit": true,
     "incremental": true,
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./*"]
     },
     "types": ["vite/client", "vite-plugin-svgr/client"]
   }

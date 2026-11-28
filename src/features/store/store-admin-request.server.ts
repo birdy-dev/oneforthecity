@@ -2,7 +2,7 @@ import {
   createAdminAuthCookieHeader,
   createBasicAuthChallengeResponse,
   isBasicAuthAuthorized,
-} from "./admin-auth";
+} from "@/src/features/store/admin-auth";
 
 export type StoreAdminEnv = {
   ADMIN_PASSWORD?: string;

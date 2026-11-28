@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { StoreAdminPage } from "@/features/store/store-admin-page";
-import { getAdminDashboard } from "@/features/store/admin.functions";
+import { getAdminDashboard } from "@/src/features/store/admin.functions";
+import { StoreAdminPage } from "@/src/features/store/store-admin-page";
 
 export const Route = createFileRoute("/store/admin")({
   loader: async () => getAdminDashboard({ data: { searchEmail: "" } }),

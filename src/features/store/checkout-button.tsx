@@ -1,17 +1,17 @@
-import { buttonStyles } from "@/components/button";
+import { useServerFn } from "@tanstack/react-start";
 import { cn } from "cn";
 import { useEffect, useRef, useState } from "react";
-import { useServerFn } from "@tanstack/react-start";
 import { redirectToCheckout, useShoppingCart } from "use-shopping-cart";
 
-import { createCheckoutSession } from "./checkout-button.functions";
+import { buttonStyles } from "@/src/components/button";
 import {
   beginCheckout,
   finishCheckout,
   getOrCreateCheckoutAttemptId,
   subscribeToCheckoutPageRestore,
   withCheckoutTimeout,
-} from "./checkout-attempt";
+} from "@/src/features/store/checkout-attempt";
+import { createCheckoutSession } from "@/src/features/store/checkout-button.functions";
 
 type CheckoutCartEntry = {
   productId?: string;

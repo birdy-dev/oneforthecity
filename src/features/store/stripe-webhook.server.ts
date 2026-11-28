@@ -1,7 +1,7 @@
 import Stripe from "stripe";
 
-import { createPaidOrderFromCheckoutSession } from "./stripe-orders";
-import { STRIPE_STORE_SESSION_SOURCE } from "./stripe-store";
+import { createPaidOrderFromCheckoutSession } from "@/src/features/store/stripe-orders";
+import { STRIPE_STORE_SESSION_SOURCE } from "@/src/features/store/stripe-store";
 
 export async function handleStripeWebhook(request: Request) {
   const stripeSecretKey = process.env.STRIPE_SECRET_KEY;

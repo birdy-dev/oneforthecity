@@ -1,5 +1,6 @@
 import { Image } from "@unpic/react";
-import brandImage from "@/images/brand/logo.jpg";
+
+import brandImage from "@/src/images/brand/logo.jpg";
 
 export function Logo() {
   return (

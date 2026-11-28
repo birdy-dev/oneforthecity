@@ -1,4 +1,4 @@
-import { Timers } from "./timers";
+import { Timers } from "@/src/features/battle-timer/timers";
 
 export function TimerPage() {
   return (
