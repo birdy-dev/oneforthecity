@@ -1,18 +1,19 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useForm } from "@tanstack/react-form";
-import { createFileRoute, Link, notFound, redirect, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, CircleCheck, MapPin, Pencil, Send } from "lucide-react";
+import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
+import { ArrowLeft, BadgeCheck, MapPin, Pencil } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 
 import { Container } from "@/src/components/blocks/container";
 import { Button, ButtonAnchor } from "@/src/components/ui/button";
 import { DialogContent } from "@/src/components/ui/dialog";
+import { crewCategoryLabels } from "@/src/features/crew/crew-categories";
 import { CrewBioField, Field } from "@/src/features/crew/crew-fields";
 import { crewDetailsFormInput, crewNameInput } from "@/src/features/crew/crew-validation";
 import { CrewLineup } from "@/src/features/crew/manage-crews/crew-lineup";
-import { finalizeCrewFn } from "@/src/features/crew/manage-crews/finalize-crew.fn";
+import { FinalizeCrewDialog } from "@/src/features/crew/manage-crews/finalize-crew-dialog";
 import { getCrewFn } from "@/src/features/crew/manage-crews/get-crew.fn";
+import { ReopenCrewDialog } from "@/src/features/crew/manage-crews/reopen-crew-dialog";
 import { saveCrewFn } from "@/src/features/crew/manage-crews/save-crew.fn";
 
 export const Route = createFileRoute("/crews/$crewSlug")({
@@ -36,11 +37,13 @@ function CrewPage() {
   const location = [crew.city?.trim(), crew.country?.trim()].filter(Boolean).join(", ");
   const instagram = crew.instagram?.trim().replace(/^@/, "");
   const bio = crew.bio?.trim();
+  const submitted = crew.status === "submitted";
+  const registered = submitted && crew.categories.length > 0;
 
   return (
     <main className="flex-auto py-8 sm:py-12">
       <Container className="max-w-xl space-y-4 text-slate-900">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
           <Link
             className="inline-flex items-center gap-2 text-sm font-medium text-blue-700 hover:underline"
             to="/crews"
@@ -49,7 +52,6 @@ function CrewPage() {
             <ArrowLeft size={16} aria-hidden="true" />
             Your crews
           </Link>
-          <CrewSubmission key={crew.slug} crew={crew} />
         </div>
         <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
           <div className="flex items-start justify-between gap-3">
@@ -83,54 +85,58 @@ function CrewPage() {
             <p className="mt-2 text-sm text-slate-600">Add a bio, location, or Instagram handle.</p>
           )}
         </article>
-        <CrewLineup key={crew.slug} slug={crew.slug} members={members} />
+        <CrewLineup key={crew.slug} slug={crew.slug} members={members} locked={submitted} />
+        <section className="rounded-2xl border border-slate-200 bg-white shadow-xs">
+          <header className="space-y-1 border-b border-slate-200 p-4 sm:px-6">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <h2 className="text-sm font-medium text-slate-900">Competition Registration</h2>
+              {registered && (
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-blue-700">
+                  <BadgeCheck size={18} className="fill-blue-600 text-white" aria-hidden="true" />
+                  Registered
+                </span>
+              )}
+            </div>
+            {submitted ? (
+              <p className="text-sm text-slate-600">
+                To edit your lineup, withdraw your registration first.
+              </p>
+            ) : (
+              <p className="text-sm text-slate-600">
+                To register for Vol. 7, finalize your crew lineup and choose your competition
+                categories.
+              </p>
+            )}
+          </header>
+          {submitted ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-6">
+              {registered && (
+                <ul aria-label="Registered categories" className="flex flex-wrap gap-2">
+                  {crew.categories.map((category) => (
+                    <li
+                      key={category}
+                      className="rounded-full bg-ui-muted px-3 py-1 text-sm font-medium"
+                    >
+                      {crewCategoryLabels[category]}
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <ReopenCrewDialog key={crew.slug} slug={crew.slug} />
+            </div>
+          ) : (
+            <div className="p-4 sm:px-6">
+              <FinalizeCrewDialog
+                key={crew.slug}
+                slug={crew.slug}
+                memberCount={members.length}
+                u16Eligible={members.length > 0 && members.every((member) => member.under16)}
+              />
+            </div>
+          )}
+        </section>
       </Container>
     </main>
-  );
-}
-
-function CrewSubmission({
-  crew,
-}: {
-  crew: Pick<ReturnType<typeof Route.useLoaderData>["crew"], "slug" | "status">;
-}) {
-  const router = useRouter();
-  const [submitting, setSubmitting] = useState(false);
-
-  async function finalize() {
-    setSubmitting(true);
-    try {
-      const result = await finalizeCrewFn({ data: { slug: crew.slug } });
-      if (!result.ok) {
-        toast.error(
-          result.status === 401
-            ? "Your session expired. Log in again to finalize your crew."
-            : "Could not finalize your crew. Please try again.",
-        );
-        return;
-      }
-      await router.invalidate({ sync: true });
-    } catch {
-      toast.error("Could not finalize your crew. Please try again.");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  if (crew.status === "submitted") {
-    return (
-      <output className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1 text-sm font-medium text-emerald-800">
-        <CircleCheck size="1em" aria-hidden="true" />
-        Submitted
-      </output>
-    );
-  }
-
-  return (
-    <Button variant="outline" disabled={submitting} onClick={() => void finalize()}>
-      <Send size="1em" aria-hidden="true" />
-      {submitting ? "Submitting…" : "Finalize crew"}
-    </Button>
   );
 }
 

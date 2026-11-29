@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { crewCategories, maxCrewCategories } from "@/src/features/crew/crew-categories";
 import { idInput } from "@/src/lib/db/id";
 
 export const crewNameInput = z
@@ -42,7 +43,17 @@ export function crewSlugForName(name: string) {
 }
 
 export const crewSlugInput = z.string().min(1).max(300);
-export const finalizeCrewInput = z.object({ slug: crewSlugInput });
+export const reopenCrewInput = z.object({ slug: crewSlugInput });
+export const finalizeCrewInput = z.object({
+  slug: crewSlugInput,
+  categories: z
+    .array(z.enum(crewCategories))
+    .min(1, "Select at least one category.")
+    .max(maxCrewCategories, `Select up to ${maxCrewCategories} categories.`)
+    .refine((categories) => new Set(categories).size === categories.length, {
+      message: "Select each category only once.",
+    }),
+});
 const instagramInput = z
   .string()
   .trim()

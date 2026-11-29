@@ -1,9 +1,35 @@
+import { Checkbox } from "@base-ui/react/checkbox";
+import { Check } from "lucide-react";
 import { type ComponentPropsWithoutRef, useId } from "react";
 
 import { InstagramInput } from "@/src/components/ui/instagram-input";
 import { Label } from "@/src/components/ui/label";
 import { TextInput } from "@/src/components/ui/text-input";
 import { Textarea } from "@/src/components/ui/textarea";
+
+export function CrewCheckboxCard({
+  children,
+  ...props
+}: ComponentPropsWithoutRef<typeof Checkbox.Root>) {
+  const id = useId();
+  return (
+    <Label
+      htmlFor={id}
+      className="flex items-center gap-3 rounded-xl border border-ui-input/50 bg-ui-muted/40 px-3 py-3 text-sm font-medium transition-colors hover:bg-ui-muted has-data-checked:border-ui-input has-data-disabled:cursor-not-allowed has-data-disabled:opacity-50"
+    >
+      <Checkbox.Root
+        {...props}
+        id={id}
+        className="grid size-4 shrink-0 cursor-pointer place-items-center rounded-[5px] border border-ui-input bg-ui-background shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ui-ring focus-visible:ring-offset-2 data-checked:border-ui-primary data-checked:bg-ui-primary data-checked:text-ui-primary-foreground data-disabled:cursor-not-allowed"
+      >
+        <Checkbox.Indicator>
+          <Check aria-hidden="true" size={12} strokeWidth={3} />
+        </Checkbox.Indicator>
+      </Checkbox.Root>
+      {children}
+    </Label>
+  );
+}
 
 type TextField = {
   name: string;
