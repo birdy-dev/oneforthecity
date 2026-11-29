@@ -18,7 +18,6 @@ import { Route as R2025IndexRouteImport } from './routes/2025/index'
 import { Route as R2026IndexRouteImport } from './routes/2026/index'
 import { Route as R2026RulebookRouteImport } from './routes/2026/rulebook'
 import { Route as R2027IndexRouteImport } from './routes/2027/index'
-import { Route as R2027RegistrationRouteImport } from './routes/2027/registration'
 import { Route as CrewsIndexRouteImport } from './routes/crews/index'
 import { Route as CrewsCrewSlugRouteImport } from './routes/crews/$crewSlug'
 import { Route as StoreIndexRouteImport } from './routes/store/index'
@@ -75,11 +74,6 @@ const R2026RulebookRoute = R2026RulebookRouteImport.update({
 const R2027IndexRoute = R2027IndexRouteImport.update({
   id: '/2027/',
   path: '/2027/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const R2027RegistrationRoute = R2027RegistrationRouteImport.update({
-  id: '/2027/registration',
-  path: '/2027/registration',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CrewsIndexRoute = CrewsIndexRouteImport.update({
@@ -149,7 +143,6 @@ export interface FileRoutesByFullPath {
   '/archive': typeof ArchiveRoute
   '/onboard': typeof OnboardRoute
   '/2026/rulebook': typeof R2026RulebookRoute
-  '/2027/registration': typeof R2027RegistrationRoute
   '/crews/$crewSlug': typeof CrewsCrewSlugRoute
   '/store/admin': typeof StoreAdminRoute
   '/store/cart': typeof StoreCartRoute
@@ -172,7 +165,6 @@ export interface FileRoutesByTo {
   '/archive': typeof ArchiveRoute
   '/onboard': typeof OnboardRoute
   '/2026/rulebook': typeof R2026RulebookRoute
-  '/2027/registration': typeof R2027RegistrationRoute
   '/crews/$crewSlug': typeof CrewsCrewSlugRoute
   '/store/admin': typeof StoreAdminRoute
   '/store/cart': typeof StoreCartRoute
@@ -197,7 +189,6 @@ export interface FileRoutesById {
   '/archive': typeof ArchiveRoute
   '/onboard': typeof OnboardRoute
   '/2026/rulebook': typeof R2026RulebookRoute
-  '/2027/registration': typeof R2027RegistrationRoute
   '/crews/$crewSlug': typeof CrewsCrewSlugRoute
   '/store/admin': typeof StoreAdminRoute
   '/store/cart': typeof StoreCartRoute
@@ -223,7 +214,6 @@ export interface FileRouteTypes {
     | '/archive'
     | '/onboard'
     | '/2026/rulebook'
-    | '/2027/registration'
     | '/crews/$crewSlug'
     | '/store/admin'
     | '/store/cart'
@@ -246,7 +236,6 @@ export interface FileRouteTypes {
     | '/archive'
     | '/onboard'
     | '/2026/rulebook'
-    | '/2027/registration'
     | '/crews/$crewSlug'
     | '/store/admin'
     | '/store/cart'
@@ -270,7 +259,6 @@ export interface FileRouteTypes {
     | '/archive'
     | '/onboard'
     | '/2026/rulebook'
-    | '/2027/registration'
     | '/crews/$crewSlug'
     | '/store/admin'
     | '/store/cart'
@@ -295,7 +283,6 @@ export interface RootRouteChildren {
   ArchiveRoute: typeof ArchiveRoute
   OnboardRoute: typeof OnboardRoute
   R2026RulebookRoute: typeof R2026RulebookRoute
-  R2027RegistrationRoute: typeof R2027RegistrationRoute
   CrewsCrewSlugRoute: typeof CrewsCrewSlugRoute
   R2024IndexRoute: typeof R2024IndexRoute
   R2025IndexRoute: typeof R2025IndexRoute
@@ -369,13 +356,6 @@ declare module '@tanstack/react-router' {
       path: '/2027'
       fullPath: '/2027/'
       preLoaderRoute: typeof R2027IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/2027/registration': {
-      id: '/2027/registration'
-      path: '/2027/registration'
-      fullPath: '/2027/registration'
-      preLoaderRoute: typeof R2027RegistrationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/crews/': {
@@ -497,7 +477,6 @@ const rootRouteChildren: RootRouteChildren = {
   ArchiveRoute: ArchiveRoute,
   OnboardRoute: OnboardRoute,
   R2026RulebookRoute: R2026RulebookRoute,
-  R2027RegistrationRoute: R2027RegistrationRoute,
   CrewsCrewSlugRoute: CrewsCrewSlugRoute,
   R2024IndexRoute: R2024IndexRoute,
   R2025IndexRoute: R2025IndexRoute,
