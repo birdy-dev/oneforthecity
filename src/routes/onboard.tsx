@@ -1,37 +1,60 @@
 import { useForm } from "@tanstack/react-form";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
+import { ArrowLeft, Minus, Plus } from "lucide-react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 
 import { Container } from "@/src/components/blocks/container";
-import { Button } from "@/src/components/ui/button";
+import { Button, ButtonLink } from "@/src/components/ui/button";
 import { Field } from "@/src/features/crew/crew-fields";
 import {
   crewCodeInput,
+  crewCodeResendCooldownSeconds,
   crewNameInput,
   managerEmailInput,
   managerNameInput,
 } from "@/src/features/crew/crew-validation";
-import { createCrewFn } from "@/src/features/crew/manage-crews/create-crew.fn";
 import { listCrewFn } from "@/src/features/crew/manage-crews/list-crew.fn";
 import { requestCrewCodeFn } from "@/src/features/crew/verify-manager-email/request-crew-code.fn";
 import { verifyCrewCodeFn } from "@/src/features/crew/verify-manager-email/verify-crew-code.fn";
-import { authClient } from "@/src/lib/auth/auth-client";
 
 export const Route = createFileRoute("/onboard")({
+  headers: () => ({ "Cache-Control": "private, no-store" }),
   validateSearch: (search): { crew?: string; signIn?: boolean } => ({
     crew: typeof search.crew === "string" ? search.crew : undefined,
     signIn: search.signIn === true ? true : undefined,
   }),
+  beforeLoad: async ({ search, abortController }) => {
+    const result = await listCrewFn({ signal: abortController.signal });
+    if (result.status === "ready") {
+      if (search.crew) {
+        throw redirect({ to: "/crews/$crewSlug", params: { crewSlug: search.crew } });
+      }
+      throw redirect({ to: "/crews" });
+    }
+  },
   head: () => ({ meta: [{ title: "Crew onboarding | One for the City" }] }),
   component: Onboard,
 });
 
+function CrewQuestion({ question, children }: { question: string; children: string }) {
+  return (
+    <details name="crew-registration-faq" className="group">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-3 font-medium text-slate-900 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
+        {question}
+        <span aria-hidden="true" className="shrink-0 text-blue-700">
+          <Plus size={16} className="group-open:hidden" />
+          <Minus size={16} className="hidden group-open:block" />
+        </span>
+      </summary>
+      <p className="pb-3 text-slate-600">{children}</p>
+    </details>
+  );
+}
+
 function Onboard() {
   const { crew: requestedCrew, signIn: requestedList } = Route.useSearch();
   const navigate = useNavigate();
-  const { data: session, isPending, error: sessionError, refetch } = authClient.useSession();
-  const manager = session?.user.emailVerified ? session.user : undefined;
   const [mode, setMode] = useState<"register" | "sign-in" | "verify">(
     requestedCrew || requestedList ? "sign-in" : "register",
   );
@@ -40,6 +63,20 @@ function Onboard() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [resendAvailableAt, setResendAvailableAt] = useState(0);
+  const [resendSeconds, setResendSeconds] = useState(0);
+
+  useEffect(() => {
+    if (mode !== "verify" || !resendAvailableAt) return;
+
+    const timer = window.setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((resendAvailableAt - Date.now()) / 1000));
+      setResendSeconds(remaining);
+      if (remaining === 0) window.clearInterval(timer);
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [mode, resendAvailableAt]);
 
   function changeMode(next: typeof mode) {
     setMode(next);
@@ -70,6 +107,8 @@ function Onboard() {
       setError("Could not request a code. Try again shortly.");
       return false;
     }
+    setResendAvailableAt(Date.now() + crewCodeResendCooldownSeconds * 1000);
+    setResendSeconds(crewCodeResendCooldownSeconds);
     setMode("verify");
     setNotice(
       "Check your inbox for your six-digit code. If you already requested one, use your current code.",
@@ -91,19 +130,8 @@ function Onboard() {
 
   const registerForm = useForm({
     defaultValues: { name: "", managerName: "", email: "" },
-    onSubmit: ({ value, formApi }) =>
+    onSubmit: ({ value }) =>
       run(async () => {
-        if (manager) {
-          const result = await createCrewFn({ data: { name: value.name } });
-          if (!result.ok) {
-            setError(result.message || "Could not create your crew. Please try again.");
-            return;
-          }
-          formApi.reset();
-          await openCrew(result.data.slug);
-          return;
-        }
-
         const address = managerEmailInput.parse(value.email);
         if (await sendCode(address)) {
           setVerificationEmail(address);
@@ -135,7 +163,6 @@ function Onboard() {
         }
         formApi.reset();
         registerForm.reset();
-        void refetch();
         const destination = result.data.slug ?? requestedCrew;
         if (destination) {
           await openCrew(destination);
@@ -152,185 +179,153 @@ function Onboard() {
       }),
   });
 
-  async function signOut() {
-    await run(async () => {
-      const { error } = await authClient.signOut();
-      if (error) {
-        setError("Could not sign out. Please try again.");
-        return;
-      }
-      setVerificationEmail("");
-      signInForm.reset();
-      setRegistration(undefined);
-      changeMode("sign-in");
-    });
-  }
-
   return (
     <main className="flex-auto py-12 sm:py-20">
-      <Container className="max-w-lg space-y-6 text-slate-900">
-        <Link className="text-sm font-medium text-blue-700 hover:underline" to="/2027">
+      <Container className="max-w-md space-y-6 text-slate-900">
+        <ButtonLink className="gap-1 rounded-full shadow-xs" size="sm" to="/2027">
+          <ArrowLeft size={14} aria-hidden="true" />
           Back to event
-        </Link>
+        </ButtonLink>
         <h1 className="font-display text-5xl font-semibold tracking-tighter text-blue-600">
-          {manager || mode === "register"
-            ? "Create a crew"
+          {mode === "register"
+            ? "Register for Vol. 7"
             : mode === "verify"
               ? "Verify your email"
               : "Crew sign-in"}
         </h1>
 
-        {isPending ? (
-          <output>Checking your sign-in status…</output>
-        ) : sessionError ? (
-          <div className="space-y-2">
-            <p role="alert">Could not check your sign-in status.</p>
-            <Button type="button" onClick={() => void refetch()}>
-              Try again
+        {error && (
+          <p role="alert" className="text-sm font-medium text-red-700">
+            {error}
+          </p>
+        )}
+        {notice && <output className="block text-sm font-medium text-blue-800">{notice}</output>}
+
+        {mode === "register" ? (
+          <form
+            className="space-y-5"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              void registerForm.handleSubmit();
+            }}
+          >
+            <div className="space-y-4">
+              <registerForm.Field name="managerName" validators={{ onSubmit: managerNameInput }}>
+                {(field) => (
+                  <Field field={field} label="Manager name" maxLength={100} autoComplete="name" />
+                )}
+              </registerForm.Field>
+              <registerForm.Field name="email" validators={{ onSubmit: managerEmailInput }}>
+                {(field) => (
+                  <Field
+                    field={field}
+                    label="Manager email"
+                    type="email"
+                    maxLength={254}
+                    autoComplete="email"
+                  />
+                )}
+              </registerForm.Field>
+              <registerForm.Field
+                name="name"
+                validators={{ onBlur: crewNameInput, onSubmit: crewNameInput }}
+              >
+                {(field) => <Field field={field} label="Crew name" maxLength={100} />}
+              </registerForm.Field>
+            </div>
+            <div className="space-y-2">
+              <Button className="w-full" type="submit" disabled={busy}>
+                Sign up as Crew Manager
+              </Button>
+              <Button
+                className="w-full"
+                variant="ghost"
+                disabled={busy}
+                onClick={() => changeMode("sign-in")}
+              >
+                Already managing a crew? Sign in
+              </Button>
+            </div>
+            <div className="mx-auto max-w-sm divide-y divide-slate-200 border-y border-slate-200 text-sm">
+              <CrewQuestion question="Who should register the crew?">
+                Choose one person to be your crew contact and register the crew. If your crew is
+                already registered, its manager can sign in with the email they used to register.
+              </CrewQuestion>
+              <CrewQuestion question="What's a crew manager?">
+                A crew manager updates the crew's information and is the primary contact for One for
+                the City staff. The manager must be over 18 and can be a crew member, parent,
+                teacher, or guardian.
+              </CrewQuestion>
+            </div>
+          </form>
+        ) : mode === "sign-in" ? (
+          <form
+            className="space-y-4"
+            noValidate
+            onSubmit={(event) => {
+              event.preventDefault();
+              void signInForm.handleSubmit();
+            }}
+          >
+            <p className="text-sm text-slate-700">
+              Use the manager email you registered your crew with.
+            </p>
+            <signInForm.Field name="email">
+              {(field) => (
+                <Field
+                  field={field}
+                  label="Manager email"
+                  type="email"
+                  maxLength={254}
+                  autoComplete="email"
+                />
+              )}
+            </signInForm.Field>
+            <Button type="submit" disabled={busy}>
+              Email me a code
+            </Button>
+          </form>
+        ) : (
+          <div className="space-y-4">
+            <p className="text-sm text-slate-600">Manager email: {verificationEmail}</p>
+            <form
+              className="space-y-4"
+              noValidate
+              onSubmit={(event) => {
+                event.preventDefault();
+                void verifyForm.handleSubmit();
+              }}
+            >
+              <verifyForm.Field name="otp">
+                {(field) => (
+                  <Field
+                    field={field}
+                    label="Six-digit code"
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
+                    maxLength={6}
+                  />
+                )}
+              </verifyForm.Field>
+              <Button className="w-full" type="submit" disabled={busy}>
+                Verify code and sign in
+              </Button>
+            </form>
+            <Button
+              variant="ghost"
+              disabled={busy || resendSeconds > 0}
+              onClick={() => void run(() => sendCode(verificationEmail))}
+            >
+              {resendSeconds > 0 ? `Send a new code in ${resendSeconds}s` : "Send a new code"}
             </Button>
           </div>
-        ) : (
-          <>
-            {error && (
-              <p role="alert" className="text-sm font-medium text-red-700">
-                {error}
-              </p>
-            )}
-            {notice && (
-              <output className="block text-sm font-medium text-blue-800">{notice}</output>
-            )}
+        )}
 
-            {manager && (
-              <>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm text-slate-600">Signed in as {manager.email}</p>
-                  <Button variant="text" disabled={busy} onClick={() => void signOut()}>
-                    Sign out
-                  </Button>
-                </div>
-                <Link className="inline-block font-medium text-blue-700 underline" to="/crews">
-                  Your crews
-                </Link>
-              </>
-            )}
-
-            {manager || mode === "register" ? (
-              <form
-                className="space-y-4"
-                noValidate
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void registerForm.handleSubmit();
-                }}
-              >
-                <registerForm.Field
-                  name="name"
-                  validators={{ onBlur: crewNameInput, onSubmit: crewNameInput }}
-                >
-                  {(field) => <Field field={field} label="Crew name" maxLength={100} />}
-                </registerForm.Field>
-                {!manager && (
-                  <>
-                    <registerForm.Field
-                      name="managerName"
-                      validators={{ onSubmit: managerNameInput }}
-                    >
-                      {(field) => (
-                        <Field
-                          field={field}
-                          label="Manager name"
-                          maxLength={100}
-                          autoComplete="name"
-                        />
-                      )}
-                    </registerForm.Field>
-                    <registerForm.Field name="email" validators={{ onSubmit: managerEmailInput }}>
-                      {(field) => (
-                        <Field
-                          field={field}
-                          label="Manager email"
-                          type="email"
-                          maxLength={254}
-                          autoComplete="email"
-                        />
-                      )}
-                    </registerForm.Field>
-                  </>
-                )}
-                <Button type="submit" disabled={busy}>
-                  {manager ? "Create crew" : "Continue"}
-                </Button>
-              </form>
-            ) : mode === "sign-in" ? (
-              <form
-                className="space-y-4"
-                noValidate
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void signInForm.handleSubmit();
-                }}
-              >
-                <signInForm.Field name="email">
-                  {(field) => (
-                    <Field
-                      field={field}
-                      label="Manager email"
-                      type="email"
-                      maxLength={254}
-                      autoComplete="email"
-                    />
-                  )}
-                </signInForm.Field>
-                <Button type="submit" disabled={busy}>
-                  Email me a code
-                </Button>
-              </form>
-            ) : (
-              <div className="space-y-4">
-                <p className="text-sm text-slate-600">Manager email: {verificationEmail}</p>
-                <form
-                  className="space-y-4"
-                  noValidate
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    void verifyForm.handleSubmit();
-                  }}
-                >
-                  <verifyForm.Field name="otp">
-                    {(field) => (
-                      <Field
-                        field={field}
-                        label="Six-digit code"
-                        autoComplete="one-time-code"
-                        inputMode="numeric"
-                        maxLength={6}
-                      />
-                    )}
-                  </verifyForm.Field>
-                  <Button type="submit" disabled={busy}>
-                    Verify code and sign in
-                  </Button>
-                </form>
-                <Button
-                  variant="text"
-                  disabled={busy}
-                  onClick={() => void run(() => sendCode(verificationEmail))}
-                >
-                  Send a new code
-                </Button>
-              </div>
-            )}
-
-            {!manager && mode !== "verify" && (
-              <Button
-                variant="text"
-                disabled={busy}
-                onClick={() => changeMode(mode === "register" ? "sign-in" : "register")}
-              >
-                {mode === "register" ? "Already manage a crew? Sign in" : "Create your first crew"}
-              </Button>
-            )}
-          </>
+        {mode === "sign-in" && (
+          <Button variant="text" disabled={busy} onClick={() => changeMode("register")}>
+            Create your first crew
+          </Button>
         )}
       </Container>
     </main>

@@ -1,7 +1,8 @@
 import { type ComponentPropsWithoutRef, useId } from "react";
 
-const fieldClassName =
-  "w-full rounded-lg border border-slate-400 bg-white px-3 py-2 text-base focus-visible:outline-2 focus-visible:outline-blue-700";
+import { Label } from "@/src/components/ui/label";
+import { TextInput } from "@/src/components/ui/text-input";
+import { Textarea } from "@/src/components/ui/textarea";
 
 type TextField = {
   name: string;
@@ -32,25 +33,39 @@ type FieldProps = Omit<
   label: string;
 };
 
-export function Field({ field, label, ...props }: FieldProps) {
-  const errorId = useId();
+export function Field({
+  "aria-describedby": describedBy,
+  field,
+  id,
+  label,
+  required = true,
+  ...props
+}: FieldProps) {
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
+  const errorId = `${generatedId}-error`;
   const error = fieldError(field);
   return (
     <div className="space-y-1">
-      <label className="block space-y-1 text-sm font-medium text-slate-800">
-        <span>{label}</span>
-        <input
-          className={fieldClassName}
-          required
-          {...props}
-          name={field.name}
-          value={field.state.value}
-          onBlur={field.handleBlur}
-          onChange={(event) => field.handleChange(event.target.value)}
-          aria-invalid={Boolean(error)}
-          aria-describedby={error ? errorId : undefined}
-        />
-      </label>
+      <Label htmlFor={inputId} className="block text-sm font-medium text-slate-800">
+        {label}
+        {required && (
+          <span aria-hidden="true" className="ml-1 text-ui-destructive">
+            *
+          </span>
+        )}
+      </Label>
+      <TextInput
+        {...props}
+        id={inputId}
+        name={field.name}
+        required={required}
+        value={field.state.value}
+        onBlur={field.handleBlur}
+        onChange={(event) => field.handleChange(event.target.value)}
+        aria-invalid={Boolean(error)}
+        aria-describedby={[describedBy, error && errorId].filter(Boolean).join(" ") || undefined}
+      />
       {error && (
         <p id={errorId} className="text-sm text-red-700">
           {error}
@@ -62,29 +77,23 @@ export function Field({ field, label, ...props }: FieldProps) {
 
 export function CrewBioField({ field }: { field: TextField }) {
   const inputId = useId();
-  const hintId = `${inputId}-hint`;
   const errorId = `${inputId}-error`;
   const error = fieldError(field);
   return (
     <div className="space-y-1">
-      <label htmlFor={inputId} className="block text-sm font-medium text-slate-800">
-        Crew bio (optional)
-      </label>
-      <textarea
+      <Label htmlFor={inputId} className="block text-sm font-medium text-slate-800">
+        Crew bio
+      </Label>
+      <Textarea
         id={inputId}
         name={field.name}
-        className={fieldClassName}
-        rows={4}
         maxLength={500}
         value={field.state.value}
         onBlur={field.handleBlur}
         onChange={(event) => field.handleChange(event.target.value)}
         aria-invalid={Boolean(error)}
-        aria-describedby={error ? `${hintId} ${errorId}` : hintId}
+        aria-describedby={error ? errorId : undefined}
       />
-      <p id={hintId} className="text-sm text-slate-600">
-        Up to 500 characters.
-      </p>
       {error && (
         <p id={errorId} className="text-sm text-red-700">
           {error}

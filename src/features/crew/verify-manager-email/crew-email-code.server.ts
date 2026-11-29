@@ -3,11 +3,12 @@ import { createHmac } from "node:crypto";
 import { constantTimeEqual } from "better-auth/crypto";
 import { and, eq, gt, lt, lte, or, sql } from "drizzle-orm";
 
+import { crewCodeResendCooldownSeconds } from "@/src/features/crew/crew-validation";
 import { crewEmailCode } from "@/src/lib/db/auth-schema";
 import type { Db } from "@/src/lib/db/db.server";
 
 const codeLifetimeMs = 5 * 60_000;
-const sendCooldownMs = 60_000;
+const sendCooldownMs = crewCodeResendCooldownSeconds * 1000;
 const sendWindowMs = 60 * 60_000;
 const maxSends = 5;
 const maxAttempts = 3;

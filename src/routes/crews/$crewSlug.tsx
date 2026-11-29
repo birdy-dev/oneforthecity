@@ -83,23 +83,31 @@ function CrewDetailsForm({ crew }: { crew: ReturnType<typeof Route.useLoaderData
           <form.Field name="name" validators={{ onBlur: crewNameInput }}>
             {(field) => <Field field={field} label="Crew name" maxLength={100} />}
           </form.Field>
-          <form.Field name="city">
-            {(field) => <Field field={field} label="City" maxLength={100} />}
-          </form.Field>
-          <form.Field name="country">
+          <div className="grid grid-cols-2 gap-3">
+            <form.Field name="city">
+              {(field) => <Field field={field} label="City" maxLength={100} required={false} />}
+            </form.Field>
+            <form.Field name="country">
+              {(field) => (
+                <Field
+                  field={field}
+                  label="Country"
+                  autoComplete="country-name"
+                  maxLength={100}
+                  required={false}
+                />
+              )}
+            </form.Field>
+          </div>
+          <form.Field name="instagram">
             {(field) => (
               <Field
                 field={field}
-                label="Country (optional)"
-                autoComplete="country-name"
-                maxLength={100}
+                label="Instagram"
+                maxLength={31}
+                placeholder="@crewname"
                 required={false}
               />
-            )}
-          </form.Field>
-          <form.Field name="instagram">
-            {(field) => (
-              <Field field={field} label="Instagram" maxLength={31} placeholder="@crewname" />
             )}
           </form.Field>
           <form.Field name="bio">{(field) => <CrewBioField field={field} />}</form.Field>

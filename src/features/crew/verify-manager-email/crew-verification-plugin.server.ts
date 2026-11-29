@@ -62,7 +62,8 @@ async function registerVerifiedCrew(db: Db, email: string, registration: Registr
     if (existing) {
       throw new APIError("CONFLICT", {
         code: "CREW_NAME_TAKEN",
-        message: "That crew name is already taken. Choose a different name and request a new code.",
+        message:
+          "A crew with that name is already registered. If it's your crew, ask its manager to update it.",
       });
     }
     throw error;

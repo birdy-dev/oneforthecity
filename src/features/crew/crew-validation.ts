@@ -20,6 +20,7 @@ export const createCrewInput = z.object({
 });
 
 export const requestCrewCodeInput = z.object({ email: managerEmailInput });
+export const crewCodeResendCooldownSeconds = 20;
 export const crewCodeInput = z.string().regex(/^[0-9]{6}$/, "Enter the six-digit code.");
 export const verifyCrewCodeInput = requestCrewCodeInput.extend({
   otp: crewCodeInput,
@@ -37,14 +38,15 @@ export function crewSlugForName(name: string) {
 export const crewSlugInput = z.string().min(1).max(300);
 const crewDetailsInput = z.object({
   name: crewNameInput,
-  city: z.string().trim().min(1, "Enter a city.").max(100),
+  city: z.string().trim().max(100).optional(),
   country: z.string().trim().max(100).optional(),
   bio: z.string().max(500, "Use 500 characters or fewer.").trim().optional(),
   instagram: z
     .string()
     .trim()
+    .regex(/^(?:@?[a-zA-Z0-9._]{1,30})?$/, "Enter a valid Instagram handle.")
     .transform((value) => value.replace(/^@/, ""))
-    .pipe(z.string().regex(/^[a-zA-Z0-9._]{1,30}$/, "Enter a valid Instagram handle.")),
+    .optional(),
 });
 export const saveCrewInput = crewDetailsInput.extend({ slug: crewSlugInput });
-export const crewDetailsFormInput = crewDetailsInput.required({ country: true, bio: true });
+export const crewDetailsFormInput = crewDetailsInput.required();

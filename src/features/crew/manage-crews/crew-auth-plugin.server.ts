@@ -114,9 +114,9 @@ export function crewAuthPlugin(db: Db) {
             .set({
               slug: nextSlug,
               name,
-              city,
+              city: city || null,
               country: country || null,
-              instagram,
+              instagram: instagram || null,
               bio: bio || null,
             })
             .where(and(accessibleCrew, notExists(conflictingCrew)))
