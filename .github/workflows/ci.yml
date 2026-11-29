@@ -36,6 +36,9 @@ jobs:
       - name: Check source formatting
         run: pnpm fmt --check '**/*.{js,cjs,mjs,jsx,ts,cts,mts,tsx}'
 
+      - name: Check for unused code and dependencies
+        run: pnpm knip
+
       - name: Test
         run: pnpm test
 
