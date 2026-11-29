@@ -25,6 +25,8 @@ import { crewSizeRequirement, isCrewSizeEligible } from "@/src/features/crew/cre
 import { CrewSizePopover } from "@/src/features/crew/manage-crews/crew-size-popover";
 import { finalizeCrewFn } from "@/src/features/crew/manage-crews/finalize-crew.fn";
 
+const registerLabel = "Register to battle";
+
 export function FinalizeCrewDialog({
   slug,
   memberCount,
@@ -90,7 +92,7 @@ export function FinalizeCrewDialog({
           disabled={submitting}
           render={<Button variant="outline" className="w-full" />}
         >
-          Choose categories
+          {registerLabel}
         </Dialog.Trigger>
       ) : (
         <CrewSizePopover
@@ -98,9 +100,9 @@ export function FinalizeCrewDialog({
             <Button
               variant="outline"
               className="w-full cursor-help opacity-50 hover:bg-ui-background"
-              aria-label="Choose categories - registration requirements"
+              aria-label={`${registerLabel} - registration requirements`}
             >
-              Choose categories
+              {registerLabel}
             </Button>
           }
         />
@@ -108,7 +110,7 @@ export function FinalizeCrewDialog({
       <DialogContent>
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-3">
-            <DialogTitle>Choose categories</DialogTitle>
+            <DialogTitle>Register</DialogTitle>
             <output
               className={badgeStyles("muted", "bg-ui-muted px-2.5 py-1 text-inherit tabular-nums")}
             >
@@ -116,9 +118,7 @@ export function FinalizeCrewDialog({
               {selected.length}/{maxCrewCategories}
             </output>
           </div>
-          <DialogDescription>
-            Select up to {maxCrewCategories} competition categories.
-          </DialogDescription>
+          <DialogDescription>Select up to {maxCrewCategories} battle categories.</DialogDescription>
         </div>
         <form
           className="space-y-4"

@@ -1,5 +1,5 @@
 import { APIError, createAuthEndpoint, formCsrfMiddleware } from "better-auth/api";
-import { and, asc, between, eq, exists, ne, notExists, sql } from "drizzle-orm";
+import { and, asc, between, eq, exists, gt, ne, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { u16CrewEligibilityMessage } from "@/src/features/crew/crew-categories";
@@ -14,6 +14,7 @@ import {
   createCrewInput,
   crewSlugForName,
   crewSlugInput,
+  deleteCrewInput,
   deleteCrewMemberInput,
   finalizeCrewInput,
   reopenCrewInput,
@@ -65,6 +66,12 @@ async function writeCrewRegistration<T>(query: PromiseLike<T>) {
 }
 
 export function crewAuthPlugin(db: Db) {
+  const memberCount = db.$count(crewMember, eq(crewMember.crewId, crew.id));
+
+  function managedCrewCount(managerId: string) {
+    return db.$count(crew, crewScope(managerId));
+  }
+
   function managedDraftCrew(slug: string, managerId: string) {
     return and(eq(crew.slug, slug), crewScope(managerId), eq(crew.status, "draft"));
   }
@@ -135,11 +142,20 @@ export function crewAuthPlugin(db: Db) {
         { method: "GET", requireHeaders: true, use: [crewAccess] },
         async (ctx) => {
           const crews = await db
-            .select({ slug: crew.slug, name: crew.name })
+            .select({
+              slug: crew.slug,
+              name: crew.name,
+              status: crew.status,
+              categories: crew.categories,
+              memberCount,
+            })
             .from(crew)
             .where(crewScope(ctx.context.crewManagerId))
             .orderBy(asc(crew.name));
-          return ctx.json({ crews }, { headers: { "Cache-Control": "private, no-store" } });
+          return ctx.json(
+            { manager: ctx.context.crewManager, crews },
+            { headers: { "Cache-Control": "private, no-store" } },
+          );
         },
       ),
       getManagedCrew: createAuthEndpoint(
@@ -151,9 +167,17 @@ export function crewAuthPlugin(db: Db) {
           use: [crewAccess],
         },
         async (ctx) => {
-          const scope = and(eq(crew.slug, ctx.query.slug), crewScope(ctx.context.crewManagerId));
+          const managerId = ctx.context.crewManagerId;
+          const scope = and(eq(crew.slug, ctx.query.slug), crewScope(managerId));
           const [[details], members] = await db.batch([
-            db.select(crewDetails).from(crew).where(scope),
+            db
+              .select({
+                id: crew.id,
+                ...crewDetails,
+                managedCrewCount: managedCrewCount(managerId),
+              })
+              .from(crew)
+              .where(scope),
             db
               .select(crewMemberFields)
               .from(crewMember)
@@ -167,6 +191,29 @@ export function crewAuthPlugin(db: Db) {
             { crew: details, members },
             { headers: { "Cache-Control": "private, no-store" } },
           );
+        },
+      ),
+      deleteCrew: createAuthEndpoint(
+        "/delete-crew",
+        {
+          method: "POST",
+          body: deleteCrewInput,
+          requireHeaders: true,
+          use: [formCsrfMiddleware, crewAccess],
+        },
+        async (ctx) => {
+          const managerId = ctx.context.crewManagerId;
+          const scope = and(eq(crew.id, ctx.body.id), crewScope(managerId));
+          const [deleted] = await db
+            .delete(crew)
+            .where(and(scope, gt(managedCrewCount(managerId), 1)))
+            .returning({ id: crew.id });
+          if (!deleted) {
+            const [existing] = await db.select({ id: crew.id }).from(crew).where(scope);
+            if (!existing) throw new APIError("NOT_FOUND");
+            throw new APIError("CONFLICT", { message: "You must keep at least one crew." });
+          }
+          return ctx.json({ deleted: true as const });
         },
       ),
       addCrewMember: createAuthEndpoint(
@@ -263,7 +310,6 @@ export function crewAuthPlugin(db: Db) {
         async (ctx) => {
           const { slug, categories } = ctx.body;
           const scope = and(eq(crew.slug, slug), crewScope(ctx.context.crewManagerId));
-          const memberCount = sql<number>`(select count(*) from ${crewMember} where ${crewMember.crewId} = ${crew.id})`;
           const [submitted] = await writeCrewRegistration(
             db
               .update(crew)

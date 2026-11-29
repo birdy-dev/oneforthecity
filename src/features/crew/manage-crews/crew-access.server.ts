@@ -21,7 +21,10 @@ export function auth(roles: readonly [AuthRole, ...AuthRole[]]) {
       throw new APIError("FORBIDDEN", { message: "You don’t have access to manage crews." });
     }
 
-    return { crewManagerId: session.user.id };
+    return {
+      crewManagerId: session.user.id,
+      crewManager: { name: session.user.name, email: session.user.email },
+    };
   });
 }
 

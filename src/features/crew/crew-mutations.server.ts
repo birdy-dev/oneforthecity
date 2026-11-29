@@ -4,6 +4,7 @@ import { z } from "zod";
 import type {
   addCrewMemberInput,
   createCrewInput,
+  deleteCrewInput,
   deleteCrewMemberInput,
   finalizeCrewInput,
   reopenCrewInput,
@@ -18,6 +19,7 @@ const authError = z.object({ code: z.string().optional(), message: z.string().op
 
 type CrewMutationData = {
   "/create-crew": z.output<typeof createCrewInput>;
+  "/delete-crew": z.output<typeof deleteCrewInput>;
   "/update-managed-crew": z.output<typeof saveCrewInput>;
   "/finalize-crew": z.output<typeof finalizeCrewInput>;
   "/reopen-crew": z.output<typeof reopenCrewInput>;

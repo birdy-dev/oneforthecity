@@ -21,16 +21,12 @@ import { verifyCrewCodeFn } from "@/src/features/crew/verify-manager-email/verif
 
 export const Route = createFileRoute("/onboard")({
   headers: () => ({ "Cache-Control": "private, no-store" }),
-  validateSearch: (search): { crew?: string; signIn?: boolean } => ({
-    crew: typeof search.crew === "string" ? search.crew : undefined,
+  validateSearch: (search): { signIn?: boolean } => ({
     signIn: search.signIn === true ? true : undefined,
   }),
-  beforeLoad: async ({ search, abortController }) => {
+  beforeLoad: async ({ abortController }) => {
     const result = await listCrewFn({ signal: abortController.signal });
     if (result.status === "ready") {
-      if (search.crew) {
-        throw redirect({ to: "/crews/$crewSlug", params: { crewSlug: search.crew } });
-      }
       throw redirect({ to: "/crews" });
     }
   },
@@ -54,10 +50,10 @@ function CrewQuestion({ question, children }: { question: string; children: stri
 }
 
 function Onboard() {
-  const { crew: requestedCrew, signIn: requestedList } = Route.useSearch();
+  const { signIn } = Route.useSearch();
   const navigate = useNavigate();
   const [mode, setMode] = useState<"register" | "sign-in" | "verify">(
-    requestedCrew || requestedList ? "sign-in" : "register",
+    signIn ? "sign-in" : "register",
   );
   const [verificationEmail, setVerificationEmail] = useState("");
   const [registration, setRegistration] = useState<{ name: string; managerName: string }>();
@@ -100,10 +96,6 @@ function Onboard() {
     } finally {
       setBusy(false);
     }
-  }
-
-  async function openCrew(slug: string) {
-    await navigate({ to: "/crews/$crewSlug", params: { crewSlug: slug } });
   }
 
   async function sendCode(address: string, purpose: "sign-in" | "register") {
@@ -178,17 +170,9 @@ function Onboard() {
         }
         formApi.reset();
         registerForm.reset();
-        const destination = result.data.slug ?? requestedCrew;
-        if (destination) {
-          await openCrew(destination);
+        if (result.data.slug) {
+          await navigate({ to: "/crews/$crewSlug", params: { crewSlug: result.data.slug } });
           return;
-        }
-        if (!requestedList) {
-          const result = await listCrewFn();
-          if (result.status === "ready" && result.crews.length === 1) {
-            await openCrew(result.crews[0].slug);
-            return;
-          }
         }
         await navigate({ to: "/crews" });
       }),

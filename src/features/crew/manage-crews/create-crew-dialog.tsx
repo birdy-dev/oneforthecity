@@ -1,6 +1,6 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useForm } from "@tanstack/react-form";
-import { useNavigate } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 
@@ -11,8 +11,8 @@ import { Field } from "@/src/features/crew/crew-fields";
 import { createCrewInput } from "@/src/features/crew/crew-validation";
 import { createCrewFn } from "@/src/features/crew/manage-crews/create-crew.fn";
 
-export function CreateCrewDialog() {
-  const navigate = useNavigate();
+export function CreateCrewDialog({ disabled }: { disabled: boolean }) {
+  const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
@@ -31,8 +31,8 @@ export function CreateCrewDialog() {
           );
           return;
         }
-        await navigate({ to: "/crews/$crewSlug", params: { crewSlug: result.data.slug } });
         setOpen(false);
+        await router.invalidate({ sync: true });
       } catch {
         setError("Could not create your crew. Please try again.");
       }
@@ -54,8 +54,11 @@ export function CreateCrewDialog() {
         setOpen(nextOpen);
       }}
     >
-      <Dialog.Trigger render={<Button variant="ghost" />}>
-        <Plus size={16} aria-hidden="true" />
+      <Dialog.Trigger
+        disabled={disabled}
+        render={<Button variant="ghost" size="sm" className="-my-1" />}
+      >
+        <Plus size="1em" aria-hidden="true" />
         Create a crew
       </Dialog.Trigger>
       <DialogContent initialFocus={() => formRef.current?.querySelector("input") ?? false}>

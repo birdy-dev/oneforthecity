@@ -21,6 +21,7 @@ export const managerEmailInput = z
 export const createCrewInput = z.object({
   name: crewNameInput,
 });
+export const deleteCrewInput = z.object({ id: idInput });
 
 export const requestCrewCodeInput = z.object({
   email: managerEmailInput,
