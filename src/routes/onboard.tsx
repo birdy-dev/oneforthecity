@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { Container } from "@/src/components/blocks/container";
 import { Button, ButtonLink } from "@/src/components/ui/button";
+import { FormError } from "@/src/components/ui/form-error";
 import { Field } from "@/src/features/crew/crew-fields";
 import {
   crewCodeInput,
@@ -64,12 +65,13 @@ function Onboard() {
   const [missingAccount, setMissingAccount] = useState<{ email: string; message: string }>();
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [resendAvailableAt, setResendAvailableAt] = useState(0);
+  const [codeRequestCount, setCodeRequestCount] = useState(0);
   const [resendSeconds, setResendSeconds] = useState(0);
 
   useEffect(() => {
-    if (mode !== "verify" || !resendAvailableAt) return;
+    if (mode !== "verify" || codeRequestCount === 0) return;
 
+    const resendAvailableAt = Date.now() + crewCodeResendCooldownSeconds * 1000;
     const timer = window.setInterval(() => {
       const remaining = Math.max(0, Math.ceil((resendAvailableAt - Date.now()) / 1000));
       setResendSeconds(remaining);
@@ -77,7 +79,7 @@ function Onboard() {
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, [mode, resendAvailableAt]);
+  }, [mode, codeRequestCount]);
 
   function changeMode(next: typeof mode) {
     setMode(next);
@@ -114,7 +116,7 @@ function Onboard() {
       }
       return false;
     }
-    setResendAvailableAt(Date.now() + crewCodeResendCooldownSeconds * 1000);
+    setCodeRequestCount((count) => count + 1);
     setResendSeconds(crewCodeResendCooldownSeconds);
     setMode("verify");
     setNotice(
@@ -207,11 +209,7 @@ function Onboard() {
               : "Crew manager login"}
         </h1>
 
-        {error && (
-          <p role="alert" className="text-sm font-medium text-red-700">
-            {error}
-          </p>
-        )}
+        <FormError message={error} className="font-medium" />
         {notice && <output className="block text-sm font-medium text-blue-800">{notice}</output>}
 
         {mode === "register" ? (

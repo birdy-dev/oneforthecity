@@ -5,7 +5,8 @@ import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { Button } from "@/src/components/ui/button";
-import { DialogContent } from "@/src/components/ui/dialog";
+import { DialogCancel, DialogContent, DialogFooter, DialogTitle } from "@/src/components/ui/dialog";
+import { FormError } from "@/src/components/ui/form-error";
 import { Field } from "@/src/features/crew/crew-fields";
 import { createCrewInput } from "@/src/features/crew/crew-validation";
 import { createCrewFn } from "@/src/features/crew/manage-crews/create-crew.fn";
@@ -58,7 +59,7 @@ export function CreateCrewDialog() {
         Create a crew
       </Dialog.Trigger>
       <DialogContent initialFocus={() => formRef.current?.querySelector("input") ?? false}>
-        <Dialog.Title className="text-lg font-semibold">Create a crew</Dialog.Title>
+        <DialogTitle>Create a crew</DialogTitle>
         <form
           className="space-y-5"
           noValidate
@@ -72,21 +73,15 @@ export function CreateCrewDialog() {
           <form.Field name="name">
             {(field) => <Field field={field} label="Crew name" maxLength={100} />}
           </form.Field>
-          {error && (
-            <p role="alert" className="text-sm text-red-700">
-              {error}
-            </p>
-          )}
+          <FormError message={error} />
           <form.Subscribe selector={(state) => state.isSubmitting}>
             {(isSubmitting) => (
-              <div className="flex justify-end gap-2">
-                <Dialog.Close render={<Button variant="outline" />} disabled={isSubmitting}>
-                  Cancel
-                </Dialog.Close>
+              <DialogFooter className="flex-nowrap">
+                <DialogCancel disabled={isSubmitting} />
                 <Button type="submit" disabled={isSubmitting}>
                   {isSubmitting ? "Creating crew…" : "Create crew"}
                 </Button>
-              </div>
+              </DialogFooter>
             )}
           </form.Subscribe>
         </form>

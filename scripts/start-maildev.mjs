@@ -10,11 +10,7 @@ if (
   throw new Error("MailDev requires a local SMTP_URL with an explicit port.");
 }
 
-const webPort = Number(process.env.MAILDEV_WEB_PORT || 1081);
-if (!Number.isInteger(webPort) || webPort < 1 || webPort > 65535) {
-  throw new Error("MAILDEV_WEB_PORT must be a valid port.");
-}
-
+const webPort = 1081;
 const maildev = new MailDev({
   ip: "127.0.0.1",
   smtp: Number(smtpUrl.port),

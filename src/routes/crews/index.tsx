@@ -2,6 +2,7 @@ import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { Card, CardBody, CardFooter, CardHeader } from "@/src/components/blocks/card";
 import { Container } from "@/src/components/blocks/container";
 import { Button } from "@/src/components/ui/button";
 import { maxManagedCrews } from "@/src/features/crew/crew-limits";
@@ -70,31 +71,41 @@ function CrewsPage() {
             Log out
           </Button>
         </div>
-        <h1 className="font-display text-5xl font-semibold tracking-tighter text-blue-600">
-          Your crews
-        </h1>
-        {crews.length ? (
-          <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200">
-            {crews.map(({ slug, name }) => (
-              <li key={slug}>
-                <Link
-                  className="block px-4 py-3 font-medium text-blue-700 hover:underline"
-                  to="/crews/$crewSlug"
-                  params={{ crewSlug: slug }}
-                >
-                  {name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>You haven’t created any crews yet.</p>
-        )}
-        {crews.length < maxManagedCrews ? (
-          <CreateCrewDialog />
-        ) : (
-          <p className="text-sm text-slate-600">You can manage up to {maxManagedCrews} crews.</p>
-        )}
+        <Card>
+          <CardHeader>
+            <h1 className="font-display text-5xl font-semibold tracking-tighter text-blue-600">
+              Your crews
+            </h1>
+          </CardHeader>
+          <CardBody className={crews.length ? "py-0" : undefined}>
+            {crews.length ? (
+              <ul className="divide-y divide-slate-200">
+                {crews.map(({ slug, name }) => (
+                  <li key={slug}>
+                    <Link
+                      className="block py-3 font-medium text-blue-700 hover:underline"
+                      to="/crews/$crewSlug"
+                      params={{ crewSlug: slug }}
+                    >
+                      {name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>You haven’t created any crews yet.</p>
+            )}
+          </CardBody>
+          <CardFooter>
+            {crews.length < maxManagedCrews ? (
+              <CreateCrewDialog />
+            ) : (
+              <p className="text-sm text-slate-600">
+                You can manage up to {maxManagedCrews} crews.
+              </p>
+            )}
+          </CardFooter>
+        </Card>
       </Container>
     </main>
   );

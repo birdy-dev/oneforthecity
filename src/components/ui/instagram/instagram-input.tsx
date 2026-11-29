@@ -1,6 +1,7 @@
 import { cn } from "cn";
 import type { ComponentPropsWithRef } from "react";
 
+import { normalizeInstagramHandle } from "@/src/components/ui/instagram/instagram-handle";
 import { TextInput } from "@/src/components/ui/text-input";
 
 type InstagramInputProps = Omit<
@@ -37,7 +38,7 @@ export function InstagramInput({
         value={value}
         onChange={(event) => onValueChange(event.target.value)}
         onBlur={(event) => {
-          const handle = event.currentTarget.value.trim().replace(/^@+/, "");
+          const handle = normalizeInstagramHandle(event.currentTarget.value);
           if (handle !== event.currentTarget.value) onValueChange(handle);
           onBlur?.(event);
         }}

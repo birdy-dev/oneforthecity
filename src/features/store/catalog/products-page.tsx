@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useShoppingCart } from "use-shopping-cart";
 
+import { Badge } from "@/src/components/ui/badge";
 import { ProductImageCarousel } from "@/src/features/store/catalog/product-image-carousel";
 import { getProductSizes, products } from "@/src/features/store/catalog/products";
 
@@ -74,12 +75,9 @@ export function ProductsPage() {
 
                 <div className="hidden flex-wrap gap-2 sm:flex">
                   {getProductSizes(product).map((size) => (
-                    <span
-                      key={size}
-                      className="rounded-full border border-stone-300 bg-white px-3 py-1 text-xs font-medium text-stone-600"
-                    >
+                    <Badge key={size} variant="outline">
                       {size}
-                    </span>
+                    </Badge>
                   ))}
                 </div>
 

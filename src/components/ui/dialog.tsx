@@ -1,6 +1,8 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { cn } from "cn";
-import type { ComponentPropsWithRef } from "react";
+import type { ComponentPropsWithRef, ComponentPropsWithoutRef } from "react";
+
+import { Button } from "@/src/components/ui/button";
 
 export function DialogContent({ className, ...props }: ComponentPropsWithRef<typeof Dialog.Popup>) {
   return (
@@ -16,5 +18,28 @@ export function DialogContent({ className, ...props }: ComponentPropsWithRef<typ
         />
       </Dialog.Viewport>
     </Dialog.Portal>
+  );
+}
+
+export function DialogTitle({ className, ...props }: ComponentPropsWithRef<"h2">) {
+  return <Dialog.Title className={cn("text-lg font-semibold", className)} {...props} />;
+}
+
+export function DialogDescription({ className, ...props }: ComponentPropsWithRef<"p">) {
+  return <Dialog.Description className={cn("text-sm text-slate-600", className)} {...props} />;
+}
+
+export function DialogFooter({ className, ...props }: ComponentPropsWithoutRef<"div">) {
+  return <div className={cn("flex flex-wrap justify-end gap-2", className)} {...props} />;
+}
+
+export function DialogCancel({
+  children = "Cancel",
+  ...props
+}: Omit<ComponentPropsWithRef<typeof Dialog.Close>, "render" | "nativeButton">) {
+  return (
+    <Dialog.Close render={<Button variant="outline" />} {...props}>
+      {children}
+    </Dialog.Close>
   );
 }

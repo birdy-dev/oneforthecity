@@ -1,4 +1,5 @@
 import { Container } from "@/src/components/blocks/container";
+import { InstagramLink } from "@/src/components/ui/instagram/instagram-link";
 import curtisImage from "@/src/routes/2024/-components/people/curtis.jpg";
 import dizzylockImage from "@/src/routes/2024/-components/people/dizzylock.jpg";
 import djbennyImage from "@/src/routes/2024/-components/people/dj-benny.jpg";
@@ -158,14 +159,7 @@ export function People() {
                     <div>
                       <p className="font-semibold text-slate-900">{person.name}</p>
                       {person.role && <p className="text-sm text-slate-600">{person.role}</p>}
-                      {person.instagram && (
-                        <a
-                          className="text-sm text-blue-700 hover:underline"
-                          href={`https://www.instagram.com/${person.instagram}/`}
-                        >
-                          @{person.instagram}
-                        </a>
-                      )}
+                      <InstagramLink handle={person.instagram} className="text-sm" />
                     </div>
                   </li>
                 ))}

@@ -3,8 +3,16 @@ import { useRouter } from "@tanstack/react-router";
 import { Send } from "lucide-react";
 import { useState } from "react";
 
+import { badgeStyles } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
-import { DialogContent } from "@/src/components/ui/dialog";
+import {
+  DialogCancel,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from "@/src/components/ui/dialog";
+import { FormError } from "@/src/components/ui/form-error";
 import type { CrewCategory } from "@/src/features/crew/crew-categories";
 import {
   crewCategories,
@@ -100,15 +108,17 @@ export function FinalizeCrewDialog({
       <DialogContent>
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-3">
-            <Dialog.Title className="text-lg font-semibold">Choose categories</Dialog.Title>
-            <output className="rounded-full bg-ui-muted px-2.5 py-1 text-xs font-medium tabular-nums">
+            <DialogTitle>Choose categories</DialogTitle>
+            <output
+              className={badgeStyles("muted", "bg-ui-muted px-2.5 py-1 text-inherit tabular-nums")}
+            >
               <span className="sr-only">Categories selected </span>
               {selected.length}/{maxCrewCategories}
             </output>
           </div>
-          <Dialog.Description className="text-sm text-slate-600">
+          <DialogDescription>
             Select up to {maxCrewCategories} competition categories.
-          </Dialog.Description>
+          </DialogDescription>
         </div>
         <form
           className="space-y-4"
@@ -144,15 +154,9 @@ export function FinalizeCrewDialog({
             })}
           </div>
           {!u16Eligible && <p className="text-sm text-slate-600">{u16CrewEligibilityMessage}</p>}
-          {(error || !sizeEligible) && (
-            <p role="alert" className="text-sm text-red-700">
-              {error || crewSizeRequirement}
-            </p>
-          )}
-          <div className="flex flex-wrap justify-end gap-2">
-            <Dialog.Close render={<Button variant="outline" />} disabled={submitting}>
-              Cancel
-            </Dialog.Close>
+          <FormError message={error || (!sizeEligible ? crewSizeRequirement : undefined)} />
+          <DialogFooter>
+            <DialogCancel disabled={submitting} />
             <Button
               type="submit"
               disabled={submitting || !sizeEligible || selected.length === 0}
@@ -161,7 +165,7 @@ export function FinalizeCrewDialog({
               <Send size="1em" aria-hidden="true" />
               {submitting ? "Submitting…" : "Submit registration"}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog.Root>

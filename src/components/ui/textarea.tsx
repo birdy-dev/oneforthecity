@@ -2,6 +2,8 @@ import { cn } from "cn";
 import { useEffect, useId, useImperativeHandle, useRef, useState } from "react";
 import type { ComponentPropsWithRef } from "react";
 
+import { fieldSurfaceStyles } from "@/src/components/ui/form-control-styles";
+
 type Props = ComponentPropsWithRef<"textarea">;
 
 function characterCount(value: Props["value"]) {
@@ -52,13 +54,20 @@ export function Textarea({
   }, [controlled, defaultValue, form]);
 
   return (
-    <div className={cn("ui-textarea-field", className)}>
+    <div
+      className={cn(
+        fieldSurfaceStyles,
+        "grid w-full max-w-full min-w-0 justify-self-start overflow-hidden has-[>textarea[cols]]:w-fit",
+        "has-[>textarea:disabled]:opacity-50 has-[>textarea:focus-visible]:border-ui-ring has-[>textarea:focus-visible]:ring-[3px] has-[>textarea:focus-visible]:ring-ui-ring has-[>textarea:is([data-invalid],[aria-invalid=true])]:border-ui-destructive",
+        className,
+      )}
+    >
       <textarea
         {...props}
         aria-describedby={
           showCount ? [describedBy, countId].filter(Boolean).join(" ") : describedBy
         }
-        className="ui-textarea"
+        className="block w-full min-w-0 resize-none scrollbar-thin scrollbar-thumb-ui-input scrollbar-track-transparent overflow-auto rounded-[inherit] bg-transparent px-3 py-2 text-base font-normal text-ui-foreground outline-hidden placeholder:text-ui-muted-foreground placeholder:opacity-100 disabled:cursor-not-allowed"
         data-slot="textarea"
         defaultValue={defaultValue}
         form={form}
@@ -72,7 +81,7 @@ export function Textarea({
         value={value}
       />
       {showCount && (
-        <div className="ui-textarea-count">
+        <div className="px-3 pb-1 text-right text-xs wrap-anywhere text-ui-muted-foreground tabular-nums">
           <span aria-hidden="true">
             {count}/{maxLength}
           </span>

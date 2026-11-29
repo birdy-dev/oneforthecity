@@ -4,7 +4,14 @@ import { LockOpen } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { Button } from "@/src/components/ui/button";
-import { DialogContent } from "@/src/components/ui/dialog";
+import {
+  DialogCancel,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from "@/src/components/ui/dialog";
+import { FormError } from "@/src/components/ui/form-error";
 import { reopenCrewFn } from "@/src/features/crew/manage-crews/reopen-crew.fn";
 
 export function ReopenCrewDialog({ slug }: { slug: string }) {
@@ -55,26 +62,20 @@ export function ReopenCrewDialog({ slug }: { slug: string }) {
       </Dialog.Trigger>
       <DialogContent initialFocus={cancelRef}>
         <div className="space-y-2">
-          <Dialog.Title className="text-lg font-semibold">Withdraw registration?</Dialog.Title>
-          <Dialog.Description className="text-sm text-slate-600">
+          <DialogTitle>Withdraw registration?</DialogTitle>
+          <DialogDescription>
             Your crew will give up its entries in all registered categories. To compete, edit your
             lineup as needed, choose your categories, and submit your registration again.
-          </Dialog.Description>
+          </DialogDescription>
         </div>
-        {error && (
-          <p role="alert" className="text-sm text-red-700">
-            {error}
-          </p>
-        )}
-        <div className="flex flex-wrap justify-end gap-2">
-          <Dialog.Close render={<Button ref={cancelRef} variant="outline" />} disabled={reopening}>
-            Cancel
-          </Dialog.Close>
+        <FormError message={error} />
+        <DialogFooter>
+          <DialogCancel ref={cancelRef} disabled={reopening} />
           <Button disabled={reopening} aria-busy={reopening} onClick={() => void reopen()}>
             <LockOpen size="1em" aria-hidden="true" />
             {reopening ? "Withdrawing…" : "Withdraw registration"}
           </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog.Root>
   );

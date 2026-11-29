@@ -4,9 +4,14 @@ import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-route
 import { ArrowLeft, BadgeCheck, MapPin, Pencil } from "lucide-react";
 import { useState } from "react";
 
+import { Card, CardBody, CardFooter, CardHeader } from "@/src/components/blocks/card";
 import { Container } from "@/src/components/blocks/container";
-import { Button, ButtonAnchor } from "@/src/components/ui/button";
-import { DialogContent } from "@/src/components/ui/dialog";
+import { Badge } from "@/src/components/ui/badge";
+import { Button } from "@/src/components/ui/button";
+import { DialogCancel, DialogContent, DialogFooter, DialogTitle } from "@/src/components/ui/dialog";
+import { FormError } from "@/src/components/ui/form-error";
+import { normalizeInstagramHandle } from "@/src/components/ui/instagram/instagram-handle";
+import { InstagramLink } from "@/src/components/ui/instagram/instagram-link";
 import { crewCategoryLabels } from "@/src/features/crew/crew-categories";
 import { CrewBioField, Field } from "@/src/features/crew/crew-fields";
 import { crewDetailsFormInput, crewNameInput } from "@/src/features/crew/crew-validation";
@@ -35,7 +40,7 @@ export const Route = createFileRoute("/crews/$crewSlug")({
 function CrewPage() {
   const { crew, members } = Route.useLoaderData();
   const location = [crew.city?.trim(), crew.country?.trim()].filter(Boolean).join(", ");
-  const instagram = crew.instagram?.trim().replace(/^@/, "");
+  const instagram = normalizeInstagramHandle(crew.instagram);
   const bio = crew.bio?.trim();
   const submitted = crew.status === "submitted";
   const registered = submitted && crew.categories.length > 0;
@@ -53,41 +58,34 @@ function CrewPage() {
             Your crews
           </Link>
         </div>
-        <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6">
-          <div className="flex items-start justify-between gap-3">
+        <Card as="article">
+          <CardHeader className="flex items-start justify-between gap-3">
             <h1 className="min-w-0 font-display text-[1.75rem] leading-tight font-semibold tracking-tight wrap-break-word sm:text-[1.875rem]">
               {crew.name}
             </h1>
             <EditCrewDialog key={crew.slug} crew={crew} />
-          </div>
-          {(location || instagram) && (
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-              {location && (
-                <p className="flex min-w-0 items-center gap-2 text-slate-600">
-                  <MapPin size={16} aria-hidden="true" className="shrink-0" />
-                  <span className="min-w-0 wrap-break-word">{location}</span>
-                </p>
-              )}
-              {instagram && (
-                <ButtonAnchor
-                  variant="link"
-                  className="max-w-full"
-                  href={`https://www.instagram.com/${encodeURIComponent(instagram)}/`}
-                  aria-label={`@${instagram} on Instagram`}
-                >
-                  <span className="min-w-0 wrap-break-word">@{instagram}</span>
-                </ButtonAnchor>
-              )}
-            </div>
-          )}
-          {bio && <p className="mt-3 text-base wrap-break-word whitespace-pre-wrap">{bio}</p>}
-          {!location && !bio && !instagram && (
-            <p className="mt-2 text-sm text-slate-600">Add a bio, location, or Instagram handle.</p>
-          )}
-        </article>
+          </CardHeader>
+          <CardBody className="space-y-3">
+            {(location || instagram) && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                {location && (
+                  <p className="flex min-w-0 items-center gap-2 text-slate-600">
+                    <MapPin size={16} aria-hidden="true" className="shrink-0" />
+                    <span className="min-w-0 wrap-break-word">{location}</span>
+                  </p>
+                )}
+                <InstagramLink handle={instagram} variant="button" className="max-w-full" />
+              </div>
+            )}
+            {bio && <p className="text-base wrap-break-word whitespace-pre-wrap">{bio}</p>}
+            {!location && !bio && !instagram && (
+              <p className="text-sm text-slate-600">Add a bio, location, or Instagram handle.</p>
+            )}
+          </CardBody>
+        </Card>
         <CrewLineup key={crew.slug} slug={crew.slug} members={members} locked={submitted} />
-        <section className="rounded-2xl border border-slate-200 bg-white shadow-xs">
-          <header className="space-y-1 border-b border-slate-200 p-4 sm:px-6">
+        <Card>
+          <CardHeader className="space-y-1">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <h2 className="text-sm font-medium text-slate-900">Competition Registration</h2>
               {registered && (
@@ -107,34 +105,33 @@ function CrewPage() {
                 categories.
               </p>
             )}
-          </header>
-          {submitted ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-6">
-              {registered && (
-                <ul aria-label="Registered categories" className="flex flex-wrap gap-2">
-                  {crew.categories.map((category) => (
-                    <li
-                      key={category}
-                      className="rounded-full bg-ui-muted px-3 py-1 text-sm font-medium"
-                    >
+          </CardHeader>
+          {registered && (
+            <CardBody>
+              <ul aria-label="Registered categories" className="flex flex-wrap gap-2">
+                {crew.categories.map((category) => (
+                  <li key={category}>
+                    <Badge className="bg-ui-muted px-3 py-1 text-sm text-inherit">
                       {crewCategoryLabels[category]}
-                    </li>
-                  ))}
-                </ul>
-              )}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            </CardBody>
+          )}
+          <CardFooter>
+            {submitted ? (
               <ReopenCrewDialog key={crew.slug} slug={crew.slug} />
-            </div>
-          ) : (
-            <div className="p-4 sm:px-6">
+            ) : (
               <FinalizeCrewDialog
                 key={crew.slug}
                 slug={crew.slug}
                 memberCount={members.length}
                 u16Eligible={members.length > 0 && members.every((member) => member.under16)}
               />
-            </div>
-          )}
-        </section>
+            )}
+          </CardFooter>
+        </Card>
       </Container>
     </main>
   );
@@ -196,7 +193,7 @@ function EditCrewDialog({ crew }: { crew: ReturnType<typeof Route.useLoaderData>
         Edit
       </Dialog.Trigger>
       <DialogContent className="max-w-lg">
-        <Dialog.Title className="text-lg font-semibold">Edit crew details</Dialog.Title>
+        <DialogTitle>Edit crew details</DialogTitle>
         <form
           className="space-y-4"
           noValidate
@@ -237,21 +234,15 @@ function EditCrewDialog({ crew }: { crew: ReturnType<typeof Route.useLoaderData>
             )}
           </form.Field>
           <form.Field name="bio">{(field) => <CrewBioField field={field} />}</form.Field>
-          {saveError && (
-            <p role="alert" className="text-sm font-medium text-red-700">
-              {saveError}
-            </p>
-          )}
+          <FormError message={saveError} className="font-medium" />
           <form.Subscribe selector={(state) => state.isSubmitting}>
             {(isSubmitting) => (
-              <div className="flex justify-end gap-2">
-                <Dialog.Close render={<Button variant="outline" />} disabled={isSubmitting}>
-                  Cancel
-                </Dialog.Close>
+              <DialogFooter className="flex-nowrap">
+                <DialogCancel disabled={isSubmitting} />
                 <Button type="submit" disabled={isSubmitting}>
                   {isSubmitting ? "Saving…" : "Save"}
                 </Button>
-              </div>
+              </DialogFooter>
             )}
           </form.Subscribe>
         </form>

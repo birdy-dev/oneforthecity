@@ -17,31 +17,9 @@ review the `engines.node` compatibility range, and commit `package.json` and
 Cloudflare Workers runs the deployed app; this Node.js version is for local
 development and build tools.
 
-## Email
+## Reset local database
 
-- `pnpm dev` starts the app and the [MailDev inbox](http://127.0.0.1:1081) together.
-- `pnpm dev:web` starts the app by itself.
-- `pnpm email:preview` starts the [template preview](http://localhost:3000).
-- SMTP settings are in [`.env.example`](.env.example).
-
-## Crew accounts
-
-Set `BETTER_AUTH_URL` to the app origin and generate a `BETTER_AUTH_SECRET` with
-`openssl rand -hex 32`. Set these in `.env` locally and as Worker bindings in
-each deployed environment. Use a different secret for each environment.
-
-Run `pnpm db:migrate:local`, then `pnpm dev` and open
-`http://localhost:5173/onboard`. The first step collects the crew name and the
-manager's name and email. Verifying the one-time code creates the account and
-crew, then opens the crew details at `/crews/<crew-slug>`. Managers can edit
-details in the Edit dialog. Saving reloads the details at the current slug.
-`/crews` opens the details directly for managers with one crew. The **Your crews**
-link opens the list, where managers can create another crew. Managers can log
-in again at `/onboard`. The preview workflow applies the D1 migration
-automatically. For production, apply it with
-`pnpm db:migrate:remote` before releasing the crew registration feature.
-
-Crew accounts have the `crew_manager` role and can access their own crews.
+Delete `.wrangler/state/v3/d1` then run `pnpm db:migrate:local`
 
 ## Deployments
 

@@ -2,7 +2,7 @@ import { Checkbox } from "@base-ui/react/checkbox";
 import { Check } from "lucide-react";
 import { type ComponentPropsWithoutRef, useId } from "react";
 
-import { InstagramInput } from "@/src/components/ui/instagram-input";
+import { InstagramInput } from "@/src/components/ui/instagram/instagram-input";
 import { Label } from "@/src/components/ui/label";
 import { TextInput } from "@/src/components/ui/text-input";
 import { Textarea } from "@/src/components/ui/textarea";

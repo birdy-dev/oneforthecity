@@ -6,7 +6,8 @@ import type { ReactElement } from "react";
 import { useState } from "react";
 
 import { Button } from "@/src/components/ui/button";
-import { DialogContent } from "@/src/components/ui/dialog";
+import { DialogCancel, DialogContent, DialogFooter, DialogTitle } from "@/src/components/ui/dialog";
+import { FormError } from "@/src/components/ui/form-error";
 import { CrewCheckboxCard, Field } from "@/src/features/crew/crew-fields";
 import { crewMemberFormInput } from "@/src/features/crew/crew-validation";
 import { addCrewMemberFn } from "@/src/features/crew/manage-crews/add-crew-member.fn";
@@ -109,9 +110,7 @@ export function CrewMemberDialog({
     >
       <Dialog.Trigger render={trigger} />
       <DialogContent>
-        <Dialog.Title className="text-lg font-semibold">
-          {member ? "Edit crew member" : "Add crew member"}
-        </Dialog.Title>
+        <DialogTitle>{member ? "Edit crew member" : "Add crew member"}</DialogTitle>
         <form
           className="space-y-4"
           noValidate
@@ -159,14 +158,10 @@ export function CrewMemberDialog({
               </CrewCheckboxCard>
             )}
           </form.Field>
-          {error && (
-            <p role="alert" className="text-sm text-red-700">
-              {error}
-            </p>
-          )}
+          <FormError message={error} />
           <form.Subscribe selector={(state) => state.isSubmitting}>
             {(isSubmitting) => (
-              <div className="flex flex-wrap justify-end gap-2">
+              <DialogFooter>
                 {member && (
                   <Button
                     variant="ghost"
@@ -180,16 +175,11 @@ export function CrewMemberDialog({
                     <Trash2 size={18} aria-hidden="true" />
                   </Button>
                 )}
-                <Dialog.Close
-                  render={<Button variant="outline" />}
-                  disabled={isSubmitting || deleting}
-                >
-                  Cancel
-                </Dialog.Close>
+                <DialogCancel disabled={isSubmitting || deleting} />
                 <Button type="submit" disabled={isSubmitting || deleting} aria-busy={isSubmitting}>
                   {isSubmitting ? submittingLabel : submitLabel}
                 </Button>
-              </div>
+              </DialogFooter>
             )}
           </form.Subscribe>
         </form>
