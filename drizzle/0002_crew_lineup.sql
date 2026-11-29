@@ -13,11 +13,6 @@ CREATE TABLE `_primary_id_migration` (
 
 CREATE TABLE `_legacy_primary_keys` (`entity` text NOT NULL, `old_id` text NOT NULL);
 
-INSERT INTO `_legacy_primary_keys` SELECT 'inventory_stock', CAST(rowid AS text) FROM `inventory_stock`;
-INSERT INTO `_legacy_primary_keys` SELECT 'inventory_adjustments', CAST(`id` AS text) FROM `inventory_adjustments`;
-INSERT INTO `_legacy_primary_keys` SELECT 'in_person_sales', CAST(`id` AS text) FROM `in_person_sales`;
-INSERT INTO `_legacy_primary_keys` SELECT 'orders', CAST(`id` AS text) FROM `orders`;
-INSERT INTO `_legacy_primary_keys` SELECT 'order_items', CAST(`id` AS text) FROM `order_items`;
 INSERT INTO `_legacy_primary_keys` SELECT 'user', CAST(`id` AS text) FROM `user`;
 INSERT INTO `_legacy_primary_keys` SELECT 'account', CAST(`id` AS text) FROM `account`;
 INSERT INTO `_legacy_primary_keys` SELECT 'session', CAST(`id` AS text) FROM `session`;
@@ -41,11 +36,6 @@ DROP TABLE `_legacy_primary_keys`;
 
 -- The old tables keep their foreign keys until the new tables have been populated.
 
-ALTER TABLE `inventory_stock` RENAME TO `_legacy_inventory_stock`;
-ALTER TABLE `inventory_adjustments` RENAME TO `_legacy_inventory_adjustments`;
-ALTER TABLE `in_person_sales` RENAME TO `_legacy_in_person_sales`;
-ALTER TABLE `orders` RENAME TO `_legacy_orders`;
-ALTER TABLE `order_items` RENAME TO `_legacy_order_items`;
 ALTER TABLE `user` RENAME TO `_legacy_user`;
 ALTER TABLE `account` RENAME TO `_legacy_account`;
 ALTER TABLE `session` RENAME TO `_legacy_session`;
@@ -53,62 +43,6 @@ ALTER TABLE `verification` RENAME TO `_legacy_verification`;
 ALTER TABLE `rate_limit` RENAME TO `_legacy_rate_limit`;
 ALTER TABLE `crew` RENAME TO `_legacy_crew`;
 ALTER TABLE `crew_email_code` RENAME TO `_legacy_crew_email_code`;
-
-CREATE TABLE `inventory_stock` (
-  `id` text PRIMARY KEY NOT NULL
-    CONSTRAINT `inventory_stock_id_check` CHECK (length(`id`) = 16 AND `id` NOT GLOB '*[^a-z0-9]*'),
-  `product_id` text NOT NULL,
-  `size` text NOT NULL,
-  `base_quantity` integer NOT NULL,
-  `created_at` text NOT NULL,
-  `updated_at` text NOT NULL
-);
-
-CREATE TABLE `inventory_adjustments` (
-  `id` text PRIMARY KEY NOT NULL
-    CONSTRAINT `inventory_adjustments_id_check` CHECK (length(`id`) = 16 AND `id` NOT GLOB '*[^a-z0-9]*'),
-  `product_id` text NOT NULL,
-  `size` text NOT NULL,
-  `delta` integer NOT NULL,
-  `reason` text NOT NULL,
-  `created_at` text NOT NULL
-);
-
-CREATE TABLE `in_person_sales` (
-  `id` text PRIMARY KEY NOT NULL
-    CONSTRAINT `in_person_sales_id_check` CHECK (length(`id`) = 16 AND `id` NOT GLOB '*[^a-z0-9]*'),
-  `product_id` text NOT NULL,
-  `size` text NOT NULL,
-  `quantity` integer NOT NULL,
-  `note` text,
-  `created_at` text NOT NULL
-);
-
-CREATE TABLE `orders` (
-  `id` text PRIMARY KEY NOT NULL
-    CONSTRAINT `orders_id_check` CHECK (length(`id`) = 16 AND `id` NOT GLOB '*[^a-z0-9]*'),
-  `stripe_session_id` text NOT NULL,
-  `stripe_payment_intent_id` text,
-  `customer_email` text NOT NULL,
-  `customer_name` text,
-  `fulfilled` integer DEFAULT false NOT NULL,
-  `paid_at` text NOT NULL,
-  `created_at` text NOT NULL,
-  `updated_at` text NOT NULL
-);
-
-CREATE TABLE `order_items` (
-  `id` text PRIMARY KEY NOT NULL
-    CONSTRAINT `order_items_id_check` CHECK (length(`id`) = 16 AND `id` NOT GLOB '*[^a-z0-9]*'),
-  `order_id` text NOT NULL,
-  `product_id` text NOT NULL,
-  `product_name` text NOT NULL,
-  `size` text NOT NULL,
-  `quantity` integer NOT NULL,
-  `unit_amount` integer NOT NULL,
-  `currency` text NOT NULL,
-  FOREIGN KEY (`order_id`) REFERENCES `orders`(`id`) ON UPDATE no action ON DELETE cascade
-);
 
 CREATE TABLE `user` (
   `id` text PRIMARY KEY NOT NULL
@@ -199,60 +133,6 @@ CREATE TABLE `crew_email_code` (
 );
 
 -- Copy rows in their original order, translating references to the new IDs.
-
-INSERT INTO `inventory_stock` (
-  `id`, `product_id`, `size`, `base_quantity`, `created_at`, `updated_at`
-)
-SELECT
-  ids.`id`, old.`product_id`, old.`size`, old.`base_quantity`, old.`created_at`, old.`updated_at`
-FROM `_legacy_inventory_stock` AS old
-JOIN `_primary_id_migration` AS ids ON ids.`entity` = 'inventory_stock'
-  AND ids.`old_id` = CAST(old.rowid AS text)
-ORDER BY old.rowid;
-
-INSERT INTO `inventory_adjustments` (
-  `id`, `product_id`, `size`, `delta`, `reason`, `created_at`
-)
-SELECT
-  ids.`id`, old.`product_id`, old.`size`, old.`delta`, old.`reason`, old.`created_at`
-FROM `_legacy_inventory_adjustments` AS old
-JOIN `_primary_id_migration` AS ids ON ids.`entity` = 'inventory_adjustments'
-  AND ids.`old_id` = CAST(old.`id` AS text)
-ORDER BY old.rowid;
-
-INSERT INTO `in_person_sales` (
-  `id`, `product_id`, `size`, `quantity`, `note`, `created_at`
-)
-SELECT
-  ids.`id`, old.`product_id`, old.`size`, old.`quantity`, old.`note`, old.`created_at`
-FROM `_legacy_in_person_sales` AS old
-JOIN `_primary_id_migration` AS ids ON ids.`entity` = 'in_person_sales'
-  AND ids.`old_id` = CAST(old.`id` AS text)
-ORDER BY old.rowid;
-
-INSERT INTO `orders` (
-  `id`, `stripe_session_id`, `stripe_payment_intent_id`, `customer_email`, `customer_name`,
-  `fulfilled`, `paid_at`, `created_at`, `updated_at`
-)
-SELECT
-  ids.`id`, old.`stripe_session_id`, old.`stripe_payment_intent_id`, old.`customer_email`,
-  old.`customer_name`, old.`fulfilled`, old.`paid_at`, old.`created_at`, old.`updated_at`
-FROM `_legacy_orders` AS old
-JOIN `_primary_id_migration` AS ids ON ids.`entity` = 'orders'
-  AND ids.`old_id` = CAST(old.`id` AS text)
-ORDER BY old.rowid;
-
-INSERT INTO `order_items` (
-  `id`, `order_id`, `product_id`, `product_name`, `size`, `quantity`, `unit_amount`, `currency`
-)
-SELECT
-  ids.`id`,
-  (SELECT `id` FROM `_primary_id_migration` WHERE `entity` = 'orders' AND `old_id` = CAST(old.`order_id` AS text)),
-  old.`product_id`, old.`product_name`, old.`size`, old.`quantity`, old.`unit_amount`, old.`currency`
-FROM `_legacy_order_items` AS old
-JOIN `_primary_id_migration` AS ids ON ids.`entity` = 'order_items'
-  AND ids.`old_id` = CAST(old.`id` AS text)
-ORDER BY old.rowid;
 
 INSERT INTO `user` (
   `id`, `name`, `email`, `email_verified`, `role`, `image`, `created_at`, `updated_at`
@@ -347,29 +227,8 @@ DROP TABLE `_legacy_verification`;
 DROP TABLE `_legacy_session`;
 DROP TABLE `_legacy_account`;
 DROP TABLE `_legacy_user`;
-DROP TABLE `_legacy_order_items`;
-DROP TABLE `_legacy_orders`;
-DROP TABLE `_legacy_in_person_sales`;
-DROP TABLE `_legacy_inventory_adjustments`;
-DROP TABLE `_legacy_inventory_stock`;
 DROP TABLE `_primary_id_migration`;
 
-CREATE UNIQUE INDEX `inventory_stock_product_size_idx`
-ON `inventory_stock` (`product_id`, `size`);
-CREATE INDEX `inventory_adjustments_product_size_idx`
-ON `inventory_adjustments` (`product_id`, `size`);
-CREATE INDEX `in_person_sales_product_size_idx`
-ON `in_person_sales` (`product_id`, `size`);
-CREATE UNIQUE INDEX `orders_stripe_session_id_idx`
-ON `orders` (`stripe_session_id`);
-CREATE INDEX `orders_customer_email_idx`
-ON `orders` (`customer_email`);
-CREATE INDEX `orders_fulfilled_paid_at_idx`
-ON `orders` (`fulfilled`, `paid_at`);
-CREATE INDEX `order_items_product_size_idx`
-ON `order_items` (`product_id`, `size`);
-CREATE UNIQUE INDEX `order_items_order_product_size_idx`
-ON `order_items` (`order_id`, `product_id`, `size`);
 CREATE UNIQUE INDEX `user_email_unique` ON `user` (`email`);
 CREATE INDEX `account_user_id_idx` ON `account` (`user_id`);
 CREATE INDEX `crew_manager_id_idx` ON `crew` (`manager_id`);

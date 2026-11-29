@@ -29,7 +29,7 @@ export type InventoryRow = {
 };
 
 export type AdminOrder = {
-  id: string;
+  id: number;
   stripeSessionId: string;
   stripePaymentIntentId: string | null;
   customerEmail: string;
@@ -41,7 +41,7 @@ export type AdminOrder = {
 };
 
 type AdminOrderItem = {
-  id: string;
+  id: number;
   productId: string;
   productName: string;
   size: string;
@@ -215,7 +215,7 @@ function escapeLikePattern(value: string) {
   return value.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_");
 }
 
-export async function setOrderFulfilled(orderId: string, fulfilled: boolean) {
+export async function setOrderFulfilled(orderId: number, fulfilled: boolean) {
   const db = getDb();
   const now = new Date().toISOString();
 
@@ -284,7 +284,7 @@ async function hydrateOrders(orderRows: (typeof orders.$inferSelect)[]): Promise
   const oversoldKeys = new Set(
     inventory.filter((row) => row.oversold).map((row) => getKey(row.productId, row.size)),
   );
-  const itemsByOrderId = new Map<string, AdminOrderItem[]>();
+  const itemsByOrderId = new Map<number, AdminOrderItem[]>();
 
   for (const item of itemRows) {
     const items = itemsByOrderId.get(item.orderId) ?? [];

@@ -7,55 +7,45 @@ import { idCheck, primaryId } from "@/src/lib/db/id";
 export const inventoryStock = sqliteTable(
   "inventory_stock",
   {
-    id: primaryId(),
     productId: text("product_id").notNull(),
     size: text("size").notNull(),
     baseQuantity: integer("base_quantity").notNull(),
     createdAt: text("created_at").notNull(),
     updatedAt: text("updated_at").notNull(),
   },
-  (table) => [
-    uniqueIndex("inventory_stock_product_size_idx").on(table.productId, table.size),
-    idCheck("inventory_stock", table.id),
-  ],
+  (table) => [uniqueIndex("inventory_stock_product_size_idx").on(table.productId, table.size)],
 );
 
 export const inventoryAdjustments = sqliteTable(
   "inventory_adjustments",
   {
-    id: primaryId(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
     productId: text("product_id").notNull(),
     size: text("size").notNull(),
     delta: integer("delta").notNull(),
     reason: text("reason").notNull(),
     createdAt: text("created_at").notNull(),
   },
-  (table) => [
-    index("inventory_adjustments_product_size_idx").on(table.productId, table.size),
-    idCheck("inventory_adjustments", table.id),
-  ],
+  (table) => [index("inventory_adjustments_product_size_idx").on(table.productId, table.size)],
 );
 
 export const inPersonSales = sqliteTable(
   "in_person_sales",
   {
-    id: primaryId(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
     productId: text("product_id").notNull(),
     size: text("size").notNull(),
     quantity: integer("quantity").notNull(),
     note: text("note"),
     createdAt: text("created_at").notNull(),
   },
-  (table) => [
-    index("in_person_sales_product_size_idx").on(table.productId, table.size),
-    idCheck("in_person_sales", table.id),
-  ],
+  (table) => [index("in_person_sales_product_size_idx").on(table.productId, table.size)],
 );
 
 export const orders = sqliteTable(
   "orders",
   {
-    id: primaryId(),
+    id: integer("id").primaryKey({ autoIncrement: true }),
     stripeSessionId: text("stripe_session_id").notNull(),
     stripePaymentIntentId: text("stripe_payment_intent_id"),
     customerEmail: text("customer_email").notNull(),
@@ -69,15 +59,14 @@ export const orders = sqliteTable(
     uniqueIndex("orders_stripe_session_id_idx").on(table.stripeSessionId),
     index("orders_customer_email_idx").on(table.customerEmail),
     index("orders_fulfilled_paid_at_idx").on(table.fulfilled, table.paidAt),
-    idCheck("orders", table.id),
   ],
 );
 
 export const orderItems = sqliteTable(
   "order_items",
   {
-    id: primaryId(),
-    orderId: text("order_id")
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    orderId: integer("order_id")
       .notNull()
       .references(() => orders.id, { onDelete: "cascade" }),
     productId: text("product_id").notNull(),
@@ -94,7 +83,6 @@ export const orderItems = sqliteTable(
       table.productId,
       table.size,
     ),
-    idCheck("order_items", table.id),
   ],
 );
 
