@@ -1,0 +1,47 @@
+import { drizzleAdapter } from "@better-auth/drizzle-adapter";
+import { betterAuth } from "better-auth";
+import { env } from "cloudflare:workers";
+import { drizzle } from "drizzle-orm/d1";
+
+import { crewAuthPlugin } from "@/src/features/crew/crew-auth-plugin.server";
+import { crewVerificationPlugin } from "@/src/features/crew/crew-verification-plugin.server";
+import * as authSchema from "@/src/lib/db/auth-schema";
+
+function createAuth() {
+  const dbBinding = env.DB as D1Database | undefined;
+  const { BETTER_AUTH_SECRET: secret, BETTER_AUTH_URL: baseURL } = process.env;
+  if (!dbBinding || !secret || !baseURL) {
+    throw new Error("Crew authentication requires DB, BETTER_AUTH_SECRET, and BETTER_AUTH_URL.");
+  }
+  const db = drizzle(dbBinding);
+
+  return betterAuth({
+    appName: "One for the City",
+    baseURL,
+    secret,
+    database: drizzleAdapter(db, { provider: "sqlite", schema: authSchema }),
+    advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
+    telemetry: { enabled: false },
+    rateLimit: {
+      enabled: true,
+      storage: "database",
+      customRules: {
+        "/create-crew": { window: 60, max: 5 },
+        "/request-crew-code": { window: 60, max: 10 },
+        "/verify-crew-code": { window: 60, max: 20 },
+      },
+    },
+    plugins: [crewAuthPlugin(db), crewVerificationPlugin(db)],
+  });
+}
+
+let auth: ReturnType<typeof createAuth> | undefined;
+
+export function getCrewAuth() {
+  auth ??= createAuth();
+  return auth;
+}
+
+export function handleCrewAuthRequest({ request }: { request: Request }) {
+  return getCrewAuth().handler(request);
+}

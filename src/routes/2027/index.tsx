@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 
 import { Button } from "@/src/components/button";
 import { Container } from "@/src/components/container";
@@ -29,12 +29,20 @@ function VolumeSeven() {
           Edmonton, Canada
         </p>
         <p className="text-lg text-slate-600">Workshops, parties, battles</p>
-        <Button
-          className="focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
-          to="/2027/registration"
-        >
-          Register
-        </Button>
+        <div className="flex flex-col items-center gap-3">
+          <Button
+            className="focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
+            to="/onboard"
+          >
+            Register Crew
+          </Button>
+          <Link
+            className="rounded-lg px-3 py-2 text-sm font-medium text-blue-700 underline focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+            to="/crews"
+          >
+            Manage Crew
+          </Link>
+        </div>
       </Container>
     </main>
   );

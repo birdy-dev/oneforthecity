@@ -6,12 +6,14 @@ import { createElement, type ComponentProps, type ComponentType } from "react";
 import { render, toPlainText } from "react-email";
 
 import CrewConfirmation from "@/src/lib/email/crew-registration-confirmation";
+import CrewSignIn from "@/src/lib/email/crew-sign-in";
 
 const emailFrom = "One for the City <registration@oneforthecity.com>";
 const smtpTimeout = 10_000;
 
 const templates = {
   "crew-registration-confirmation": CrewConfirmation,
+  "crew-sign-in": CrewSignIn,
 };
 
 type TemplateArgs = {

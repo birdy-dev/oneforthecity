@@ -4,9 +4,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vp dev",
+    "dev": "concurrently --kill-others --names app,maildev \"pnpm dev:web\" \"pnpm email:inbox\"",
+    "dev:web": "vp dev",
     "email:preview": "email dev --dir src/lib/email",
-    "email:dev": "concurrently --kill-others --names app,maildev \"pnpm dev\" \"pnpm email:inbox\"",
+    "email:dev": "pnpm dev",
     "email:inbox": "node --env-file-if-exists=.env scripts/start-maildev.mjs",
     "build": "vp build",
     "db:migrate:local": "wrangler d1 migrations apply oneforthecity --local",
@@ -21,11 +22,14 @@
     "prod:secrets": "wrangler secret bulk .env.wrangler-secrets"
   },
   "dependencies": {
+    "@better-auth/drizzle-adapter": "^1.7.28",
     "@headlessui/react": "^2.2.10",
     "@headlessui/tailwindcss": "^0.2.2",
+    "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-router": "^1.170.46",
     "@tanstack/react-start": "^1.169.7",
     "@unpic/react": "^1.0.2",
+    "better-auth": "^1.7.28",
     "cn": "^0.5.2",
     "drizzle-orm": "^0.45.4",
     "lucide-react": "^1.82.0",

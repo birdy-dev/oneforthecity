@@ -1,6 +1,8 @@
 import { relations } from "drizzle-orm";
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
+import { user } from "@/src/lib/db/auth-schema";
+
 export const inventoryStock = sqliteTable(
   "inventory_stock",
   {
@@ -93,3 +95,19 @@ export const orderItemsRelations = relations(orderItems, ({ one }) => ({
     references: [orders.id],
   }),
 }));
+
+export const crew = sqliteTable(
+  "crew",
+  {
+    slug: text("slug").primaryKey(),
+    name: text("name").notNull(),
+    city: text("city"),
+    country: text("country"),
+    instagram: text("instagram"),
+    bio: text("bio"),
+    managerId: text("manager_id")
+      .notNull()
+      .references(() => user.id),
+  },
+  (table) => [index("crew_manager_id_idx").on(table.managerId)],
+);
