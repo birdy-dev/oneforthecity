@@ -3,6 +3,7 @@ CREATE TABLE `user` (
   `name` text NOT NULL,
   `email` text NOT NULL,
   `email_verified` integer DEFAULT false NOT NULL,
+  `role` text NOT NULL DEFAULT 'crew_manager' CONSTRAINT `user_role_check` CHECK (`role` = 'crew_manager'),
   `image` text,
   `created_at` integer NOT NULL,
   `updated_at` integer NOT NULL

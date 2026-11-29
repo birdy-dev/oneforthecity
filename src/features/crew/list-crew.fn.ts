@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { getRequestHeaders, setResponseHeader } from "@tanstack/react-start/server";
 import { isAPIError } from "better-auth/api";
 
-import { getCrewAuth } from "@/src/features/crew/auth.server";
+import { getCrewAuth } from "@/src/lib/auth/auth.server";
 
 export const listCrewFn = createServerFn({ method: "GET" }).handler(async () => {
   setResponseHeader("Cache-Control", "private, no-store");

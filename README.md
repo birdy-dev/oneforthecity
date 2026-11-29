@@ -39,6 +39,8 @@ or add another crew. The preview workflow applies the
 D1 migration automatically. For production, apply it with
 `pnpm db:migrate:remote` before releasing the crew registration feature.
 
+Crew accounts have the `crew_manager` role and can access their own crews.
+
 ## Deployments
 
 - In Cloudflare Workers Builds, enable **Disable builds** and uncheck **Builds

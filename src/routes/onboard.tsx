@@ -5,7 +5,6 @@ import { z } from "zod";
 
 import { Button } from "@/src/components/button";
 import { Container } from "@/src/components/container";
-import { authClient } from "@/src/features/crew/auth-client";
 import { createCrewFn } from "@/src/features/crew/create-crew.fn";
 import { Field } from "@/src/features/crew/crew-fields";
 import {
@@ -17,6 +16,7 @@ import {
 import { listCrewFn } from "@/src/features/crew/list-crew.fn";
 import { requestCrewCodeFn } from "@/src/features/crew/request-crew-code.fn";
 import { verifyCrewCodeFn } from "@/src/features/crew/verify-crew-code.fn";
+import { authClient } from "@/src/lib/auth/auth-client";
 
 export const Route = createFileRoute("/onboard")({
   validateSearch: (search): { crew?: string; signIn?: boolean } => ({

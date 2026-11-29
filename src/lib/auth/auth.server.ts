@@ -20,6 +20,11 @@ function createAuth() {
     baseURL,
     secret,
     database: drizzleAdapter(db, { provider: "sqlite", schema: authSchema }),
+    user: {
+      additionalFields: {
+        role: { type: [...authSchema.authRoles], defaultValue: "crew_manager", input: false },
+      },
+    },
     advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
     telemetry: { enabled: false },
     rateLimit: {

@@ -3,7 +3,7 @@ import { getRequestHeaders, setResponseHeader } from "@tanstack/react-start/serv
 import { isAPIError } from "better-auth/api";
 import { z } from "zod";
 
-import { getCrewAuth } from "@/src/features/crew/auth.server";
+import { getCrewAuth } from "@/src/lib/auth/auth.server";
 
 export const getCrewFn = createServerFn({ method: "GET" })
   .validator(z.string())
@@ -17,7 +17,8 @@ export const getCrewFn = createServerFn({ method: "GET" })
       return { status: "ready", crew } as const;
     } catch (error) {
       if (isAPIError(error)) {
-        if (error.statusCode === 401) return { status: "sign-in" } as const;
+        if (error.statusCode === 401 || error.statusCode === 403)
+          return { status: "sign-in" } as const;
         if (error.statusCode === 404 || error.statusCode === 400)
           return { status: "missing" } as const;
       }

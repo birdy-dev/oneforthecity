@@ -1,7 +1,7 @@
 import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 
-import { getCrewAuth } from "@/src/features/crew/auth.server";
+import { getCrewAuth } from "@/src/lib/auth/auth.server";
 
 const authError = z.object({ code: z.string().optional(), message: z.string().optional() });
 
