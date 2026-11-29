@@ -1,0 +1,138 @@
+import { APIError, createAuthEndpoint, formCsrfMiddleware } from "better-auth/api";
+import { setSessionCookie } from "better-auth/cookies";
+import { and, eq, exists, isNull } from "drizzle-orm";
+import type { z } from "zod";
+
+import {
+  crewSlugForName,
+  requestCrewCodeInput,
+  verifyCrewCodeInput,
+} from "@/src/features/crew/crew-validation";
+import {
+  requestCrewCode,
+  verifyCrewCode,
+} from "@/src/features/crew/verify-manager-email/crew-email-code.server";
+import { user } from "@/src/lib/db/auth-schema";
+import type { Db } from "@/src/lib/db/db.server";
+import { crew } from "@/src/lib/db/schema";
+import { sendEmail } from "@/src/lib/email/email.server";
+
+type Registration = NonNullable<z.output<typeof verifyCrewCodeInput>["registration"]>;
+
+async function registerVerifiedCrew(db: Db, email: string, registration: Registration) {
+  const id = crypto.randomUUID();
+  const slug = crewSlugForName(registration.name);
+  const now = new Date();
+  const legacyOwner = db
+    .select({ id: user.id })
+    .from(user)
+    .where(and(eq(user.id, crew.managerId), eq(user.emailVerified, false)));
+
+  try {
+    // The account, any superseded legacy placeholder, and the new crew change together.
+    await db.batch([
+      db.insert(user).values({
+        id,
+        email,
+        name: registration.managerName,
+        emailVerified: true,
+        createdAt: now,
+        updatedAt: now,
+      }),
+      db
+        .delete(crew)
+        .where(
+          and(
+            eq(crew.slug, slug),
+            isNull(crew.city),
+            isNull(crew.country),
+            isNull(crew.instagram),
+            isNull(crew.bio),
+            exists(legacyOwner),
+          ),
+        ),
+      db.insert(crew).values({ slug, name: registration.name, managerId: id }),
+    ]);
+    return slug;
+  } catch (error) {
+    const [manager] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
+    if (manager) return null;
+
+    const [existing] = await db.select({ slug: crew.slug }).from(crew).where(eq(crew.slug, slug));
+    if (existing) {
+      throw new APIError("CONFLICT", {
+        code: "CREW_NAME_TAKEN",
+        message: "That crew name is already taken. Choose a different name and request a new code.",
+      });
+    }
+    throw error;
+  }
+}
+
+export function crewVerificationPlugin(db: Db) {
+  return {
+    id: "crew-email-verification",
+    endpoints: {
+      requestCrewCode: createAuthEndpoint(
+        "/request-crew-code",
+        {
+          method: "POST",
+          body: requestCrewCodeInput,
+          requireHeaders: true,
+          use: [formCsrfMiddleware],
+        },
+        async (ctx) => {
+          const { email } = ctx.body;
+          const otp = await requestCrewCode(db, ctx.context.secret, email);
+          if (otp) {
+            try {
+              await sendEmail({ to: email, email: { template: "crew-sign-in", args: { otp } } });
+            } catch {
+              ctx.context.logger.error("Could not deliver a crew sign-in code.");
+            }
+          }
+          return ctx.json({ accepted: true });
+        },
+      ),
+      verifyCrewCode: createAuthEndpoint(
+        "/verify-crew-code",
+        {
+          method: "POST",
+          body: verifyCrewCodeInput,
+          requireHeaders: true,
+          use: [formCsrfMiddleware],
+        },
+        async (ctx) => {
+          const { email, otp, registration } = ctx.body;
+          if (!(await verifyCrewCode(db, ctx.context.secret, email, otp))) {
+            throw new APIError("BAD_REQUEST", {
+              message: "That code could not be verified. Check it or request a new one.",
+            });
+          }
+
+          const adapter = ctx.context.internalAdapter;
+          let manager = (await adapter.findUserByEmail(email))?.user;
+          let slug: string | null = null;
+          if (!manager && registration) {
+            slug = await registerVerifiedCrew(db, email, registration);
+            manager = (await adapter.findUserByEmail(email))?.user;
+          }
+          if (!manager) {
+            throw new APIError("NOT_FOUND", {
+              code: "CREW_ACCOUNT_REQUIRED",
+              message: "This email has no crew account. Start by registering a crew.",
+            });
+          }
+          if (!manager.emailVerified) {
+            manager = await adapter.updateUser(manager.id, { emailVerified: true });
+          }
+          const session = await adapter.createSession(manager.id);
+          if (!session) throw new APIError("INTERNAL_SERVER_ERROR");
+          await setSessionCookie(ctx, { session, user: manager });
+
+          return ctx.json({ slug });
+        },
+      ),
+    },
+  };
+}

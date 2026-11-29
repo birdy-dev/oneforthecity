@@ -11,7 +11,7 @@ const dbState = vi.hoisted(() => ({
   sqlite: undefined as Database.Database | undefined,
 }));
 
-vi.mock("@/src/features/store/db", () => ({
+vi.mock("@/src/lib/db/db.server", () => ({
   getDb: () => dbState.db,
 }));
 

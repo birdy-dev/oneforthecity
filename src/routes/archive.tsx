@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-import { Container } from "@/src/components/container";
-import { Footer } from "@/src/components/footer";
+import { Container } from "@/src/components/blocks/container";
+import { Footer } from "@/src/components/blocks/footer";
 import { HomeButton } from "@/src/components/home-button";
 
 export const Route = createFileRoute("/archive")({

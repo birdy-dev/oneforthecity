@@ -1,9 +1,9 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 
-import { Button } from "@/src/components/button";
-import { Container } from "@/src/components/container";
+import { Container } from "@/src/components/blocks/container";
+import { ButtonLink } from "@/src/components/ui/button";
 import { maxManagedCrews } from "@/src/features/crew/crew-limits";
-import { listCrewFn } from "@/src/features/crew/list-crew.fn";
+import { listCrewFn } from "@/src/features/crew/manage-crews/list-crew.fn";
 
 export const Route = createFileRoute("/crews/")({
   headers: () => ({ "Cache-Control": "private, no-store" }),
@@ -52,7 +52,7 @@ function CrewsPage() {
           <p>You haven’t created any crews yet.</p>
         )}
         {crews.length < maxManagedCrews ? (
-          <Button to="/onboard">Create a crew</Button>
+          <ButtonLink to="/onboard">Create a crew</ButtonLink>
         ) : (
           <p className="text-sm text-slate-600">You can manage up to {maxManagedCrews} crews.</p>
         )}

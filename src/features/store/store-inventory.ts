@@ -1,11 +1,11 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 
-import { getDb } from "@/src/features/store/db";
 import {
   getCatalogStockQuantity,
   getCatalogStockRows,
   getProductById,
-} from "@/src/features/store/products";
+} from "@/src/features/store/catalog/products";
+import { getDb } from "@/src/lib/db/db.server";
 import {
   inventoryAdjustments,
   inventoryStock,

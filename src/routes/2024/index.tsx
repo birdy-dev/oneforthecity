@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-import { Container } from "@/src/components/container";
-import { Footer } from "@/src/components/footer";
+import { Container } from "@/src/components/blocks/container";
+import { Footer } from "@/src/components/blocks/footer";
 import { HomeButton } from "@/src/components/home-button";
-import { People } from "@/src/routes/2024/-components/people";
+import { Header } from "@/src/routes/2024/-components/header";
+import { People } from "@/src/routes/2024/-components/people/people";
 import { Schedule } from "@/src/routes/2024/-components/schedule";
-import { Sponsors } from "@/src/routes/2024/-components/sponsors";
+import { Sponsors } from "@/src/routes/2024/-components/sponsors/sponsors";
 
 export const Route = createFileRoute("/2024/")({
   head: () => ({
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/2024/")({
 function VolumeFour() {
   return (
     <>
+      <Header />
       <Container>
         <nav
           className="flex items-center justify-between gap-4 py-4"
@@ -40,12 +42,7 @@ function VolumeFour() {
           <h1 className="font-display text-5xl font-semibold tracking-tighter text-blue-600 sm:text-7xl">
             One for the City Vol. 4
           </h1>
-          <p className="text-lg text-slate-600">
-            <time dateTime="2024-06-29">June 29</time> and{" "}
-            <time dateTime="2024-06-30">30, 2024</time>
-            <br />
-            St. Basil’s Cultural Centre, Edmonton, AB
-          </p>
+          <p className="text-lg text-slate-600">St. Basil’s Cultural Centre, Edmonton, AB</p>
           <p className="text-slate-600">Two days of breaking and open style crew battles.</p>
         </Container>
         <Schedule />

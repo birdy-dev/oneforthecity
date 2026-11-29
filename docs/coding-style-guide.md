@@ -20,6 +20,8 @@
   components and helpers when they fit.
 - Use Tailwind classes for styling and import `cn` from the `cn` package when
   combining conditional classes.
+- Use `Button` and `ButtonLink` from `@/src/components/ui/button` for new
+  buttons and button-styled links throughout the app.
 
 ## Routes and server code
 

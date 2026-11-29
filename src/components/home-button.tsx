@@ -1,8 +1,7 @@
-import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { ArrowLeft } from "lucide-react";
 
-import { buttonStyles } from "@/src/components/button";
+import { ButtonLink } from "@/src/components/ui/button";
 
 type HomeButtonProps = {
   className?: string;
@@ -11,9 +10,8 @@ type HomeButtonProps = {
 
 export function HomeButton({ className, showArrow = true }: HomeButtonProps) {
   return (
-    <Link
+    <ButtonLink
       className={cn(
-        buttonStyles,
         "size-fit flex-none gap-1 rounded-full px-3.5 py-1 text-sm shadow-xs",
         className,
       )}
@@ -21,6 +19,6 @@ export function HomeButton({ className, showArrow = true }: HomeButtonProps) {
     >
       {showArrow ? <ArrowLeft size={16} /> : null}
       Home
-    </Link>
+    </ButtonLink>
   );
 }

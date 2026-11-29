@@ -1,8 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { cn } from "cn";
 import { BrandInstagram, BrandYoutube } from "tabler-icons-react";
 
-import { buttonStyles } from "@/src/components/button";
+import { ButtonLink } from "@/src/components/ui/button";
 import { getStoreEnabled } from "@/src/features/store/store-enabled.functions";
 import { Hero } from "@/src/routes/2026/-components/hero";
 import { OrganizingTeam } from "@/src/routes/2026/-components/organizing-team";
@@ -43,12 +42,9 @@ function RouteComponent() {
             Rulebook
           </Link>
           {isStoreEnabled ? (
-            <Link
-              className={cn(buttonStyles, "rounded-full px-3.5 py-1 text-sm shadow-xs")}
-              to="/store"
-            >
+            <ButtonLink className="rounded-full px-3.5 py-1 text-sm shadow-xs" to="/store">
               Merch
-            </Link>
+            </ButtonLink>
           ) : null}
           <a
             className="inline-flex w-fit items-center justify-center gap-1 rounded-full px-2 py-1 font-mono text-sm hover:bg-gray-100 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-gray-900 active:bg-gray-50 sm:gap-3 sm:px-3.5"

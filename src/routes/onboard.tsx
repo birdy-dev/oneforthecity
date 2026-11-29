@@ -3,9 +3,8 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
 
-import { Button } from "@/src/components/button";
-import { Container } from "@/src/components/container";
-import { createCrewFn } from "@/src/features/crew/create-crew.fn";
+import { Container } from "@/src/components/blocks/container";
+import { Button } from "@/src/components/ui/button";
 import { Field } from "@/src/features/crew/crew-fields";
 import {
   crewCodeInput,
@@ -13,9 +12,10 @@ import {
   managerEmailInput,
   managerNameInput,
 } from "@/src/features/crew/crew-validation";
-import { listCrewFn } from "@/src/features/crew/list-crew.fn";
-import { requestCrewCodeFn } from "@/src/features/crew/request-crew-code.fn";
-import { verifyCrewCodeFn } from "@/src/features/crew/verify-crew-code.fn";
+import { createCrewFn } from "@/src/features/crew/manage-crews/create-crew.fn";
+import { listCrewFn } from "@/src/features/crew/manage-crews/list-crew.fn";
+import { requestCrewCodeFn } from "@/src/features/crew/verify-manager-email/request-crew-code.fn";
+import { verifyCrewCodeFn } from "@/src/features/crew/verify-manager-email/verify-crew-code.fn";
 import { authClient } from "@/src/lib/auth/auth-client";
 
 export const Route = createFileRoute("/onboard")({
@@ -204,14 +204,9 @@ function Onboard() {
               <>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm text-slate-600">Signed in as {manager.email}</p>
-                  <button
-                    type="button"
-                    className="font-medium text-blue-700 underline"
-                    disabled={busy}
-                    onClick={() => void signOut()}
-                  >
+                  <Button variant="text" disabled={busy} onClick={() => void signOut()}>
                     Sign out
-                  </button>
+                  </Button>
                 </div>
                 <Link className="inline-block font-medium text-blue-700 underline" to="/crews">
                   Your crews
@@ -316,26 +311,24 @@ function Onboard() {
                     Verify code and sign in
                   </Button>
                 </form>
-                <button
-                  type="button"
-                  className="font-medium text-blue-700 underline"
+                <Button
+                  variant="text"
                   disabled={busy}
                   onClick={() => void run(() => sendCode(verificationEmail))}
                 >
                   Send a new code
-                </button>
+                </Button>
               </div>
             )}
 
             {!manager && mode !== "verify" && (
-              <button
-                type="button"
-                className="font-medium text-blue-700 underline"
+              <Button
+                variant="text"
                 disabled={busy}
                 onClick={() => changeMode(mode === "register" ? "sign-in" : "register")}
               >
                 {mode === "register" ? "Already manage a crew? Sign in" : "Create your first crew"}
-              </button>
+              </Button>
             )}
           </>
         )}

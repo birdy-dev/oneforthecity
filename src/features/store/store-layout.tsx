@@ -1,10 +1,10 @@
-import { Link, Outlet, useLocation } from "@tanstack/react-router";
+import { Outlet, useLocation } from "@tanstack/react-router";
 import { cn } from "cn";
 import { CartProvider, useShoppingCart } from "use-shopping-cart";
 
-import { buttonStyles } from "@/src/components/button";
 import { HomeButton } from "@/src/components/home-button";
-import { getProductById } from "@/src/features/store/products";
+import { ButtonLink } from "@/src/components/ui/button";
+import { getProductById } from "@/src/features/store/catalog/products";
 import { StoreBreadcrumbNav } from "@/src/features/store/store-breadcrumb-nav";
 
 export function StoreLayout({ isStoreEnabled }: { isStoreEnabled: boolean }) {
@@ -89,13 +89,16 @@ function CartLink() {
   const count = cartCount ?? 0;
 
   return (
-    <Link className={floatingCartLinkClass} to="/store/cart">
+    <ButtonLink
+      className="flex w-full justify-between gap-3 rounded-full px-5 py-3 text-sm shadow-lg backdrop-blur-md"
+      to="/store/cart"
+    >
       <span>Cart</span>
       <span className="text-sm font-semibold text-white/80">{formattedTotalPrice ?? "$0.00"}</span>
       <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-white/15 px-2 py-0.5 text-xs font-bold text-white">
         {count}
       </span>
-    </Link>
+    </ButtonLink>
   );
 }
 
@@ -117,16 +120,11 @@ function StoreUnavailable() {
           <p className="mt-4 text-sm leading-6 text-stone-600 sm:text-base">
             The merch store is temporarily unavailable because Stripe is not fully configured.
           </p>
-          <Link className={cn(buttonStyles, "mt-6 rounded-full px-5 py-3 text-sm")} to="/">
+          <ButtonLink className="mt-6 rounded-full px-5 py-3 text-sm" to="/">
             Back to home
-          </Link>
+          </ButtonLink>
         </section>
       </div>
     </main>
   );
 }
-
-const floatingCartLinkClass = cn(
-  buttonStyles,
-  "flex w-full items-center justify-between gap-3 rounded-full px-5 py-3 text-sm shadow-lg backdrop-blur-md",
-);
