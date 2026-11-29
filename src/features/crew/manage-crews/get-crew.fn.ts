@@ -10,11 +10,11 @@ export const getCrewFn = createServerFn({ method: "GET" })
   .handler(async ({ data: slug }) => {
     setResponseHeader("Cache-Control", "private, no-store");
     try {
-      const { crew } = await getCrewAuth().api.getManagedCrew({
+      const { crew, members } = await getCrewAuth().api.getManagedCrew({
         query: { slug },
         headers: getRequestHeaders(),
       });
-      return { status: "ready", crew } as const;
+      return { status: "ready", crew, members } as const;
     } catch (error) {
       if (isAPIError(error)) {
         if (error.statusCode === 401 || error.statusCode === 403)

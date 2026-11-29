@@ -19,10 +19,14 @@ export const createCrewInput = z.object({
   name: crewNameInput,
 });
 
-export const requestCrewCodeInput = z.object({ email: managerEmailInput });
+export const requestCrewCodeInput = z.object({
+  email: managerEmailInput,
+  purpose: z.enum(["sign-in", "register"]).default("sign-in"),
+});
 export const crewCodeResendCooldownSeconds = 20;
 export const crewCodeInput = z.string().regex(/^[0-9]{6}$/, "Enter the six-digit code.");
-export const verifyCrewCodeInput = requestCrewCodeInput.extend({
+export const verifyCrewCodeInput = z.object({
+  email: managerEmailInput,
   otp: crewCodeInput,
   registration: createCrewInput.extend({ managerName: managerNameInput }).optional(),
 });
@@ -36,17 +40,32 @@ export function crewSlugForName(name: string) {
 }
 
 export const crewSlugInput = z.string().min(1).max(300);
+export const finalizeCrewInput = z.object({ slug: crewSlugInput });
+const instagramInput = z
+  .string()
+  .trim()
+  .regex(/^(?:@?[a-zA-Z0-9._]{1,30})?$/, "Enter a valid Instagram handle.")
+  .transform((value) => value.replace(/^@/, ""));
+
 const crewDetailsInput = z.object({
   name: crewNameInput,
   city: z.string().trim().max(100).optional(),
   country: z.string().trim().max(100).optional(),
   bio: z.string().max(500, "Use 500 characters or fewer.").trim().optional(),
-  instagram: z
-    .string()
-    .trim()
-    .regex(/^(?:@?[a-zA-Z0-9._]{1,30})?$/, "Enter a valid Instagram handle.")
-    .transform((value) => value.replace(/^@/, ""))
-    .optional(),
+  instagram: instagramInput.optional(),
 });
 export const saveCrewInput = crewDetailsInput.extend({ slug: crewSlugInput });
 export const crewDetailsFormInput = crewDetailsInput.required();
+
+export const crewMemberFormInput = z.object({
+  firstName: z.string().trim().min(1, "Enter a first name.").max(100),
+  lastName: z.string().trim().min(1, "Enter a last name.").max(100),
+  stageName: z.string().trim().max(100),
+  instagram: instagramInput,
+  under16: z.boolean(),
+});
+export const addCrewMemberInput = crewMemberFormInput
+  .partial({ stageName: true, instagram: true })
+  .extend({ slug: crewSlugInput, under16: crewMemberFormInput.shape.under16.default(false) });
+export const deleteCrewMemberInput = z.object({ slug: crewSlugInput, id: z.int().positive() });
+export const updateCrewMemberInput = crewMemberFormInput.extend(deleteCrewMemberInput.shape);

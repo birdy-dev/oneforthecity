@@ -6,7 +6,15 @@ import { getCrewAuth } from "@/src/lib/auth/auth.server";
 const authError = z.object({ code: z.string().optional(), message: z.string().optional() });
 
 export async function submitCrewMutation<T>(
-  path: "/create-crew" | "/update-managed-crew" | "/request-crew-code" | "/verify-crew-code",
+  path:
+    | "/create-crew"
+    | "/update-managed-crew"
+    | "/finalize-crew"
+    | "/add-crew-member"
+    | "/update-crew-member"
+    | "/delete-crew-member"
+    | "/request-crew-code"
+    | "/verify-crew-code",
   data: object,
   responseSchema: z.ZodType<T>,
 ) {

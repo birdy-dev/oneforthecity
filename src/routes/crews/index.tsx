@@ -11,12 +11,24 @@ import { authClient } from "@/src/lib/auth/auth-client";
 
 export const Route = createFileRoute("/crews/")({
   headers: () => ({ "Cache-Control": "private, no-store" }),
+  validateSearch: (search): { showAll?: boolean } => ({
+    showAll: search.showAll === true ? true : undefined,
+  }),
+  loaderDeps: ({ search }) => ({ showAll: search.showAll }),
   loader: {
     staleReloadMode: "blocking",
-    handler: async ({ abortController }) => {
+    handler: async ({ abortController, deps }) => {
       const result = await listCrewFn({ signal: abortController.signal });
       if (result.status === "sign-in") {
         throw redirect({ to: "/onboard", search: { signIn: true } });
+      }
+      const [onlyCrew] = result.crews;
+      if (!deps.showAll && result.crews.length === 1 && onlyCrew) {
+        throw redirect({
+          to: "/crews/$crewSlug",
+          params: { crewSlug: onlyCrew.slug },
+          replace: true,
+        });
       }
       return result.crews;
     },
@@ -37,12 +49,12 @@ function CrewsPage() {
     try {
       const { error } = await authClient.signOut();
       if (error) {
-        toast.error("Could not sign out. Please try again.");
+        toast.error("Could not log out. Please try again.");
         return;
       }
       await navigate({ to: "/onboard", search: { signIn: true }, replace: true });
     } catch {
-      toast.error("Could not sign out. Please try again.");
+      toast.error("Could not log out. Please try again.");
     } finally {
       setSigningOut(false);
     }
@@ -55,7 +67,7 @@ function CrewsPage() {
             Back to event
           </Link>
           <Button variant="link" disabled={signingOut} onClick={() => void signOut()}>
-            Sign out
+            Log out
           </Button>
         </div>
         <h1 className="font-display text-5xl font-semibold tracking-tighter text-blue-600">

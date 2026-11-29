@@ -6,12 +6,12 @@ export default function CrewSignIn({ otp }: CrewSignInProps) {
   return (
     <Html lang="en">
       <Head />
-      <Preview>Sign in to manage your One for the City crews.</Preview>
+      <Preview>Verify your email to manage your One for the City crews.</Preview>
       <Body>
         <Container>
-          <Heading as="h1">Sign in to One for the City</Heading>
+          <Heading as="h1">Verify your email for One for the City</Heading>
           <Text>
-            Your sign-in code is <strong>{otp}</strong>.
+            Your verification code is <strong>{otp}</strong>.
           </Text>
           <Text>This code is valid for up to five minutes.</Text>
         </Container>
@@ -20,6 +20,6 @@ export default function CrewSignIn({ otp }: CrewSignInProps) {
   );
 }
 
-CrewSignIn.getSubject = () => "Your One for the City sign-in code";
+CrewSignIn.getSubject = () => "Your One for the City verification code";
 
 CrewSignIn.PreviewProps = { otp: "123456" } satisfies CrewSignInProps;

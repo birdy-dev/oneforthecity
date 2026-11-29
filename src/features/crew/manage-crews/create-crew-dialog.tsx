@@ -25,7 +25,7 @@ export function CreateCrewDialog() {
         if (!result.ok) {
           setError(
             result.status === 401
-              ? "Your session expired. Sign in again to create a crew."
+              ? "Your session expired. Log in again to create a crew."
               : result.message || "Could not create your crew. Please try again.",
           );
           return;

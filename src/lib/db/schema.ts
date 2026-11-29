@@ -1,5 +1,5 @@
-import { relations } from "drizzle-orm";
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { relations, sql } from "drizzle-orm";
+import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 import { user } from "@/src/lib/db/auth-schema";
 
@@ -105,9 +105,31 @@ export const crew = sqliteTable(
     country: text("country"),
     instagram: text("instagram"),
     bio: text("bio"),
+    status: text("status", { enum: ["draft", "submitted"] })
+      .notNull()
+      .default("draft"),
     managerId: text("manager_id")
       .notNull()
       .references(() => user.id),
   },
-  (table) => [index("crew_manager_id_idx").on(table.managerId)],
+  (table) => [
+    index("crew_manager_id_idx").on(table.managerId),
+    check("crew_status_check", sql`${table.status} in ('draft', 'submitted')`),
+  ],
+);
+
+export const crewMember = sqliteTable(
+  "crew_member",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    crewSlug: text("crew_slug")
+      .notNull()
+      .references(() => crew.slug, { onUpdate: "cascade", onDelete: "cascade" }),
+    firstName: text("first_name").notNull(),
+    lastName: text("last_name").notNull(),
+    stageName: text("stage_name"),
+    instagram: text("instagram"),
+    under16: integer("under_16", { mode: "boolean" }).notNull().default(false),
+  },
+  (table) => [index("crew_member_crew_slug_idx").on(table.crewSlug)],
 );

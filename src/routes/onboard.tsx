@@ -61,6 +61,7 @@ function Onboard() {
   const [verificationEmail, setVerificationEmail] = useState("");
   const [registration, setRegistration] = useState<{ name: string; managerName: string }>();
   const [error, setError] = useState("");
+  const [missingAccount, setMissingAccount] = useState<{ email: string; message: string }>();
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [resendAvailableAt, setResendAvailableAt] = useState(0);
@@ -81,12 +82,14 @@ function Onboard() {
   function changeMode(next: typeof mode) {
     setMode(next);
     setError("");
+    setMissingAccount(undefined);
     setNotice("");
   }
 
   async function run(action: () => Promise<unknown>) {
     setBusy(true);
     setError("");
+    setMissingAccount(undefined);
     setNotice("");
     try {
       await action();
@@ -101,10 +104,14 @@ function Onboard() {
     await navigate({ to: "/crews/$crewSlug", params: { crewSlug: slug } });
   }
 
-  async function sendCode(address: string) {
-    const result = await requestCrewCodeFn({ data: { email: address } });
+  async function sendCode(address: string, purpose: "sign-in" | "register") {
+    const result = await requestCrewCodeFn({ data: { email: address, purpose } });
     if (!result.ok) {
-      setError("Could not request a code. Try again shortly.");
+      if (result.code === "CREW_ACCOUNT_REQUIRED") {
+        showMissingAccount(address, result.message);
+      } else {
+        setError("Could not request a code. Try again shortly.");
+      }
       return false;
     }
     setResendAvailableAt(Date.now() + crewCodeResendCooldownSeconds * 1000);
@@ -118,22 +125,26 @@ function Onboard() {
 
   const signInForm = useForm({
     defaultValues: { email: "" },
-    validators: { onSubmit: z.object({ email: managerEmailInput }) },
     onSubmit: ({ value }) =>
       run(async () => {
         const address = managerEmailInput.parse(value.email);
         setRegistration(undefined);
         setVerificationEmail(address);
-        await sendCode(address);
+        await sendCode(address, "sign-in");
       }),
   });
+
+  function showMissingAccount(email: string, message?: string) {
+    setMode("sign-in");
+    setMissingAccount({ email, message: message || "No crew account exists for this email." });
+  }
 
   const registerForm = useForm({
     defaultValues: { name: "", managerName: "", email: "" },
     onSubmit: ({ value }) =>
       run(async () => {
         const address = managerEmailInput.parse(value.email);
-        if (await sendCode(address)) {
+        if (await sendCode(address, "register")) {
           setVerificationEmail(address);
           setRegistration({ name: value.name, managerName: value.managerName });
         }
@@ -151,12 +162,14 @@ function Onboard() {
           data: { email: verificationEmail, otp: value.otp, registration },
         });
         if (!result.ok) {
-          if (result.code === "CREW_NAME_TAKEN" || result.code === "CREW_ACCOUNT_REQUIRED") {
-            if (result.code === "CREW_ACCOUNT_REQUIRED") {
-              registerForm.setFieldValue("email", verificationEmail);
-            }
+          if (result.code === "CREW_NAME_TAKEN") {
             formApi.reset();
             setMode("register");
+          }
+          if (result.code === "CREW_ACCOUNT_REQUIRED") {
+            formApi.reset();
+            showMissingAccount(verificationEmail, result.message);
+            return;
           }
           setError(result.message || "That code could not be verified. Try again.");
           return;
@@ -191,7 +204,7 @@ function Onboard() {
             ? "Register for Vol. 7"
             : mode === "verify"
               ? "Verify your email"
-              : "Crew sign-in"}
+              : "Crew manager login"}
         </h1>
 
         {error && (
@@ -236,7 +249,7 @@ function Onboard() {
             </div>
             <div className="space-y-2">
               <Button className="w-full" type="submit" disabled={busy}>
-                Sign up as Crew Manager
+                Register
               </Button>
               <Button
                 className="w-full"
@@ -244,13 +257,13 @@ function Onboard() {
                 disabled={busy}
                 onClick={() => changeMode("sign-in")}
               >
-                Already managing a crew? Sign in
+                Already managing a crew? Log in
               </Button>
             </div>
             <div className="mx-auto max-w-sm divide-y divide-slate-200 border-y border-slate-200 text-sm">
               <CrewQuestion question="Who should register the crew?">
                 Choose one person to be your crew contact and register the crew. If your crew is
-                already registered, its manager can sign in with the email they used to register.
+                already registered, its manager can log in with the email they used to register.
               </CrewQuestion>
               <CrewQuestion question="What's a crew manager?">
                 A crew manager updates the crew's information and is the primary contact for One for
@@ -271,10 +284,20 @@ function Onboard() {
             <p className="text-sm text-slate-700">
               Use the manager email you registered your crew with.
             </p>
-            <signInForm.Field name="email">
+            <signInForm.Field
+              name="email"
+              validators={{ onSubmit: managerEmailInput }}
+              listeners={{ onChange: () => setMissingAccount(undefined) }}
+            >
               {(field) => (
                 <Field
                   field={field}
+                  errorMessage={
+                    missingAccount &&
+                    managerEmailInput.safeParse(field.state.value).data === missingAccount.email
+                      ? missingAccount.message
+                      : undefined
+                  }
                   label="Manager email"
                   type="email"
                   maxLength={254}
@@ -282,9 +305,19 @@ function Onboard() {
                 />
               )}
             </signInForm.Field>
-            <Button type="submit" disabled={busy}>
-              Email me a code
-            </Button>
+            <div className="space-y-2">
+              <Button className="w-full" type="submit" disabled={busy}>
+                Email me a code to log in
+              </Button>
+              <Button
+                className="w-full"
+                variant="ghost"
+                disabled={busy}
+                onClick={() => changeMode("register")}
+              >
+                Register as manager
+              </Button>
+            </div>
           </form>
         ) : (
           <div className="space-y-4">
@@ -309,23 +342,19 @@ function Onboard() {
                 )}
               </verifyForm.Field>
               <Button className="w-full" type="submit" disabled={busy}>
-                Verify code and sign in
+                {registration ? "Verify code and register" : "Verify code and log in"}
               </Button>
             </form>
             <Button
               variant="ghost"
               disabled={busy || resendSeconds > 0}
-              onClick={() => void run(() => sendCode(verificationEmail))}
+              onClick={() =>
+                void run(() => sendCode(verificationEmail, registration ? "register" : "sign-in"))
+              }
             >
               {resendSeconds > 0 ? `Send a new code in ${resendSeconds}s` : "Send a new code"}
             </Button>
           </div>
-        )}
-
-        {mode === "sign-in" && (
-          <Button variant="text" disabled={busy} onClick={() => changeMode("register")}>
-            Create your first crew
-          </Button>
         )}
       </Container>
     </main>

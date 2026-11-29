@@ -53,7 +53,7 @@ export function Button({
   );
 }
 
-function ButtonAnchor({
+export function ButtonAnchor({
   variant,
   size,
   children,
