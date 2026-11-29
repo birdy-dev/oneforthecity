@@ -1,11 +1,11 @@
 import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 
 import "@/src/tailwind.css";
-import { Toaster } from "sonner";
 import { GoogleAnalytics } from "tanstack-router-ga4";
 
 import { logoImagePath } from "@/src/components/blocks/logo";
 import { NotFound } from "@/src/components/blocks/not-found/not-found";
+import { Toaster } from "@/src/components/ui/sonner";
 
 const meta = {
   title: "One for the City",
@@ -57,7 +57,7 @@ function RootLayout() {
         <div className="flex w-full flex-col">
           <Outlet />
         </div>
-        <Toaster richColors position="top-right" />
+        <Toaster />
         <Scripts />
       </body>
     </html>

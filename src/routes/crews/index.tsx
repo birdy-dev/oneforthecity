@@ -1,9 +1,13 @@
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { useState } from "react";
+import { toast } from "sonner";
 
 import { Container } from "@/src/components/blocks/container";
-import { ButtonLink } from "@/src/components/ui/button";
+import { Button } from "@/src/components/ui/button";
 import { maxManagedCrews } from "@/src/features/crew/crew-limits";
+import { CreateCrewDialog } from "@/src/features/crew/manage-crews/create-crew-dialog";
 import { listCrewFn } from "@/src/features/crew/manage-crews/list-crew.fn";
+import { authClient } from "@/src/lib/auth/auth-client";
 
 export const Route = createFileRoute("/crews/")({
   headers: () => ({ "Cache-Control": "private, no-store" }),
@@ -25,12 +29,35 @@ export const Route = createFileRoute("/crews/")({
 
 function CrewsPage() {
   const crews = Route.useLoaderData();
+  const navigate = Route.useNavigate();
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function signOut() {
+    setSigningOut(true);
+    try {
+      const { error } = await authClient.signOut();
+      if (error) {
+        toast.error("Could not sign out. Please try again.");
+        return;
+      }
+      await navigate({ to: "/onboard", search: { signIn: true }, replace: true });
+    } catch {
+      toast.error("Could not sign out. Please try again.");
+    } finally {
+      setSigningOut(false);
+    }
+  }
   return (
     <main className="flex-auto py-12 sm:py-20">
       <Container className="max-w-lg space-y-6 text-slate-900">
-        <Link className="text-sm font-medium text-blue-700 hover:underline" to="/2027">
-          Back to event
-        </Link>
+        <div className="flex items-center justify-between gap-4 text-sm">
+          <Link className="font-medium text-blue-700 hover:underline" to="/2027">
+            Back to event
+          </Link>
+          <Button variant="link" disabled={signingOut} onClick={() => void signOut()}>
+            Sign out
+          </Button>
+        </div>
         <h1 className="font-display text-5xl font-semibold tracking-tighter text-blue-600">
           Your crews
         </h1>
@@ -52,7 +79,7 @@ function CrewsPage() {
           <p>You haven’t created any crews yet.</p>
         )}
         {crews.length < maxManagedCrews ? (
-          <ButtonLink to="/onboard">Create a crew</ButtonLink>
+          <CreateCrewDialog />
         ) : (
           <p className="text-sm text-slate-600">You can manage up to {maxManagedCrews} crews.</p>
         )}

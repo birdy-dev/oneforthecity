@@ -3,20 +3,39 @@ import { cn } from "cn";
 import type { ComponentPropsWithRef } from "react";
 
 const baseStyles =
-  "inline-flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2";
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-(--ui-radius) font-medium transition-[color,background-color,border-color,box-shadow,transform] outline-hidden select-none focus-visible:ring-[3px] focus-visible:ring-ui-ring";
 
 const variants = {
-  primary:
-    "rounded-2xl bg-black p-4 text-base font-semibold text-white transition-colors duration-200 hover:bg-neutral-800 focus-visible:outline-black",
-  text: "font-medium text-blue-700 underline hover:text-blue-900 focus-visible:outline-blue-700",
+  primary: "bg-ui-primary text-ui-primary-foreground shadow-sm hover:bg-ui-primary/90",
+  outline: "border border-ui-input bg-ui-background text-ui-foreground shadow-xs hover:bg-ui-muted",
+  ghost: "text-ui-foreground hover:bg-ui-muted",
+  link: "text-blue-700 underline hover:text-blue-900 focus-visible:ring-blue-700",
+};
+
+const sizes = {
+  sm: "min-h-8 px-3 text-xs",
+  md: "min-h-10 px-4 text-sm",
+  lg: "min-h-11 px-6 text-base",
+  icon: "size-10",
 };
 
 type ButtonStyleProps = {
-  variant?: keyof typeof variants;
+  variant?: keyof typeof variants | "text";
+  size?: keyof typeof sizes;
 };
 
+function buttonStyles({ variant = "primary", size }: ButtonStyleProps) {
+  const styleVariant = variant === "text" ? "link" : variant;
+  return cn(
+    baseStyles,
+    variants[styleVariant],
+    size ? sizes[size] : styleVariant !== "link" && sizes.md,
+  );
+}
+
 export function Button({
-  variant = "primary",
+  variant,
+  size,
   className,
   type = "button",
   ...props
@@ -26,9 +45,8 @@ export function Button({
       {...props}
       type={type}
       className={cn(
-        baseStyles,
-        variants[variant],
-        "cursor-pointer disabled:cursor-not-allowed disabled:opacity-60",
+        buttonStyles({ variant, size }),
+        "cursor-pointer enabled:active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
     />
@@ -36,7 +54,8 @@ export function Button({
 }
 
 function ButtonAnchor({
-  variant = "primary",
+  variant,
+  size,
   children,
   className,
   disabled,
@@ -49,9 +68,8 @@ function ButtonAnchor({
       role={disabled ? "link" : props.role}
       aria-disabled={disabled || props["aria-disabled"]}
       className={cn(
-        baseStyles,
-        variants[variant],
-        "aria-disabled:cursor-not-allowed aria-disabled:opacity-60",
+        buttonStyles({ variant, size }),
+        "aria-disabled:cursor-not-allowed aria-disabled:opacity-50",
         className,
       )}
     >

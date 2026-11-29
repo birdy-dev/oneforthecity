@@ -1,10 +1,13 @@
 import { useServerFn } from "@tanstack/react-start";
 import { cn } from "cn";
 import { Check, RotateCcw, Search, Shirt, SlidersHorizontal, Store } from "lucide-react";
-import { type FormEvent, type ReactNode, useMemo, useState } from "react";
+import { type FormEvent, type ReactNode, useId, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/src/components/ui/button";
+import { Label } from "@/src/components/ui/label";
+import { Select } from "@/src/components/ui/select";
+import { TextInput } from "@/src/components/ui/text-input";
 import {
   createInPersonSale,
   createInventoryAdjustment,
@@ -24,6 +27,7 @@ function readTextField(formData: FormData, name: string) {
 }
 
 export function StoreAdminPage({ initialData }: { initialData: AdminDashboardData }) {
+  const formId = useId();
   const dashboardFn = useServerFn(getAdminDashboard);
   const updateFulfillmentFn = useServerFn(updateOrderFulfillment);
   const inPersonSaleFn = useServerFn(createInPersonSale);
@@ -117,19 +121,14 @@ export function StoreAdminPage({ initialData }: { initialData: AdminDashboardDat
             </h1>
           </div>
           <form className="flex w-full gap-2 sm:max-w-md" onSubmit={handleSearch}>
-            <input
-              className={inputClass}
+            <TextInput
+              aria-label="Customer email"
               onChange={(event) => setSearchEmail(event.target.value)}
               placeholder="Search by customer email"
               type="search"
               value={searchEmail}
             />
-            <Button
-              className="size-10 shrink-0 rounded-full p-0"
-              disabled={isBusy}
-              title="Search orders"
-              type="submit"
-            >
+            <Button aria-label="Search orders" disabled={isBusy} size="icon" type="submit">
               <Search aria-hidden="true" size={18} />
             </Button>
           </form>
@@ -173,14 +172,24 @@ export function StoreAdminPage({ initialData }: { initialData: AdminDashboardDat
               title="Record In-Person Sale"
             >
               <ProductSizeFields />
-              <label className={labelClass}>
-                Quantity
-                <input className={inputClass} min={1} name="quantity" required type="number" />
-              </label>
-              <label className={labelClass}>
-                Note
-                <input className={inputClass} maxLength={200} name="note" />
-              </label>
+              <div>
+                <Label className={labelClass} htmlFor={`${formId}-quantity`}>
+                  Quantity
+                </Label>
+                <TextInput
+                  id={`${formId}-quantity`}
+                  min={1}
+                  name="quantity"
+                  required
+                  type="number"
+                />
+              </div>
+              <div>
+                <Label className={labelClass} htmlFor={`${formId}-note`}>
+                  Note
+                </Label>
+                <TextInput id={`${formId}-note`} maxLength={200} name="note" />
+              </div>
             </ActionForm>
 
             <ActionForm
@@ -190,14 +199,18 @@ export function StoreAdminPage({ initialData }: { initialData: AdminDashboardDat
               title="Adjust Inventory"
             >
               <ProductSizeFields />
-              <label className={labelClass}>
-                Delta
-                <input className={inputClass} name="delta" required type="number" />
-              </label>
-              <label className={labelClass}>
-                Reason
-                <input className={inputClass} maxLength={200} name="reason" required />
-              </label>
+              <div>
+                <Label className={labelClass} htmlFor={`${formId}-delta`}>
+                  Delta
+                </Label>
+                <TextInput id={`${formId}-delta`} name="delta" required type="number" />
+              </div>
+              <div>
+                <Label className={labelClass} htmlFor={`${formId}-reason`}>
+                  Reason
+                </Label>
+                <TextInput id={`${formId}-reason`} maxLength={200} name="reason" required />
+              </div>
             </ActionForm>
           </aside>
         </section>
@@ -332,10 +345,11 @@ function OrdersSection({
                   </td>
                   <td className="py-3 align-top">
                     <Button
-                      className="gap-2 rounded-full px-3 py-2 text-xs"
                       disabled={isBusy}
                       onClick={() => onFulfillmentChange(order.id, !order.fulfilled)}
+                      size="sm"
                       type="button"
+                      variant="outline"
                     >
                       {order.fulfilled ? (
                         <RotateCcw aria-hidden="true" size={14} />
@@ -372,7 +386,7 @@ function ActionForm({
     <form className={sectionClass} onSubmit={onSubmit}>
       <SectionTitle icon={icon} title={title} />
       <div className="space-y-4">{children}</div>
-      <Button className="mt-5 w-full rounded-full px-4 py-3 text-sm" type="submit">
+      <Button className="mt-5 w-full" type="submit">
         {submitLabel}
       </Button>
     </form>
@@ -380,15 +394,18 @@ function ActionForm({
 }
 
 function ProductSizeFields() {
+  const id = useId();
   const [productId, setProductId] = useState(products[0]?.id ?? "");
   const selectedProduct = products.find((product) => product.id === productId) ?? products[0];
 
   return (
     <>
-      <label className={labelClass}>
-        Product
-        <select
-          className={inputClass}
+      <div>
+        <Label className={labelClass} htmlFor={`${id}-product`}>
+          Product
+        </Label>
+        <Select
+          id={`${id}-product`}
           name="productId"
           onChange={(event) => setProductId(event.target.value)}
           value={productId}
@@ -398,11 +415,13 @@ function ProductSizeFields() {
               {product.name}
             </option>
           ))}
-        </select>
-      </label>
-      <label className={labelClass}>
-        Size
-        <select className={inputClass} name="size" required>
+        </Select>
+      </div>
+      <div>
+        <Label className={labelClass} htmlFor={`${id}-size`}>
+          Size
+        </Label>
+        <Select id={`${id}-size`} name="size" required>
           {selectedProduct
             ? getProductSizes(selectedProduct).map((size) => (
                 <option key={size} value={size}>
@@ -410,8 +429,8 @@ function ProductSizeFields() {
                 </option>
               ))
             : null}
-        </select>
-      </label>
+        </Select>
+      </div>
     </>
   );
 }
@@ -435,6 +454,4 @@ function formatDate(value: string) {
 }
 
 const sectionClass = "rounded-lg border border-stone-200 bg-white p-5 shadow-sm";
-const inputClass =
-  "w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-950 outline-none transition focus:border-stone-500";
-const labelClass = "block space-y-1.5 text-sm font-medium text-stone-700";
+const labelClass = "block text-sm font-medium text-stone-700";

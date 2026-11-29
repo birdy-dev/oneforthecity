@@ -65,20 +65,21 @@ export function Cart() {
                   </div>
                 </div>
 
-                <button
-                  className="text-left text-sm font-semibold text-stone-500 transition hover:text-red-600 sm:text-right"
+                <Button
+                  className="self-start hover:text-red-700"
                   onClick={() => removeItem(id)}
-                  type="button"
+                  variant="ghost"
                 >
                   Remove
-                </button>
+                </Button>
               </div>
 
               <div className="mt-4 flex items-center gap-3">
                 <Button
-                  className="h-10 w-10 rounded-full text-lg"
+                  aria-label="Decrease quantity"
+                  className="text-lg"
                   onClick={() => decrementItem(id)}
-                  type="button"
+                  size="icon"
                 >
                   −
                 </Button>
@@ -86,9 +87,10 @@ export function Cart() {
                   {item.quantity}
                 </span>
                 <Button
-                  className="h-10 w-10 rounded-full text-lg"
+                  aria-label="Increase quantity"
+                  className="text-lg"
                   onClick={() => incrementItem(id)}
-                  type="button"
+                  size="icon"
                 >
                   +
                 </Button>
