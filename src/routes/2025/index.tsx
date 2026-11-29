@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 
-import { Container } from "@/src/components/container";
-import { Footer } from "@/src/components/footer";
+import { Container } from "@/src/components/blocks/container";
+import { Footer } from "@/src/components/blocks/footer";
 import { HomeButton } from "@/src/components/home-button";
+import { EventLinks } from "@/src/routes/2025/-components/event-links/event-links";
 import { Gallery } from "@/src/routes/2025/-components/gallery";
 
 export const Route = createFileRoute("/2025/")({
@@ -36,7 +37,7 @@ function VolumeFive() {
       <main className="flex-auto py-12 sm:py-20">
         <Container>
           <div className="space-y-4 text-center">
-            <h1 className="font-display text-5xl font-semibold tracking-tighter text-blue-600 sm:text-7xl">
+            <h1 className="inline-block bg-linear-to-r from-blue-600 to-blue-400 bg-clip-text font-display text-5xl font-semibold tracking-tighter text-transparent sm:text-7xl">
               One for the City Vol. 5
             </h1>
             <p className="text-lg text-slate-600">
@@ -56,6 +57,35 @@ function VolumeFive() {
             </a>
           </div>
 
+          <EventLinks />
+
+          <iframe
+            className="my-16 aspect-video w-full rounded-xl drop-shadow-lg"
+            src="https://www.youtube.com/embed/kcZP775yDjU?rel=0"
+            title="One for the City battle footage from 2024"
+            loading="lazy"
+            allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allowFullScreen
+          />
+
+          <section className="space-y-6 font-display text-2xl tracking-tight text-blue-950">
+            <h2 className="font-display text-4xl font-medium tracking-tighter text-blue-600 sm:text-5xl">
+              About
+            </h2>
+            <p>
+              One for the City was founded in 2021, with the aim of supporting the street dance
+              community. <abbr title="One for the City">OFTC</abbr> exceeded expectations by
+              providing opportunities to battle, learn and connect with local, national and
+              international street dance educators. Battles are deeply rooted in Hip-Hop culture,
+              and are central to <abbr title="One for the City">OFTC</abbr>, celebrating Hip-Hop
+              values like Love, Peace, Unity, and Having Fun. Through collaborations and grassroots
+              efforts, <abbr title="One for the City">OFTC</abbr> has facilitated city-cyphers,
+              freestyle sessions and workshops to more than four cities in Canada over the past
+              three years.
+            </p>
+          </section>
+
           <section className="mt-16" aria-labelledby="gallery-heading">
             <h2 id="gallery-heading" className="font-display text-3xl tracking-tight text-blue-950">
               Event photos
@@ -63,9 +93,12 @@ function VolumeFive() {
             <Gallery />
           </section>
 
-          <Link className="text-sm font-medium text-blue-700 hover:underline" to="/timer">
-            Battle Timer
-          </Link>
+          <section className="rounded-lg border p-8">
+            <h2 className="text-center text-xl">Tools</h2>
+            <Link className="inline-block rounded bg-gray-200 p-4 hover:bg-gray-300" to="/timer">
+              Battle Timer
+            </Link>
+          </section>
         </Container>
       </main>
 

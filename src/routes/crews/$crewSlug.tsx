@@ -3,12 +3,12 @@ import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-route
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { Button } from "@/src/components/button";
-import { Container } from "@/src/components/container";
+import { Container } from "@/src/components/blocks/container";
+import { Button } from "@/src/components/ui/button";
 import { CrewBioField, Field } from "@/src/features/crew/crew-fields";
 import { crewDetailsFormInput, crewNameInput } from "@/src/features/crew/crew-validation";
-import { getCrewFn } from "@/src/features/crew/get-crew.fn";
-import { saveCrewFn } from "@/src/features/crew/save-crew.fn";
+import { getCrewFn } from "@/src/features/crew/manage-crews/get-crew.fn";
+import { saveCrewFn } from "@/src/features/crew/manage-crews/save-crew.fn";
 
 export const Route = createFileRoute("/crews/$crewSlug")({
   headers: () => ({ "Cache-Control": "private, no-store" }),

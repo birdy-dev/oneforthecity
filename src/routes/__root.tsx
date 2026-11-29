@@ -4,11 +4,13 @@ import "@/src/tailwind.css";
 import { Toaster } from "sonner";
 import { GoogleAnalytics } from "tanstack-router-ga4";
 
-import { NotFound } from "@/src/components/not-found";
+import { logoImagePath } from "@/src/components/blocks/logo";
+import { NotFound } from "@/src/components/blocks/not-found/not-found";
 
 const meta = {
   title: "One for the City",
   description: "One for the City celebrates street dance culture and community in Edmonton, AB.",
+  image: `https://oneforthecity.com${logoImagePath}`,
 };
 
 export const Route = createRootRoute({
@@ -29,14 +31,14 @@ export const Route = createRootRoute({
       { name: "og:description", content: meta.description },
       {
         name: "og:image",
-        content: "https://oneforthecity.com/images/brand/logo.jpg",
+        content: meta.image,
       },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: meta.title },
       { name: "twitter:description", content: meta.description },
       {
         name: "twitter:image",
-        content: "https://oneforthecity.com/images/brand/logo.jpg",
+        content: meta.image,
       },
     ],
   }),

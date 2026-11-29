@@ -1,19 +1,17 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
-import { env } from "cloudflare:workers";
-import { drizzle } from "drizzle-orm/d1";
 
-import { crewAuthPlugin } from "@/src/features/crew/crew-auth-plugin.server";
-import { crewVerificationPlugin } from "@/src/features/crew/crew-verification-plugin.server";
+import { crewAuthPlugin } from "@/src/features/crew/manage-crews/crew-auth-plugin.server";
+import { crewVerificationPlugin } from "@/src/features/crew/verify-manager-email/crew-verification-plugin.server";
 import * as authSchema from "@/src/lib/db/auth-schema";
+import { getDb } from "@/src/lib/db/db.server";
 
 function createAuth() {
-  const dbBinding = env.DB as D1Database | undefined;
   const { BETTER_AUTH_SECRET: secret, BETTER_AUTH_URL: baseURL } = process.env;
-  if (!dbBinding || !secret || !baseURL) {
-    throw new Error("Crew authentication requires DB, BETTER_AUTH_SECRET, and BETTER_AUTH_URL.");
+  if (!secret || !baseURL) {
+    throw new Error("Crew authentication requires BETTER_AUTH_SECRET and BETTER_AUTH_URL.");
   }
-  const db = drizzle(dbBinding);
+  const db = getDb();
 
   return betterAuth({
     appName: "One for the City",

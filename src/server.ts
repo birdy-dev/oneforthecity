@@ -3,7 +3,7 @@ import serverEntry from "@tanstack/react-start/server-entry";
 import {
   handleStoreAdminRequest,
   type StoreAdminEnv,
-} from "@/src/features/store/store-admin-request.server";
+} from "@/src/features/store/admin/store-admin-request.server";
 
 type WorkerExecutionContext = unknown;
 type WorkerServerFetch = (
