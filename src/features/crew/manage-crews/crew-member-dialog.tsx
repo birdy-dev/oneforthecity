@@ -1,15 +1,13 @@
-import { Checkbox } from "@base-ui/react/checkbox";
 import { Dialog } from "@base-ui/react/dialog";
 import { useForm } from "@tanstack/react-form";
 import { useRouter } from "@tanstack/react-router";
-import { Check, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import type { ReactElement } from "react";
-import { useId, useState } from "react";
+import { useState } from "react";
 
 import { Button } from "@/src/components/ui/button";
 import { DialogContent } from "@/src/components/ui/dialog";
-import { Label } from "@/src/components/ui/label";
-import { Field } from "@/src/features/crew/crew-fields";
+import { CrewCheckboxCard, Field } from "@/src/features/crew/crew-fields";
 import { crewMemberFormInput } from "@/src/features/crew/crew-validation";
 import { addCrewMemberFn } from "@/src/features/crew/manage-crews/add-crew-member.fn";
 import { deleteCrewMemberFn } from "@/src/features/crew/manage-crews/delete-crew-member.fn";
@@ -28,7 +26,6 @@ export function CrewMemberDialog({
   trigger: ReactElement;
 }) {
   const router = useRouter();
-  const under16Id = useId();
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
@@ -152,24 +149,14 @@ export function CrewMemberDialog({
           </form.Field>
           <form.Field name="under16">
             {(field) => (
-              <Label
-                htmlFor={under16Id}
-                className="flex items-start gap-3 rounded-xl border border-ui-input/50 bg-ui-muted/40 px-3 py-3 text-sm font-medium transition-colors hover:bg-ui-muted has-data-checked:border-ui-input"
+              <CrewCheckboxCard
+                name={field.name}
+                checked={field.state.value}
+                onBlur={field.handleBlur}
+                onCheckedChange={field.handleChange}
               >
-                <Checkbox.Root
-                  id={under16Id}
-                  className="mt-1 grid size-4 shrink-0 cursor-pointer place-items-center rounded-[5px] border border-ui-input bg-ui-background shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ui-ring focus-visible:ring-offset-2 data-checked:border-ui-primary data-checked:bg-ui-primary data-checked:text-ui-primary-foreground"
-                  name={field.name}
-                  checked={field.state.value}
-                  onBlur={field.handleBlur}
-                  onCheckedChange={(checked) => field.handleChange(checked)}
-                >
-                  <Checkbox.Indicator>
-                    <Check aria-hidden="true" size={12} strokeWidth={3} />
-                  </Checkbox.Indicator>
-                </Checkbox.Root>
                 Under 16 as of June 25, 2027
-              </Label>
+              </CrewCheckboxCard>
             )}
           </form.Field>
           {error && (

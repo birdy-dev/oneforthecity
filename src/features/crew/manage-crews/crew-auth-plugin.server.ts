@@ -1,8 +1,14 @@
 import { APIError, createAuthEndpoint, formCsrfMiddleware } from "better-auth/api";
-import { and, asc, eq, exists, ne, notExists, sql } from "drizzle-orm";
+import { and, asc, between, eq, exists, ne, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { maxManagedCrews } from "@/src/features/crew/crew-limits";
+import { u16CrewEligibilityMessage } from "@/src/features/crew/crew-categories";
+import {
+  crewSizeRequirement,
+  maxCrewMembers,
+  maxManagedCrews,
+  minCrewMembers,
+} from "@/src/features/crew/crew-limits";
 import {
   addCrewMemberInput,
   createCrewInput,
@@ -10,6 +16,7 @@ import {
   crewSlugInput,
   deleteCrewMemberInput,
   finalizeCrewInput,
+  reopenCrewInput,
   saveCrewInput,
   updateCrewMemberInput,
 } from "@/src/features/crew/crew-validation";
@@ -26,6 +33,7 @@ const crewDetails = {
   instagram: crew.instagram,
   bio: crew.bio,
   status: crew.status,
+  categories: crew.categories,
 };
 
 const crewAccess = auth(["crew_manager"]);
@@ -38,13 +46,49 @@ const crewMemberFields = {
   under16: crewMember.under16,
 };
 
+async function writeCrewRegistration<T>(query: PromiseLike<T>) {
+  try {
+    return await query;
+  } catch (error) {
+    const cause = error instanceof Error ? error.cause : undefined;
+    if (
+      (error instanceof Error && error.message.includes("crew_u16_ineligible")) ||
+      (cause instanceof Error && cause.message.includes("crew_u16_ineligible"))
+    ) {
+      throw new APIError("CONFLICT", {
+        code: "CREW_U16_INELIGIBLE",
+        message: u16CrewEligibilityMessage,
+      });
+    }
+    throw error;
+  }
+}
+
 export function crewAuthPlugin(db: Db) {
-  function managedCrewMember(id: string, slug: string, managerId: string) {
+  function managedDraftCrew(slug: string, managerId: string) {
+    return and(eq(crew.slug, slug), crewScope(managerId), eq(crew.status, "draft"));
+  }
+
+  function managedDraftCrewMember(id: string, slug: string, managerId: string) {
     const managedCrew = db
       .select({ slug: crew.slug })
       .from(crew)
-      .where(and(eq(crew.id, crewMember.crewId), eq(crew.slug, slug), crewScope(managerId)));
+      .where(and(eq(crew.id, crewMember.crewId), managedDraftCrew(slug, managerId)));
     return and(eq(crewMember.id, id), exists(managedCrew));
+  }
+
+  async function rejectCrewMemberMutation(slug: string, managerId: string): Promise<never> {
+    const [existing] = await db
+      .select({ status: crew.status })
+      .from(crew)
+      .where(and(eq(crew.slug, slug), crewScope(managerId)));
+    if (existing?.status === "submitted") {
+      throw new APIError("CONFLICT", {
+        code: "CREW_LINEUP_LOCKED",
+        message: "Withdraw your registration to edit your lineup.",
+      });
+    }
+    throw new APIError("NOT_FOUND");
   }
 
   return {
@@ -135,24 +179,27 @@ export function crewAuthPlugin(db: Db) {
         },
         async (ctx) => {
           const { slug, firstName, lastName, alias, instagram, under16 } = ctx.body;
-          const [member] = await db
-            .insert(crewMember)
-            .select(
-              db
-                .select({
-                  id: sql`${createId()}`.as("id"),
-                  crewId: crew.id,
-                  firstName: sql`${firstName}`.as("first_name"),
-                  lastName: sql`${lastName}`.as("last_name"),
-                  alias: sql`${alias || null}`.as("alias"),
-                  instagram: sql`${instagram || null}`.as("instagram"),
-                  under16: sql`${under16 ? 1 : 0}`.as("under_16"),
-                })
-                .from(crew)
-                .where(and(eq(crew.slug, slug), crewScope(ctx.context.crewManagerId))),
-            )
-            .returning({ id: crewMember.id });
-          if (!member) throw new APIError("NOT_FOUND");
+          const managerId = ctx.context.crewManagerId;
+          const [member] = await writeCrewRegistration(
+            db
+              .insert(crewMember)
+              .select(
+                db
+                  .select({
+                    id: sql`${createId()}`.as("id"),
+                    crewId: crew.id,
+                    firstName: sql`${firstName}`.as("first_name"),
+                    lastName: sql`${lastName}`.as("last_name"),
+                    alias: sql`${alias || null}`.as("alias"),
+                    instagram: sql`${instagram || null}`.as("instagram"),
+                    under16: sql`${under16 ? 1 : 0}`.as("under_16"),
+                  })
+                  .from(crew)
+                  .where(managedDraftCrew(slug, managerId)),
+              )
+              .returning({ id: crewMember.id }),
+          );
+          if (!member) return rejectCrewMemberMutation(slug, managerId);
           return ctx.json(member);
         },
       ),
@@ -166,18 +213,21 @@ export function crewAuthPlugin(db: Db) {
         },
         async (ctx) => {
           const { id, slug, firstName, lastName, alias, instagram, under16 } = ctx.body;
-          const [member] = await db
-            .update(crewMember)
-            .set({
-              firstName,
-              lastName,
-              alias: alias || null,
-              instagram: instagram || null,
-              under16,
-            })
-            .where(managedCrewMember(id, slug, ctx.context.crewManagerId))
-            .returning({ id: crewMember.id });
-          if (!member) throw new APIError("NOT_FOUND");
+          const managerId = ctx.context.crewManagerId;
+          const [member] = await writeCrewRegistration(
+            db
+              .update(crewMember)
+              .set({
+                firstName,
+                lastName,
+                alias: alias || null,
+                instagram: instagram || null,
+                under16,
+              })
+              .where(managedDraftCrewMember(id, slug, managerId))
+              .returning({ id: crewMember.id }),
+          );
+          if (!member) return rejectCrewMemberMutation(slug, managerId);
           return ctx.json(member);
         },
       ),
@@ -191,11 +241,14 @@ export function crewAuthPlugin(db: Db) {
         },
         async (ctx) => {
           const { slug, id } = ctx.body;
-          const [member] = await db
-            .delete(crewMember)
-            .where(managedCrewMember(id, slug, ctx.context.crewManagerId))
-            .returning({ id: crewMember.id });
-          if (!member) throw new APIError("NOT_FOUND");
+          const managerId = ctx.context.crewManagerId;
+          const [member] = await writeCrewRegistration(
+            db
+              .delete(crewMember)
+              .where(managedDraftCrewMember(id, slug, managerId))
+              .returning({ id: crewMember.id }),
+          );
+          if (!member) return rejectCrewMemberMutation(slug, managerId);
           return ctx.json(member);
         },
       ),
@@ -208,13 +261,69 @@ export function crewAuthPlugin(db: Db) {
           use: [formCsrfMiddleware, crewAccess],
         },
         async (ctx) => {
-          const [submitted] = await db
+          const { slug, categories } = ctx.body;
+          const scope = and(eq(crew.slug, slug), crewScope(ctx.context.crewManagerId));
+          const memberCount = sql<number>`(select count(*) from ${crewMember} where ${crewMember.crewId} = ${crew.id})`;
+          const [submitted] = await writeCrewRegistration(
+            db
+              .update(crew)
+              .set({ status: "submitted", categories })
+              .where(
+                and(
+                  scope,
+                  eq(crew.status, "draft"),
+                  sql`json_array_length(${crew.categories}) = 0`,
+                  between(memberCount, minCrewMembers, maxCrewMembers),
+                ),
+              )
+              .returning({ status: crew.status }),
+          );
+          if (submitted) return ctx.json(submitted);
+
+          const [existing] = await db
+            .select({ status: crew.status, categories: crew.categories })
+            .from(crew)
+            .where(scope);
+          if (!existing) throw new APIError("NOT_FOUND");
+          if (existing.status === "submitted" && existing.categories.length === 0) {
+            throw new APIError("CONFLICT", {
+              message: "Withdraw your registration to choose categories.",
+            });
+          }
+          if (existing.categories.length === 0) {
+            throw new APIError("CONFLICT", { message: crewSizeRequirement });
+          }
+          if (
+            existing.categories.length === categories.length &&
+            categories.every((category) => existing.categories.includes(category))
+          ) {
+            return ctx.json({ status: existing.status });
+          }
+          throw new APIError("CONFLICT", {
+            message: "Your crew already has registered categories.",
+          });
+        },
+      ),
+      reopenCrew: createAuthEndpoint(
+        "/reopen-crew",
+        {
+          method: "POST",
+          body: reopenCrewInput,
+          requireHeaders: true,
+          use: [formCsrfMiddleware, crewAccess],
+        },
+        async (ctx) => {
+          const scope = and(eq(crew.slug, ctx.body.slug), crewScope(ctx.context.crewManagerId));
+          const [reopened] = await db
             .update(crew)
-            .set({ status: "submitted" })
-            .where(and(eq(crew.slug, ctx.body.slug), crewScope(ctx.context.crewManagerId)))
+            .set({ status: "draft", categories: [] })
+            .where(and(scope, eq(crew.status, "submitted")))
             .returning({ status: crew.status });
-          if (!submitted) throw new APIError("NOT_FOUND");
-          return ctx.json(submitted);
+          if (!reopened) {
+            const [existing] = await db.select({ slug: crew.slug }).from(crew).where(scope);
+            if (!existing) throw new APIError("NOT_FOUND");
+          }
+          return ctx.json({ status: "draft" as const });
         },
       ),
       updateManagedCrew: createAuthEndpoint(

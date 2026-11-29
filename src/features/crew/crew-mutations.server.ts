@@ -6,6 +6,7 @@ import type {
   createCrewInput,
   deleteCrewMemberInput,
   finalizeCrewInput,
+  reopenCrewInput,
   requestCrewCodeInput,
   saveCrewInput,
   updateCrewMemberInput,
@@ -19,6 +20,7 @@ type CrewMutationData = {
   "/create-crew": z.output<typeof createCrewInput>;
   "/update-managed-crew": z.output<typeof saveCrewInput>;
   "/finalize-crew": z.output<typeof finalizeCrewInput>;
+  "/reopen-crew": z.output<typeof reopenCrewInput>;
   "/add-crew-member": z.output<typeof addCrewMemberInput>;
   "/update-crew-member": z.output<typeof updateCrewMemberInput>;
   "/delete-crew-member": z.output<typeof deleteCrewMemberInput>;

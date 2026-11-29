@@ -1,28 +1,44 @@
-import { Popover } from "@base-ui/react/popover";
 import { cn } from "cn";
-import { Check, ChevronRight, Info, Plus } from "lucide-react";
+import { Check, ChevronRight, Info, Lock, Plus } from "lucide-react";
 
 import { Button } from "@/src/components/ui/button";
+import { isCrewSizeEligible, maxCrewMembers } from "@/src/features/crew/crew-limits";
 import { CrewMemberDialog } from "@/src/features/crew/manage-crews/crew-member-dialog";
 import type { CrewMember } from "@/src/features/crew/manage-crews/crew-member-dialog";
+import { CrewSizePopover } from "@/src/features/crew/manage-crews/crew-size-popover";
 
-export function CrewLineup({ slug, members }: { slug: string; members: CrewMember[] }) {
+export function CrewLineup({
+  slug,
+  members,
+  locked,
+}: {
+  slug: string;
+  members: CrewMember[];
+  locked: boolean;
+}) {
   return (
     <section className="rounded-2xl border border-slate-200 bg-white shadow-xs">
       <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-slate-200 px-4 py-4 sm:px-6">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h2 className="text-sm font-normal text-gray-700">Crew lineup</h2>
+          <h2 className="text-sm font-medium text-slate-900">Crew lineup</h2>
           {members.length > 0 && <MemberCountBadge count={members.length} />}
         </div>
-        <CrewMemberDialog
-          slug={slug}
-          trigger={
-            <Button variant="ghost" size="sm" className="-my-1">
-              <Plus size="1em" aria-hidden="true" />
-              Add member
-            </Button>
-          }
-        />
+        {locked ? (
+          <span className="inline-flex items-center gap-1.5 text-xs text-slate-600">
+            <Lock size="1em" aria-hidden="true" />
+            Lineup locked
+          </span>
+        ) : (
+          <CrewMemberDialog
+            slug={slug}
+            trigger={
+              <Button variant="ghost" size="sm" className="-my-1">
+                <Plus size="1em" aria-hidden="true" />
+                Add member
+              </Button>
+            }
+          />
+        )}
       </header>
       {members.length === 0 ? (
         <p className="px-4 py-3 text-sm text-slate-600 sm:px-6">No crew members yet.</p>
@@ -34,7 +50,12 @@ export function CrewLineup({ slug, members }: { slug: string; members: CrewMembe
 
             return (
               <li key={id}>
-                <div className="relative -mx-2 flex min-h-11 items-center rounded-md py-2.5 pr-10 pl-2 hover:bg-ui-muted/60">
+                <div
+                  className={cn(
+                    "relative -mx-2 flex min-h-11 items-center rounded-md px-2 py-2.5",
+                    !locked && "pr-10 hover:bg-ui-muted/60",
+                  )}
+                >
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm wrap-break-word">
                     <p className="min-w-0 font-normal">
                       {firstName}{" "}
@@ -60,19 +81,21 @@ export function CrewLineup({ slug, members }: { slug: string; members: CrewMembe
                       </span>
                     )}
                   </div>
-                  <CrewMemberDialog
-                    slug={slug}
-                    member={member}
-                    trigger={
-                      <Button
-                        variant="ghost"
-                        className="absolute inset-0 size-full justify-end px-4 text-slate-600 hover:bg-transparent"
-                        aria-label={`Edit ${name}`}
-                      >
-                        <ChevronRight size={16} aria-hidden="true" />
-                      </Button>
-                    }
-                  />
+                  {!locked && (
+                    <CrewMemberDialog
+                      slug={slug}
+                      member={member}
+                      trigger={
+                        <Button
+                          variant="ghost"
+                          className="absolute inset-0 size-full justify-end px-4 text-slate-600 hover:bg-transparent"
+                          aria-label={`Edit ${name}`}
+                        >
+                          <ChevronRight size={16} aria-hidden="true" />
+                        </Button>
+                      }
+                    />
+                  )}
                 </div>
               </li>
             );
@@ -84,50 +107,32 @@ export function CrewLineup({ slug, members }: { slug: string; members: CrewMembe
 }
 
 function MemberCountBadge({ count }: { count: number }) {
-  const label = `${count}/10 members`;
+  const label = `${count}/${maxCrewMembers} members`;
   const badgeClassName =
     "rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 tabular-nums";
 
-  if (count >= 5) {
+  if (isCrewSizeEligible(count)) {
     return (
       <span className={cn(badgeClassName, "inline-flex items-center gap-1")}>
         {label}
-        {count <= 10 && (
-          <>
-            <Check size="1em" className="text-emerald-700" aria-hidden="true" />
-            <span className="sr-only">Crew size requirement met</span>
-          </>
-        )}
+        <Check size="1em" className="text-emerald-700" aria-hidden="true" />
+        <span className="sr-only">Crew size requirement met</span>
       </span>
     );
   }
 
   return (
-    <Popover.Root>
-      <Popover.Trigger
-        openOnHover
-        render={
-          <Button
-            variant="ghost"
-            size="sm"
-            className={cn(badgeClassName, "min-h-6 gap-1 hover:bg-slate-200")}
-          />
-        }
-      >
-        {label}
-        <Info size="1em" aria-hidden="true" />
-      </Popover.Trigger>
-      <Popover.Portal>
-        <Popover.Positioner side="top" sideOffset={6} className="z-50">
-          <Popover.Popup
-            aria-label="Crew size requirements"
-            initialFocus={false}
-            className="max-w-64 rounded-md bg-ui-primary px-3 py-1.5 text-xs text-ui-primary-foreground shadow-sm"
-          >
-            <Popover.Description>Crews must be 5 to 10 members.</Popover.Description>
-          </Popover.Popup>
-        </Popover.Positioner>
-      </Popover.Portal>
-    </Popover.Root>
+    <CrewSizePopover
+      trigger={
+        <Button
+          variant="ghost"
+          size="sm"
+          className={cn(badgeClassName, "min-h-6 gap-1 hover:bg-slate-200")}
+        >
+          {label}
+          <Info size="1em" aria-hidden="true" />
+        </Button>
+      }
+    />
   );
 }

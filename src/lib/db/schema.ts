@@ -1,6 +1,7 @@
 import { relations, sql } from "drizzle-orm";
 import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
+import type { CrewCategory } from "@/src/features/crew/crew-categories";
 import { user } from "@/src/lib/db/auth-schema";
 import { idCheck, primaryId } from "@/src/lib/db/id";
 
@@ -110,6 +111,7 @@ export const crew = sqliteTable(
     status: text("status", { enum: ["draft", "submitted"] })
       .notNull()
       .default("draft"),
+    categories: text("categories", { mode: "json" }).$type<CrewCategory[]>().notNull().default([]),
     managerId: text("manager_id")
       .notNull()
       .references(() => user.id),
