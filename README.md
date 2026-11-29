@@ -33,10 +33,12 @@ each deployed environment. Use a different secret for each environment.
 Run `pnpm db:migrate:local`, then `pnpm dev` and open
 `http://localhost:5173/onboard`. The first step collects the crew name and the
 manager's name and email. Verifying the one-time code creates the account and
-crew, then opens the crew details at `/crews/<crew-slug>`. Saving returns managers
-to their crew list at `/crews`. Managers can return to `/onboard` to sign in
-or add another crew. The preview workflow applies the
-D1 migration automatically. For production, apply it with
+crew, then opens the crew details at `/crews/<crew-slug>`. Managers can edit
+details in the Edit dialog. Saving reloads the details at the current slug.
+`/crews` opens the details directly for managers with one crew. The **Your crews**
+link opens the list, where managers can create another crew. Managers can log
+in again at `/onboard`. The preview workflow applies the D1 migration
+automatically. For production, apply it with
 `pnpm db:migrate:remote` before releasing the crew registration feature.
 
 Crew accounts have the `crew_manager` role and can access their own crews.

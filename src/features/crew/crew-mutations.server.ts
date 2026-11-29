@@ -1,13 +1,34 @@
 import { getRequest, setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 
+import type {
+  addCrewMemberInput,
+  createCrewInput,
+  deleteCrewMemberInput,
+  finalizeCrewInput,
+  requestCrewCodeInput,
+  saveCrewInput,
+  updateCrewMemberInput,
+  verifyCrewCodeInput,
+} from "@/src/features/crew/crew-validation";
 import { getCrewAuth } from "@/src/lib/auth/auth.server";
 
 const authError = z.object({ code: z.string().optional(), message: z.string().optional() });
 
-export async function submitCrewMutation<T>(
-  path: "/create-crew" | "/update-managed-crew" | "/request-crew-code" | "/verify-crew-code",
-  data: object,
+type CrewMutationData = {
+  "/create-crew": z.output<typeof createCrewInput>;
+  "/update-managed-crew": z.output<typeof saveCrewInput>;
+  "/finalize-crew": z.output<typeof finalizeCrewInput>;
+  "/add-crew-member": z.output<typeof addCrewMemberInput>;
+  "/update-crew-member": z.output<typeof updateCrewMemberInput>;
+  "/delete-crew-member": z.output<typeof deleteCrewMemberInput>;
+  "/request-crew-code": z.output<typeof requestCrewCodeInput>;
+  "/verify-crew-code": z.output<typeof verifyCrewCodeInput>;
+};
+
+export async function submitCrewMutation<Path extends keyof CrewMutationData, T>(
+  path: Path,
+  data: CrewMutationData[NoInfer<Path>],
   responseSchema: z.ZodType<T>,
 ) {
   const request = getRequest();

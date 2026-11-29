@@ -1,17 +1,22 @@
 import { APIError, createAuthEndpoint, formCsrfMiddleware } from "better-auth/api";
-import { and, asc, eq, ne, notExists } from "drizzle-orm";
+import { and, asc, eq, exists, ne, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { maxManagedCrews } from "@/src/features/crew/crew-limits";
 import {
+  addCrewMemberInput,
   createCrewInput,
   crewSlugForName,
   crewSlugInput,
+  deleteCrewMemberInput,
+  finalizeCrewInput,
   saveCrewInput,
+  updateCrewMemberInput,
 } from "@/src/features/crew/crew-validation";
 import { auth, crewScope } from "@/src/features/crew/manage-crews/crew-access.server";
 import type { Db } from "@/src/lib/db/db.server";
-import { crew } from "@/src/lib/db/schema";
+import { createId } from "@/src/lib/db/id";
+import { crew, crewMember } from "@/src/lib/db/schema";
 
 const crewDetails = {
   slug: crew.slug,
@@ -20,11 +25,28 @@ const crewDetails = {
   country: crew.country,
   instagram: crew.instagram,
   bio: crew.bio,
+  status: crew.status,
 };
 
 const crewAccess = auth(["crew_manager"]);
+const crewMemberFields = {
+  id: crewMember.id,
+  firstName: crewMember.firstName,
+  lastName: crewMember.lastName,
+  alias: crewMember.alias,
+  instagram: crewMember.instagram,
+  under16: crewMember.under16,
+};
 
 export function crewAuthPlugin(db: Db) {
+  function managedCrewMember(id: string, slug: string, managerId: string) {
+    const managedCrew = db
+      .select({ slug: crew.slug })
+      .from(crew)
+      .where(and(eq(crew.id, crewMember.crewId), eq(crew.slug, slug), crewScope(managerId)));
+    return and(eq(crewMember.id, id), exists(managedCrew));
+  }
+
   return {
     id: "crew-registration",
     endpoints: {
@@ -85,12 +107,114 @@ export function crewAuthPlugin(db: Db) {
           use: [crewAccess],
         },
         async (ctx) => {
-          const [details] = await db
-            .select(crewDetails)
-            .from(crew)
-            .where(and(eq(crew.slug, ctx.query.slug), crewScope(ctx.context.crewManagerId)));
+          const scope = and(eq(crew.slug, ctx.query.slug), crewScope(ctx.context.crewManagerId));
+          const [[details], members] = await db.batch([
+            db.select(crewDetails).from(crew).where(scope),
+            db
+              .select(crewMemberFields)
+              .from(crewMember)
+              .innerJoin(crew, eq(crewMember.crewId, crew.id))
+              .where(scope)
+              // Keep members in insertion order when IDs are random.
+              .orderBy(asc(sql`${crewMember}.rowid`)),
+          ]);
           if (!details) throw new APIError("NOT_FOUND");
-          return ctx.json({ crew: details }, { headers: { "Cache-Control": "private, no-store" } });
+          return ctx.json(
+            { crew: details, members },
+            { headers: { "Cache-Control": "private, no-store" } },
+          );
+        },
+      ),
+      addCrewMember: createAuthEndpoint(
+        "/add-crew-member",
+        {
+          method: "POST",
+          body: addCrewMemberInput,
+          requireHeaders: true,
+          use: [formCsrfMiddleware, crewAccess],
+        },
+        async (ctx) => {
+          const { slug, firstName, lastName, alias, instagram, under16 } = ctx.body;
+          const [member] = await db
+            .insert(crewMember)
+            .select(
+              db
+                .select({
+                  id: sql`${createId()}`.as("id"),
+                  crewId: crew.id,
+                  firstName: sql`${firstName}`.as("first_name"),
+                  lastName: sql`${lastName}`.as("last_name"),
+                  alias: sql`${alias || null}`.as("alias"),
+                  instagram: sql`${instagram || null}`.as("instagram"),
+                  under16: sql`${under16 ? 1 : 0}`.as("under_16"),
+                })
+                .from(crew)
+                .where(and(eq(crew.slug, slug), crewScope(ctx.context.crewManagerId))),
+            )
+            .returning({ id: crewMember.id });
+          if (!member) throw new APIError("NOT_FOUND");
+          return ctx.json(member);
+        },
+      ),
+      updateCrewMember: createAuthEndpoint(
+        "/update-crew-member",
+        {
+          method: "POST",
+          body: updateCrewMemberInput,
+          requireHeaders: true,
+          use: [formCsrfMiddleware, crewAccess],
+        },
+        async (ctx) => {
+          const { id, slug, firstName, lastName, alias, instagram, under16 } = ctx.body;
+          const [member] = await db
+            .update(crewMember)
+            .set({
+              firstName,
+              lastName,
+              alias: alias || null,
+              instagram: instagram || null,
+              under16,
+            })
+            .where(managedCrewMember(id, slug, ctx.context.crewManagerId))
+            .returning({ id: crewMember.id });
+          if (!member) throw new APIError("NOT_FOUND");
+          return ctx.json(member);
+        },
+      ),
+      deleteCrewMember: createAuthEndpoint(
+        "/delete-crew-member",
+        {
+          method: "POST",
+          body: deleteCrewMemberInput,
+          requireHeaders: true,
+          use: [formCsrfMiddleware, crewAccess],
+        },
+        async (ctx) => {
+          const { slug, id } = ctx.body;
+          const [member] = await db
+            .delete(crewMember)
+            .where(managedCrewMember(id, slug, ctx.context.crewManagerId))
+            .returning({ id: crewMember.id });
+          if (!member) throw new APIError("NOT_FOUND");
+          return ctx.json(member);
+        },
+      ),
+      finalizeCrew: createAuthEndpoint(
+        "/finalize-crew",
+        {
+          method: "POST",
+          body: finalizeCrewInput,
+          requireHeaders: true,
+          use: [formCsrfMiddleware, crewAccess],
+        },
+        async (ctx) => {
+          const [submitted] = await db
+            .update(crew)
+            .set({ status: "submitted" })
+            .where(and(eq(crew.slug, ctx.body.slug), crewScope(ctx.context.crewManagerId)))
+            .returning({ status: crew.status });
+          if (!submitted) throw new APIError("NOT_FOUND");
+          return ctx.json(submitted);
         },
       ),
       updateManagedCrew: createAuthEndpoint(

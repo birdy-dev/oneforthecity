@@ -1,7 +1,8 @@
-import { relations } from "drizzle-orm";
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { relations, sql } from "drizzle-orm";
+import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 import { user } from "@/src/lib/db/auth-schema";
+import { idCheck, primaryId } from "@/src/lib/db/id";
 
 export const inventoryStock = sqliteTable(
   "inventory_stock",
@@ -99,15 +100,39 @@ export const orderItemsRelations = relations(orderItems, ({ one }) => ({
 export const crew = sqliteTable(
   "crew",
   {
-    slug: text("slug").primaryKey(),
+    id: primaryId(),
+    slug: text("slug").notNull().unique(),
     name: text("name").notNull(),
     city: text("city"),
     country: text("country"),
     instagram: text("instagram"),
     bio: text("bio"),
+    status: text("status", { enum: ["draft", "submitted"] })
+      .notNull()
+      .default("draft"),
     managerId: text("manager_id")
       .notNull()
       .references(() => user.id),
   },
-  (table) => [index("crew_manager_id_idx").on(table.managerId)],
+  (table) => [
+    index("crew_manager_id_idx").on(table.managerId),
+    check("crew_status_check", sql`${table.status} in ('draft', 'submitted')`),
+    idCheck("crew", table.id),
+  ],
+);
+
+export const crewMember = sqliteTable(
+  "crew_member",
+  {
+    id: primaryId(),
+    crewId: text("crew_id")
+      .notNull()
+      .references(() => crew.id, { onDelete: "cascade" }),
+    firstName: text("first_name").notNull(),
+    lastName: text("last_name").notNull(),
+    alias: text("alias"),
+    instagram: text("instagram"),
+    under16: integer("under_16", { mode: "boolean" }).notNull().default(false),
+  },
+  (table) => [index("crew_member_crew_id_idx").on(table.crewId), idCheck("crew_member", table.id)],
 );

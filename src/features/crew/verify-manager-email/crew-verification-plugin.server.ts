@@ -14,13 +14,19 @@ import {
 } from "@/src/features/crew/verify-manager-email/crew-email-code.server";
 import { user } from "@/src/lib/db/auth-schema";
 import type { Db } from "@/src/lib/db/db.server";
+import { createId } from "@/src/lib/db/id";
 import { crew } from "@/src/lib/db/schema";
 import { sendEmail } from "@/src/lib/email/email.server";
 
 type Registration = NonNullable<z.output<typeof verifyCrewCodeInput>["registration"]>;
 
+const crewAccountRequired = {
+  code: "CREW_ACCOUNT_REQUIRED",
+  message: "No crew account exists for this email. Register to get started.",
+};
+
 async function registerVerifiedCrew(db: Db, email: string, registration: Registration) {
-  const id = crypto.randomUUID();
+  const id = createId();
   const slug = crewSlugForName(registration.name);
   const now = new Date();
   const legacyOwner = db
@@ -83,7 +89,13 @@ export function crewVerificationPlugin(db: Db) {
           use: [formCsrfMiddleware],
         },
         async (ctx) => {
-          const { email } = ctx.body;
+          const { email, purpose } = ctx.body;
+          if (
+            purpose === "sign-in" &&
+            !(await ctx.context.internalAdapter.findUserByEmail(email))
+          ) {
+            throw new APIError("NOT_FOUND", crewAccountRequired);
+          }
           const otp = await requestCrewCode(db, ctx.context.secret, email);
           if (otp) {
             try {
@@ -119,10 +131,7 @@ export function crewVerificationPlugin(db: Db) {
             manager = (await adapter.findUserByEmail(email))?.user;
           }
           if (!manager) {
-            throw new APIError("NOT_FOUND", {
-              code: "CREW_ACCOUNT_REQUIRED",
-              message: "This email has no crew account. Start by registering a crew.",
-            });
+            throw new APIError("NOT_FOUND", crewAccountRequired);
           }
           if (!manager.emailVerified) {
             manager = await adapter.updateUser(manager.id, { emailVerified: true });

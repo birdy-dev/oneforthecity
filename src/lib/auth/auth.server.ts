@@ -5,6 +5,7 @@ import { crewAuthPlugin } from "@/src/features/crew/manage-crews/crew-auth-plugi
 import { crewVerificationPlugin } from "@/src/features/crew/verify-manager-email/crew-verification-plugin.server";
 import * as authSchema from "@/src/lib/db/auth-schema";
 import { getDb } from "@/src/lib/db/db.server";
+import { createId } from "@/src/lib/db/id";
 
 function createAuth() {
   const { BETTER_AUTH_SECRET: secret, BETTER_AUTH_URL: baseURL } = process.env;
@@ -23,7 +24,10 @@ function createAuth() {
         role: { type: [...authSchema.authRoles], defaultValue: "crew_manager", input: false },
       },
     },
-    advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
+    advanced: {
+      database: { generateId: createId },
+      ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
+    },
     telemetry: { enabled: false },
     rateLimit: {
       enabled: true,
