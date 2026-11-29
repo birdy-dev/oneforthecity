@@ -49,7 +49,7 @@ export function StoreAdminPage({ initialData }: { initialData: AdminDashboardDat
     });
   };
 
-  const handleFulfillment = async (orderId: number, fulfilled: boolean) => {
+  const handleFulfillment = async (orderId: string, fulfilled: boolean) => {
     await runAction(async () => {
       await updateFulfillmentFn({ data: { orderId, fulfilled } });
       await refreshDashboard();
@@ -290,7 +290,7 @@ function OrdersSection({
 }: {
   emptyLabel: string;
   isBusy: boolean;
-  onFulfillmentChange: (orderId: number, fulfilled: boolean) => Promise<void>;
+  onFulfillmentChange: (orderId: string, fulfilled: boolean) => Promise<void>;
   orders: AdminOrder[];
   scrollAfter?: number;
   title: string;

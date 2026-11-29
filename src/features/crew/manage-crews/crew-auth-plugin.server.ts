@@ -15,6 +15,7 @@ import {
 } from "@/src/features/crew/crew-validation";
 import { auth, crewScope } from "@/src/features/crew/manage-crews/crew-access.server";
 import type { Db } from "@/src/lib/db/db.server";
+import { createId } from "@/src/lib/db/id";
 import { crew, crewMember } from "@/src/lib/db/schema";
 
 const crewDetails = {
@@ -32,18 +33,18 @@ const crewMemberFields = {
   id: crewMember.id,
   firstName: crewMember.firstName,
   lastName: crewMember.lastName,
-  stageName: crewMember.stageName,
+  alias: crewMember.alias,
   instagram: crewMember.instagram,
   under16: crewMember.under16,
 };
 
 export function crewAuthPlugin(db: Db) {
-  function managedCrewMember(id: number, slug: string, managerId: string) {
+  function managedCrewMember(id: string, slug: string, managerId: string) {
     const managedCrew = db
       .select({ slug: crew.slug })
       .from(crew)
-      .where(and(eq(crew.slug, slug), crewScope(managerId)));
-    return and(eq(crewMember.id, id), eq(crewMember.crewSlug, slug), exists(managedCrew));
+      .where(and(eq(crew.id, crewMember.crewId), eq(crew.slug, slug), crewScope(managerId)));
+    return and(eq(crewMember.id, id), exists(managedCrew));
   }
 
   return {
@@ -112,9 +113,10 @@ export function crewAuthPlugin(db: Db) {
             db
               .select(crewMemberFields)
               .from(crewMember)
-              .innerJoin(crew, eq(crewMember.crewSlug, crew.slug))
+              .innerJoin(crew, eq(crewMember.crewId, crew.id))
               .where(scope)
-              .orderBy(asc(crewMember.id)),
+              // Keep members in insertion order when IDs are random.
+              .orderBy(asc(sql`${crewMember}.rowid`)),
           ]);
           if (!details) throw new APIError("NOT_FOUND");
           return ctx.json(
@@ -132,17 +134,17 @@ export function crewAuthPlugin(db: Db) {
           use: [formCsrfMiddleware, crewAccess],
         },
         async (ctx) => {
-          const { slug, firstName, lastName, stageName, instagram, under16 } = ctx.body;
+          const { slug, firstName, lastName, alias, instagram, under16 } = ctx.body;
           const [member] = await db
             .insert(crewMember)
             .select(
               db
                 .select({
-                  id: sql`null`.as("id"),
-                  crewSlug: crew.slug,
+                  id: sql`${createId()}`.as("id"),
+                  crewId: crew.id,
                   firstName: sql`${firstName}`.as("first_name"),
                   lastName: sql`${lastName}`.as("last_name"),
-                  stageName: sql`${stageName || null}`.as("stage_name"),
+                  alias: sql`${alias || null}`.as("alias"),
                   instagram: sql`${instagram || null}`.as("instagram"),
                   under16: sql`${under16 ? 1 : 0}`.as("under_16"),
                 })
@@ -163,13 +165,13 @@ export function crewAuthPlugin(db: Db) {
           use: [formCsrfMiddleware, crewAccess],
         },
         async (ctx) => {
-          const { id, slug, firstName, lastName, stageName, instagram, under16 } = ctx.body;
+          const { id, slug, firstName, lastName, alias, instagram, under16 } = ctx.body;
           const [member] = await db
             .update(crewMember)
             .set({
               firstName,
               lastName,
-              stageName: stageName || null,
+              alias: alias || null,
               instagram: instagram || null,
               under16,
             })

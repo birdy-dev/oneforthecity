@@ -29,10 +29,8 @@ export function CrewLineup({ slug, members }: { slug: string; members: CrewMembe
       ) : (
         <ul className="px-4 py-2 sm:px-6">
           {members.map((member) => {
-            const { id, firstName, lastName, stageName, instagram, under16 } = member;
-            const name = stageName
-              ? `${firstName} (${stageName}) ${lastName}`
-              : `${firstName} ${lastName}`;
+            const { id, firstName, lastName, alias, instagram, under16 } = member;
+            const name = alias ? `${firstName} (${alias}) ${lastName}` : `${firstName} ${lastName}`;
 
             return (
               <li key={id}>
@@ -40,9 +38,9 @@ export function CrewLineup({ slug, members }: { slug: string; members: CrewMembe
                   <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm wrap-break-word">
                     <p className="min-w-0 font-normal">
                       {firstName}{" "}
-                      {stageName && (
+                      {alias && (
                         <>
-                          (<strong className="font-bold">{stageName}</strong>){" "}
+                          (<strong className="font-bold">{alias}</strong>){" "}
                         </>
                       )}
                       {lastName}

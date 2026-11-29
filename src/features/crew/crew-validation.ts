@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { idInput } from "@/src/lib/db/id";
+
 export const crewNameInput = z
   .string()
   .trim()
@@ -60,12 +62,13 @@ export const crewDetailsFormInput = crewDetailsInput.required();
 export const crewMemberFormInput = z.object({
   firstName: z.string().trim().min(1, "Enter a first name.").max(100),
   lastName: z.string().trim().min(1, "Enter a last name.").max(100),
-  stageName: z.string().trim().max(100),
+  alias: z.string().trim().max(100),
   instagram: instagramInput,
   under16: z.boolean(),
 });
 export const addCrewMemberInput = crewMemberFormInput
-  .partial({ stageName: true, instagram: true })
+  .partial({ alias: true, instagram: true })
   .extend({ slug: crewSlugInput, under16: crewMemberFormInput.shape.under16.default(false) });
-export const deleteCrewMemberInput = z.object({ slug: crewSlugInput, id: z.int().positive() });
+export const crewMemberIdInput = idInput;
+export const deleteCrewMemberInput = z.object({ slug: crewSlugInput, id: crewMemberIdInput });
 export const updateCrewMemberInput = crewMemberFormInput.extend(deleteCrewMemberInput.shape);

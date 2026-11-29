@@ -8,13 +8,14 @@ import {
   recordInventoryAdjustment,
   setOrderFulfilled,
 } from "@/src/features/store/store-inventory";
+import { idInput } from "@/src/lib/db/id";
 
 const getAdminDashboardSchema = z.object({
   searchEmail: z.string().trim().max(254).optional(),
 });
 
 const setOrderFulfilledSchema = z.object({
-  orderId: z.number().int().positive(),
+  orderId: idInput,
   fulfilled: z.boolean(),
 });
 

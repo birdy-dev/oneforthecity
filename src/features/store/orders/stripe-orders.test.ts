@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
@@ -33,10 +33,12 @@ vi.mock("stripe", () => ({
 
 import { createPaidOrderFromCheckoutSession } from "@/src/features/store/orders/stripe-orders";
 
-const migrationSql = readFileSync(
-  new URL("../../../../drizzle/0000_store.sql", import.meta.url),
-  "utf8",
-);
+const migrations = new URL("../../../../drizzle/", import.meta.url);
+const migrationSql = readdirSync(migrations)
+  .filter((filename) => filename.endsWith(".sql"))
+  .sort()
+  .map((filename) => readFileSync(new URL(filename, migrations), "utf8"))
+  .join("\n");
 
 beforeEach(() => {
   vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_store");
@@ -98,7 +100,10 @@ describe("Stripe store order creation", () => {
       },
     } as any);
 
-    expect(result).toMatchObject({ created: true, orderId: expect.any(Number) });
+    expect(result).toMatchObject({
+      created: true,
+      orderId: expect.stringMatching(/^[a-z0-9]{16}$/),
+    });
 
     const orderRows = await dbState.db.select().from(orders);
     expect(orderRows).toHaveLength(1);

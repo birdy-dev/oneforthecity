@@ -16,7 +16,7 @@ import { deleteCrewMemberFn } from "@/src/features/crew/manage-crews/delete-crew
 import { updateCrewMemberFn } from "@/src/features/crew/manage-crews/update-crew-member.fn";
 import type { crewMember } from "@/src/lib/db/schema";
 
-export type CrewMember = Omit<typeof crewMember.$inferSelect, "crewSlug">;
+export type CrewMember = Omit<typeof crewMember.$inferSelect, "crewId">;
 
 export function CrewMemberDialog({
   slug,
@@ -35,7 +35,7 @@ export function CrewMemberDialog({
   const defaultValues = {
     firstName: member?.firstName ?? "",
     lastName: member?.lastName ?? "",
-    stageName: member?.stageName ?? "",
+    alias: member?.alias ?? "",
     instagram: member?.instagram ?? "",
     under16: member?.under16 ?? false,
   };
@@ -137,7 +137,7 @@ export function CrewMemberDialog({
               )}
             </form.Field>
           </div>
-          <form.Field name="stageName">
+          <form.Field name="alias">
             {(field) => (
               <Field
                 field={field}

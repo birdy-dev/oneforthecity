@@ -124,7 +124,7 @@ async function getCheckoutLineItems(stripe: Stripe, sessionId: string) {
 
 async function ensureOrderItems(
   db: ReturnType<typeof getDb>,
-  orderId: number,
+  orderId: string,
   lineItems: StripeOrderLineItem[],
 ) {
   const existingItems = await db
@@ -143,7 +143,7 @@ async function ensureOrderItems(
 
 function insertOrderItems(
   db: ReturnType<typeof getDb>,
-  orderId: number,
+  orderId: string,
   lineItems: StripeOrderLineItem[],
 ) {
   return db

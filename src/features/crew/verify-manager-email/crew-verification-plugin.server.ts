@@ -14,6 +14,7 @@ import {
 } from "@/src/features/crew/verify-manager-email/crew-email-code.server";
 import { user } from "@/src/lib/db/auth-schema";
 import type { Db } from "@/src/lib/db/db.server";
+import { createId } from "@/src/lib/db/id";
 import { crew } from "@/src/lib/db/schema";
 import { sendEmail } from "@/src/lib/email/email.server";
 
@@ -25,7 +26,7 @@ const crewAccountRequired = {
 };
 
 async function registerVerifiedCrew(db: Db, email: string, registration: Registration) {
-  const id = crypto.randomUUID();
+  const id = createId();
   const slug = crewSlugForName(registration.name);
   const now = new Date();
   const legacyOwner = db
