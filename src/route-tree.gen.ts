@@ -11,13 +11,15 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ArchiveRouteImport } from './routes/archive'
+import { Route as OnboardRouteImport } from './routes/onboard'
 import { Route as StoreRouteRouteImport } from './routes/store/route'
 import { Route as R2024IndexRouteImport } from './routes/2024/index'
 import { Route as R2025IndexRouteImport } from './routes/2025/index'
 import { Route as R2026IndexRouteImport } from './routes/2026/index'
 import { Route as R2026RulebookRouteImport } from './routes/2026/rulebook'
 import { Route as R2027IndexRouteImport } from './routes/2027/index'
-import { Route as R2027RegistrationRouteImport } from './routes/2027/registration'
+import { Route as CrewsIndexRouteImport } from './routes/crews/index'
+import { Route as CrewsCrewSlugRouteImport } from './routes/crews/$crewSlug'
 import { Route as StoreIndexRouteImport } from './routes/store/index'
 import { Route as StoreAdminRouteImport } from './routes/store/admin'
 import { Route as StoreCartRouteImport } from './routes/store/cart'
@@ -25,6 +27,7 @@ import { Route as StoreHealthRouteImport } from './routes/store/health'
 import { Route as StoreProductsRouteImport } from './routes/store/products'
 import { Route as StoreSuccessRouteImport } from './routes/store/success'
 import { Route as TimerIndexRouteImport } from './routes/timer/index'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as StoreProductIdRouteImport } from './routes/store/product.$id'
 import { Route as StoreWebhookStripeRouteImport } from './routes/store/webhook/stripe'
 
@@ -36,6 +39,11 @@ const IndexRoute = IndexRouteImport.update({
 const ArchiveRoute = ArchiveRouteImport.update({
   id: '/archive',
   path: '/archive',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardRoute = OnboardRouteImport.update({
+  id: '/onboard',
+  path: '/onboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StoreRouteRoute = StoreRouteRouteImport.update({
@@ -68,9 +76,14 @@ const R2027IndexRoute = R2027IndexRouteImport.update({
   path: '/2027/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const R2027RegistrationRoute = R2027RegistrationRouteImport.update({
-  id: '/2027/registration',
-  path: '/2027/registration',
+const CrewsIndexRoute = CrewsIndexRouteImport.update({
+  id: '/crews/',
+  path: '/crews/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CrewsCrewSlugRoute = CrewsCrewSlugRouteImport.update({
+  id: '/crews/$crewSlug',
+  path: '/crews/$crewSlug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StoreIndexRoute = StoreIndexRouteImport.update({
@@ -108,6 +121,11 @@ const TimerIndexRoute = TimerIndexRouteImport.update({
   path: '/timer/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StoreProductIdRoute = StoreProductIdRouteImport.update({
   id: '/product/$id',
   path: '/product/$id',
@@ -123,8 +141,9 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/store': typeof StoreRouteRouteWithChildren
   '/archive': typeof ArchiveRoute
+  '/onboard': typeof OnboardRoute
   '/2026/rulebook': typeof R2026RulebookRoute
-  '/2027/registration': typeof R2027RegistrationRoute
+  '/crews/$crewSlug': typeof CrewsCrewSlugRoute
   '/store/admin': typeof StoreAdminRoute
   '/store/cart': typeof StoreCartRoute
   '/store/health': typeof StoreHealthRoute
@@ -134,16 +153,19 @@ export interface FileRoutesByFullPath {
   '/2025/': typeof R2025IndexRoute
   '/2026/': typeof R2026IndexRoute
   '/2027/': typeof R2027IndexRoute
+  '/crews/': typeof CrewsIndexRoute
   '/store/': typeof StoreIndexRoute
   '/timer/': typeof TimerIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/store/product/$id': typeof StoreProductIdRoute
   '/store/webhook/stripe': typeof StoreWebhookStripeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
+  '/onboard': typeof OnboardRoute
   '/2026/rulebook': typeof R2026RulebookRoute
-  '/2027/registration': typeof R2027RegistrationRoute
+  '/crews/$crewSlug': typeof CrewsCrewSlugRoute
   '/store/admin': typeof StoreAdminRoute
   '/store/cart': typeof StoreCartRoute
   '/store/health': typeof StoreHealthRoute
@@ -153,8 +175,10 @@ export interface FileRoutesByTo {
   '/2025': typeof R2025IndexRoute
   '/2026': typeof R2026IndexRoute
   '/2027': typeof R2027IndexRoute
+  '/crews': typeof CrewsIndexRoute
   '/store': typeof StoreIndexRoute
   '/timer': typeof TimerIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/store/product/$id': typeof StoreProductIdRoute
   '/store/webhook/stripe': typeof StoreWebhookStripeRoute
 }
@@ -163,8 +187,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/store': typeof StoreRouteRouteWithChildren
   '/archive': typeof ArchiveRoute
+  '/onboard': typeof OnboardRoute
   '/2026/rulebook': typeof R2026RulebookRoute
-  '/2027/registration': typeof R2027RegistrationRoute
+  '/crews/$crewSlug': typeof CrewsCrewSlugRoute
   '/store/admin': typeof StoreAdminRoute
   '/store/cart': typeof StoreCartRoute
   '/store/health': typeof StoreHealthRoute
@@ -174,8 +199,10 @@ export interface FileRoutesById {
   '/2025/': typeof R2025IndexRoute
   '/2026/': typeof R2026IndexRoute
   '/2027/': typeof R2027IndexRoute
+  '/crews/': typeof CrewsIndexRoute
   '/store/': typeof StoreIndexRoute
   '/timer/': typeof TimerIndexRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/store/product/$id': typeof StoreProductIdRoute
   '/store/webhook/stripe': typeof StoreWebhookStripeRoute
 }
@@ -185,8 +212,9 @@ export interface FileRouteTypes {
     | '/'
     | '/store'
     | '/archive'
+    | '/onboard'
     | '/2026/rulebook'
-    | '/2027/registration'
+    | '/crews/$crewSlug'
     | '/store/admin'
     | '/store/cart'
     | '/store/health'
@@ -196,16 +224,19 @@ export interface FileRouteTypes {
     | '/2025/'
     | '/2026/'
     | '/2027/'
+    | '/crews/'
     | '/store/'
     | '/timer/'
+    | '/api/auth/$'
     | '/store/product/$id'
     | '/store/webhook/stripe'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/archive'
+    | '/onboard'
     | '/2026/rulebook'
-    | '/2027/registration'
+    | '/crews/$crewSlug'
     | '/store/admin'
     | '/store/cart'
     | '/store/health'
@@ -215,8 +246,10 @@ export interface FileRouteTypes {
     | '/2025'
     | '/2026'
     | '/2027'
+    | '/crews'
     | '/store'
     | '/timer'
+    | '/api/auth/$'
     | '/store/product/$id'
     | '/store/webhook/stripe'
   id:
@@ -224,8 +257,9 @@ export interface FileRouteTypes {
     | '/'
     | '/store'
     | '/archive'
+    | '/onboard'
     | '/2026/rulebook'
-    | '/2027/registration'
+    | '/crews/$crewSlug'
     | '/store/admin'
     | '/store/cart'
     | '/store/health'
@@ -235,8 +269,10 @@ export interface FileRouteTypes {
     | '/2025/'
     | '/2026/'
     | '/2027/'
+    | '/crews/'
     | '/store/'
     | '/timer/'
+    | '/api/auth/$'
     | '/store/product/$id'
     | '/store/webhook/stripe'
   fileRoutesById: FileRoutesById
@@ -245,13 +281,16 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   StoreRouteRoute: typeof StoreRouteRouteWithChildren
   ArchiveRoute: typeof ArchiveRoute
+  OnboardRoute: typeof OnboardRoute
   R2026RulebookRoute: typeof R2026RulebookRoute
-  R2027RegistrationRoute: typeof R2027RegistrationRoute
+  CrewsCrewSlugRoute: typeof CrewsCrewSlugRoute
   R2024IndexRoute: typeof R2024IndexRoute
   R2025IndexRoute: typeof R2025IndexRoute
   R2026IndexRoute: typeof R2026IndexRoute
   R2027IndexRoute: typeof R2027IndexRoute
+  CrewsIndexRoute: typeof CrewsIndexRoute
   TimerIndexRoute: typeof TimerIndexRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -268,6 +307,13 @@ declare module '@tanstack/react-router' {
       path: '/archive'
       fullPath: '/archive'
       preLoaderRoute: typeof ArchiveRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboard': {
+      id: '/onboard'
+      path: '/onboard'
+      fullPath: '/onboard'
+      preLoaderRoute: typeof OnboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/store': {
@@ -312,11 +358,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof R2027IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/2027/registration': {
-      id: '/2027/registration'
-      path: '/2027/registration'
-      fullPath: '/2027/registration'
-      preLoaderRoute: typeof R2027RegistrationRouteImport
+    '/crews/': {
+      id: '/crews/'
+      path: '/crews'
+      fullPath: '/crews/'
+      preLoaderRoute: typeof CrewsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/crews/$crewSlug': {
+      id: '/crews/$crewSlug'
+      path: '/crews/$crewSlug'
+      fullPath: '/crews/$crewSlug'
+      preLoaderRoute: typeof CrewsCrewSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/store/': {
@@ -368,6 +421,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TimerIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/store/product/$id': {
       id: '/store/product/$id'
       path: '/product/$id'
@@ -415,13 +475,16 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   StoreRouteRoute: StoreRouteRouteWithChildren,
   ArchiveRoute: ArchiveRoute,
+  OnboardRoute: OnboardRoute,
   R2026RulebookRoute: R2026RulebookRoute,
-  R2027RegistrationRoute: R2027RegistrationRoute,
+  CrewsCrewSlugRoute: CrewsCrewSlugRoute,
   R2024IndexRoute: R2024IndexRoute,
   R2025IndexRoute: R2025IndexRoute,
   R2026IndexRoute: R2026IndexRoute,
   R2027IndexRoute: R2027IndexRoute,
+  CrewsIndexRoute: CrewsIndexRoute,
   TimerIndexRoute: TimerIndexRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

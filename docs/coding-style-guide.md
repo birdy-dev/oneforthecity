@@ -30,6 +30,8 @@
   `src/route-tree.gen.ts`. The shared formatter skips this generated file.
 - Keep database access and secrets in server code. Validate server function
   inputs at the boundary using the existing Zod patterns.
+- Name server function files `<action>.fn.ts` and suffix their exported
+  functions with `Fn`, for example `save-crew.fn.ts` and `saveCrewFn`.
 
 ## Local checks
 

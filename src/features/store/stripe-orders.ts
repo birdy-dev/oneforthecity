@@ -2,8 +2,8 @@ import { eq } from "drizzle-orm";
 import Stripe from "stripe";
 
 import { getDb } from "@/src/features/store/db";
-import { orderItems, orders } from "@/src/features/store/db/schema";
 import { getProductById } from "@/src/features/store/products";
+import { orderItems, orders } from "@/src/lib/db/schema";
 
 type StripeOrderLineItem = {
   productId: string;

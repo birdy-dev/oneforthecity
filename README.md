@@ -19,9 +19,27 @@ development and build tools.
 
 ## Email
 
-- `pnpm email:dev` starts the app and the [MailDev inbox](http://127.0.0.1:1081).
+- `pnpm dev` starts the app and the [MailDev inbox](http://127.0.0.1:1081) together.
+- `pnpm dev:web` starts the app by itself.
 - `pnpm email:preview` starts the [template preview](http://localhost:3000).
 - SMTP settings are in [`.env.example`](.env.example).
+
+## Crew accounts
+
+Set `BETTER_AUTH_URL` to the app origin and generate a `BETTER_AUTH_SECRET` with
+`openssl rand -hex 32`. Set these in `.env` locally and as Worker bindings in
+each deployed environment. Use a different secret for each environment.
+
+Run `pnpm db:migrate:local`, then `pnpm dev` and open
+`http://localhost:5173/onboard`. The first step collects the crew name and the
+manager's name and email. Verifying the one-time code creates the account and
+crew, then opens the crew details at `/crews/<crew-slug>`. Saving returns managers
+to their crew list at `/crews`. Managers can return to `/onboard` to sign in
+or add another crew. The preview workflow applies the
+D1 migration automatically. For production, apply it with
+`pnpm db:migrate:remote` before releasing the crew registration feature.
+
+Crew accounts have the `crew_manager` role and can access their own crews.
 
 ## Deployments
 
