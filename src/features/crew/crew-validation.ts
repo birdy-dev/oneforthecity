@@ -27,7 +27,7 @@ export const requestCrewCodeInput = z.object({
   email: managerEmailInput,
   purpose: z.enum(["sign-in", "register"]).default("sign-in"),
 });
-export const crewCodeResendCooldownSeconds = 20;
+export const crewCodeResendCooldownSeconds = 15;
 export const crewCodeInput = z.string().regex(/^[0-9]{6}$/, "Enter the six-digit code.");
 export const verifyCrewCodeInput = z.object({
   email: managerEmailInput,

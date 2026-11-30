@@ -3,10 +3,11 @@ import { BadgeCheck, ChevronRight, UserRound } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { Card, CardBody, CardFooter, CardHeader } from "@/src/components/blocks/card";
+import { Card, CardBody, CardHeader } from "@/src/components/blocks/card";
 import { Container } from "@/src/components/blocks/container";
-import { Badge } from "@/src/components/ui/badge";
+import { Badge, badgeStyles } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
+import { HelpPopover } from "@/src/components/ui/help-popover";
 import { crewCategoryLabels } from "@/src/features/crew/crew-categories";
 import { maxManagedCrews } from "@/src/features/crew/crew-limits";
 import { CreateCrewDialog } from "@/src/features/crew/manage-crews/create-crew-dialog";
@@ -20,7 +21,7 @@ export const Route = createFileRoute("/crews/")({
     handler: async ({ abortController }) => {
       const result = await listCrewFn({ signal: abortController.signal });
       if (result.status === "sign-in") {
-        throw redirect({ to: "/onboard", search: { signIn: true } });
+        throw redirect({ to: "/signin", reloadDocument: true });
       }
       return { manager: result.manager, crews: result.crews };
     },
@@ -45,12 +46,12 @@ function CrewsPage() {
     try {
       const { error } = await authClient.signOut();
       if (error) {
-        toast.error("Could not log out. Please try again.");
+        toast.error("Could not sign out. Please try again.");
         return;
       }
-      await navigate({ to: "/onboard", search: { signIn: true }, replace: true });
+      await navigate({ to: "/signin", reloadDocument: true, replace: true });
     } catch {
-      toast.error("Could not log out. Please try again.");
+      toast.error("Could not sign out. Please try again.");
     } finally {
       setSigningOut(false);
     }
@@ -58,11 +59,6 @@ function CrewsPage() {
   return (
     <main className="flex-auto py-12 sm:py-20">
       <Container className="max-w-lg space-y-6 text-slate-900">
-        <div className="text-sm">
-          <Link className="font-medium text-blue-700 hover:underline" to="/2027">
-            Back to event
-          </Link>
-        </div>
         <Card>
           <CardHeader className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <h1 className="text-sm font-medium text-slate-900">Manager account</h1>
@@ -73,7 +69,7 @@ function CrewsPage() {
               disabled={signingOut}
               onClick={() => void signOut()}
             >
-              Log out
+              Sign out
             </Button>
           </CardHeader>
           <CardBody>
@@ -93,14 +89,21 @@ function CrewsPage() {
           <CardHeader className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-sm font-medium text-slate-900">Crews you manage</h2>
-              <Badge className="tabular-nums">
-                <span aria-hidden="true">
-                  {crews.length}/{maxManagedCrews}
-                </span>
-                <span className="sr-only">
-                  Managing {crews.length} of {maxManagedCrews} crews
-                </span>
-              </Badge>
+              <HelpPopover
+                label="Crew management limit"
+                trigger={
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className={badgeStyles("muted", "min-h-6 tabular-nums hover:bg-slate-200")}
+                    aria-label={`Managing ${crews.length} of ${maxManagedCrews} crews`}
+                  >
+                    {crews.length}/{maxManagedCrews}
+                  </Button>
+                }
+              >
+                You can manage up to {maxManagedCrews} crews
+              </HelpPopover>
             </div>
             <CreateCrewDialog disabled={!canCreateCrew} />
           </CardHeader>
@@ -150,13 +153,6 @@ function CrewsPage() {
               <p>You haven’t created any crews yet.</p>
             )}
           </CardBody>
-          {!canCreateCrew && (
-            <CardFooter>
-              <p className="text-sm text-slate-600">
-                You can manage up to {maxManagedCrews} crews.
-              </p>
-            </CardFooter>
-          )}
         </Card>
       </Container>
     </main>

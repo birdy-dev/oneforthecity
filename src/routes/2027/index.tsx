@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { Container } from "@/src/components/blocks/container";
-import { ButtonLink } from "@/src/components/ui/button";
 
 export const Route = createFileRoute("/2027/")({
   head: () => ({
@@ -29,12 +28,6 @@ function VolumeSeven() {
           Edmonton, Canada
         </p>
         <p className="text-lg text-slate-600">Workshops, parties, battles</p>
-        <div className="flex flex-col items-center gap-3">
-          <ButtonLink to="/onboard">Register Crew</ButtonLink>
-          <ButtonLink variant="text" className="rounded-lg px-3 py-2 text-sm" to="/crews">
-            Manage Crew
-          </ButtonLink>
-        </div>
       </Container>
     </main>
   );

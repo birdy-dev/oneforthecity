@@ -57,7 +57,7 @@ export function CrewMemberDialog({
         if (!result.ok) {
           setError(
             result.status === 401
-              ? `Your session expired. Log in again to ${action} the crew member.`
+              ? `Your session expired. Sign in again to ${action} the crew member.`
               : result.message || `Could not ${action} the crew member. Please try again.`,
           );
           return;
@@ -80,7 +80,7 @@ export function CrewMemberDialog({
       if (!result.ok) {
         setError(
           result.status === 401
-            ? "Your session expired. Log in again to delete a crew member."
+            ? "Your session expired. Sign in again to delete a crew member."
             : result.message || "Could not delete the crew member. Please try again.",
         );
         return;

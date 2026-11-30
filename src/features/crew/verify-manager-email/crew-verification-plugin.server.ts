@@ -25,6 +25,11 @@ const crewAccountRequired = {
   message: "No crew account exists for this email. Register to get started.",
 };
 
+const crewAccountExists = {
+  code: "CREW_ACCOUNT_EXISTS",
+  message: "This email already has a crew manager account. Sign in to continue.",
+};
+
 async function registerVerifiedCrew(db: Db, email: string, registration: Registration) {
   const id = createId();
   const slug = crewSlugForName(registration.name);
@@ -62,7 +67,7 @@ async function registerVerifiedCrew(db: Db, email: string, registration: Registr
     return slug;
   } catch (error) {
     const [manager] = await db.select({ id: user.id }).from(user).where(eq(user.email, email));
-    if (manager) return null;
+    if (manager) throw new APIError("CONFLICT", crewAccountExists);
 
     const [existing] = await db.select({ slug: crew.slug }).from(crew).where(eq(crew.slug, slug));
     if (existing) {
@@ -90,18 +95,19 @@ export function crewVerificationPlugin(db: Db) {
         },
         async (ctx) => {
           const { email, purpose } = ctx.body;
-          if (
-            purpose === "sign-in" &&
-            !(await ctx.context.internalAdapter.findUserByEmail(email))
-          ) {
+          const manager = await ctx.context.internalAdapter.findUserByEmail(email);
+          if (purpose === "sign-in" && !manager) {
             throw new APIError("NOT_FOUND", crewAccountRequired);
+          }
+          if (purpose === "register" && manager) {
+            throw new APIError("CONFLICT", crewAccountExists);
           }
           const otp = await requestCrewCode(db, ctx.context.secret, email);
           if (otp) {
             try {
               await sendEmail({ to: email, email: { template: "crew-sign-in", args: { otp } } });
             } catch {
-              ctx.context.logger.error("Could not deliver a crew sign-in code.");
+              ctx.context.logger.error("Could not deliver a code to sign in.");
             }
           }
           return ctx.json({ accepted: true });
@@ -126,7 +132,8 @@ export function crewVerificationPlugin(db: Db) {
           const adapter = ctx.context.internalAdapter;
           let manager = (await adapter.findUserByEmail(email))?.user;
           let slug: string | null = null;
-          if (!manager && registration) {
+          if (registration) {
+            if (manager) throw new APIError("CONFLICT", crewAccountExists);
             slug = await registerVerifiedCrew(db, email, registration);
             manager = (await adapter.findUserByEmail(email))?.user;
           }

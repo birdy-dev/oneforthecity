@@ -33,7 +33,7 @@ export const Route = createFileRoute("/crews/$crewSlug")({
   loader: async ({ params }) => {
     const result = await getCrewFn({ data: params.crewSlug });
     if (result.status === "sign-in") {
-      throw redirect({ to: "/onboard", search: { signIn: true } });
+      throw redirect({ to: "/signin", reloadDocument: true });
     }
     if (result.status === "missing") throw notFound();
     return { crew: result.crew, members: result.members };
@@ -101,11 +101,7 @@ function CrewPage() {
                 </span>
               )}
             </div>
-            {submitted ? (
-              <p className="text-sm text-slate-600">
-                To edit your lineup, withdraw your registration first.
-              </p>
-            ) : (
+            {!submitted && (
               <p className="text-sm text-slate-600">
                 To register for Vol. 7, finalize your crew lineup and choose your battle categories.
               </p>
@@ -161,7 +157,7 @@ function EditCrewDialog({ crew }: { crew: ReturnType<typeof Route.useLoaderData>
         if (!result.ok) {
           setSaveError(
             result.status === 401
-              ? "Your session expired. Log in again to save crew details."
+              ? "Your session expired. Sign in again to save crew details."
               : result.message || "Could not save your crew. Please try again.",
           );
           return;
@@ -276,7 +272,7 @@ function DeleteCrewDialog({ id, name, disabled }: { id: string; name: string; di
       if (!result.ok && result.status !== 404) {
         setError(
           result.status === 401
-            ? "Your session expired. Log in again to delete the crew."
+            ? "Your session expired. Sign in again to delete the crew."
             : result.message || "Could not delete the crew. Please try again.",
         );
         return;

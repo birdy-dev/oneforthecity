@@ -57,7 +57,7 @@ export function FinalizeCrewDialog({
       if (!result.ok) {
         setError(
           result.status === 401
-            ? "Your session expired. Log in again to finalize your crew."
+            ? "Your session expired. Sign in again to finalize your crew."
             : result.message || "Could not finalize your crew. Please try again.",
         );
         if (result.status === 409) await router.invalidate({ sync: true });

@@ -30,7 +30,7 @@ export function ReopenCrewDialog({ slug }: { slug: string }) {
       if (!result.ok) {
         setError(
           result.status === 401
-            ? "Your session expired. Log in again to withdraw your registration."
+            ? "Your session expired. Sign in again to withdraw your registration."
             : result.message || "Could not withdraw your registration. Please try again.",
         );
         return;
@@ -56,7 +56,7 @@ export function ReopenCrewDialog({ slug }: { slug: string }) {
         setOpen(nextOpen);
       }}
     >
-      <Dialog.Trigger render={<Button variant="ghost" />}>
+      <Dialog.Trigger render={<Button variant="ghost" className="w-full" />}>
         <LockOpen size="1em" aria-hidden="true" />
         Withdraw registration
       </Dialog.Trigger>

@@ -4,6 +4,7 @@ import { Check, ChevronRight, Info, Lock, Plus } from "lucide-react";
 import { Card, CardBody, CardHeader } from "@/src/components/blocks/card";
 import { Badge, badgeStyles } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
+import { HelpPopover } from "@/src/components/ui/help-popover";
 import { InstagramLink } from "@/src/components/ui/instagram/instagram-link";
 import { isCrewSizeEligible, maxCrewMembers } from "@/src/features/crew/crew-limits";
 import { CrewMemberDialog } from "@/src/features/crew/manage-crews/crew-member-dialog";
@@ -27,10 +28,17 @@ export function CrewLineup({
           {members.length > 0 && <MemberCountBadge count={members.length} />}
         </div>
         {locked ? (
-          <span className="inline-flex items-center gap-1.5 text-xs text-slate-600">
-            <Lock size="1em" aria-hidden="true" />
-            Lineup locked
-          </span>
+          <HelpPopover
+            label="Editing a locked lineup"
+            trigger={
+              <Button variant="ghost" size="sm" className={badgeStyles("ghost", "min-h-6")}>
+                <Lock size="1em" aria-hidden="true" />
+                Lineup locked
+              </Button>
+            }
+          >
+            To edit your lineup, withdraw your registration first.
+          </HelpPopover>
         ) : (
           <CrewMemberDialog
             slug={slug}

@@ -1,9 +1,11 @@
 import { Checkbox } from "@base-ui/react/checkbox";
-import { Check } from "lucide-react";
-import { type ComponentPropsWithoutRef, useId } from "react";
+import { Check, Pencil } from "lucide-react";
+import { type ComponentPropsWithoutRef, type ReactNode, useId } from "react";
 
+import { Button, ButtonLink } from "@/src/components/ui/button";
 import { InstagramInput } from "@/src/components/ui/instagram/instagram-input";
 import { Label } from "@/src/components/ui/label";
+import { OtpInput } from "@/src/components/ui/otp-input";
 import { TextInput } from "@/src/components/ui/text-input";
 import { Textarea } from "@/src/components/ui/textarea";
 
@@ -56,7 +58,7 @@ type FieldProps = Omit<
   ComponentPropsWithoutRef<"input">,
   "name" | "value" | "onBlur" | "onChange"
 > & {
-  errorMessage?: string;
+  errorMessage?: ReactNode;
   field: TextField;
   kind?: "instagram";
   label: string;
@@ -101,6 +103,91 @@ export function Field({
       ) : (
         <TextInput {...inputProps} onChange={(event) => field.handleChange(event.target.value)} />
       )}
+      {error && (
+        <p id={errorId} className="text-sm text-red-700">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function CrewManagerEmailField({
+  email,
+  disabled,
+  onChangeEmail,
+}: {
+  email: string;
+  disabled?: boolean;
+  onChangeEmail?: () => void;
+}) {
+  const inputId = useId();
+  const changeProps = {
+    variant: "ghost",
+    size: "sm",
+    className: "absolute end-1 top-1/2 -translate-y-1/2 gap-1",
+    "aria-label": "Change email",
+    disabled,
+  } as const;
+
+  return (
+    <div className="space-y-1">
+      <Label htmlFor={inputId} className="block cursor-auto text-sm font-medium text-slate-800">
+        Crew manager email
+      </Label>
+      <div className="relative">
+        <TextInput
+          id={inputId}
+          className="pe-24 disabled:cursor-auto"
+          type="email"
+          value={email}
+          disabled
+        />
+        {onChangeEmail ? (
+          <Button {...changeProps} onClick={onChangeEmail}>
+            <Pencil size="1em" aria-hidden="true" />
+            Change
+          </Button>
+        ) : (
+          <ButtonLink {...changeProps} to="/signin">
+            <Pencil size="1em" aria-hidden="true" />
+            Change
+          </ButtonLink>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function CrewCodeField({ field, disabled }: { field: TextField; disabled?: boolean }) {
+  const inputId = useId();
+  const errorId = `${inputId}-error`;
+  const error = fieldError(field);
+
+  return (
+    <div className="space-y-1">
+      <Label htmlFor={inputId} className="block text-sm font-medium text-slate-800">
+        We sent a 6-digit code to your email
+        <span aria-hidden="true" className="ml-1 text-ui-destructive">
+          *
+        </span>
+      </Label>
+      <OtpInput
+        className="w-full"
+        id={inputId}
+        name={field.name}
+        length={6}
+        validationType="numeric"
+        autoComplete="one-time-code"
+        autoSubmit
+        disabled={disabled}
+        required
+        value={field.state.value}
+        onValueChange={field.handleChange}
+        onBlur={field.handleBlur}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? errorId : undefined}
+      />
       {error && (
         <p id={errorId} className="text-sm text-red-700">
           {error}
