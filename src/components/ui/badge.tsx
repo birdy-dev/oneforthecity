@@ -3,6 +3,7 @@ import type { ComponentPropsWithoutRef } from "react";
 
 const variants = {
   muted: "bg-slate-100 px-2 py-0.5 text-slate-700",
+  ghost: "bg-transparent px-2 py-0.5 text-slate-600 hover:bg-transparent",
   outline: "border border-stone-300 bg-white px-3 py-1 text-stone-600",
 };
 

@@ -11,8 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ArchiveRouteImport } from './routes/archive'
-import { Route as OnboardRouteImport } from './routes/onboard'
 import { Route as StoreRouteRouteImport } from './routes/store/route'
+import { Route as authLayoutRouteRouteImport } from './routes/(auth)/_layout/route'
 import { Route as R2024IndexRouteImport } from './routes/2024/index'
 import { Route as R2025IndexRouteImport } from './routes/2025/index'
 import { Route as R2026IndexRouteImport } from './routes/2026/index'
@@ -27,9 +27,13 @@ import { Route as StoreHealthRouteImport } from './routes/store/health'
 import { Route as StoreProductsRouteImport } from './routes/store/products'
 import { Route as StoreSuccessRouteImport } from './routes/store/success'
 import { Route as TimerIndexRouteImport } from './routes/timer/index'
+import { Route as authLayoutOnboardRouteImport } from './routes/(auth)/_layout/onboard'
+import { Route as authLayoutSigninRouteRouteImport } from './routes/(auth)/_layout/signin/route'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as StoreProductIdRouteImport } from './routes/store/product.$id'
 import { Route as StoreWebhookStripeRouteImport } from './routes/store/webhook/stripe'
+import { Route as authLayoutSigninIndexRouteImport } from './routes/(auth)/_layout/signin/index'
+import { Route as authLayoutSigninVerifyRouteImport } from './routes/(auth)/_layout/signin/verify'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -41,14 +45,13 @@ const ArchiveRoute = ArchiveRouteImport.update({
   path: '/archive',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OnboardRoute = OnboardRouteImport.update({
-  id: '/onboard',
-  path: '/onboard',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const StoreRouteRoute = StoreRouteRouteImport.update({
   id: '/store',
   path: '/store',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const authLayoutRouteRoute = authLayoutRouteRouteImport.update({
+  id: '/(auth)/_layout',
   getParentRoute: () => rootRouteImport,
 } as any)
 const R2024IndexRoute = R2024IndexRouteImport.update({
@@ -121,6 +124,16 @@ const TimerIndexRoute = TimerIndexRouteImport.update({
   path: '/timer/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const authLayoutOnboardRoute = authLayoutOnboardRouteImport.update({
+  id: '/onboard',
+  path: '/onboard',
+  getParentRoute: () => authLayoutRouteRoute,
+} as any)
+const authLayoutSigninRouteRoute = authLayoutSigninRouteRouteImport.update({
+  id: '/signin',
+  path: '/signin',
+  getParentRoute: () => authLayoutRouteRoute,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -136,12 +149,21 @@ const StoreWebhookStripeRoute = StoreWebhookStripeRouteImport.update({
   path: '/webhook/stripe',
   getParentRoute: () => StoreRouteRoute,
 } as any)
+const authLayoutSigninIndexRoute = authLayoutSigninIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => authLayoutSigninRouteRoute,
+} as any)
+const authLayoutSigninVerifyRoute = authLayoutSigninVerifyRouteImport.update({
+  id: '/verify',
+  path: '/verify',
+  getParentRoute: () => authLayoutSigninRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/store': typeof StoreRouteRouteWithChildren
   '/archive': typeof ArchiveRoute
-  '/onboard': typeof OnboardRoute
   '/2026/rulebook': typeof R2026RulebookRoute
   '/crews/$crewSlug': typeof CrewsCrewSlugRoute
   '/store/admin': typeof StoreAdminRoute
@@ -156,14 +178,17 @@ export interface FileRoutesByFullPath {
   '/crews/': typeof CrewsIndexRoute
   '/store/': typeof StoreIndexRoute
   '/timer/': typeof TimerIndexRoute
+  '/signin': typeof authLayoutSigninRouteRouteWithChildren
+  '/onboard': typeof authLayoutOnboardRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/store/product/$id': typeof StoreProductIdRoute
   '/store/webhook/stripe': typeof StoreWebhookStripeRoute
+  '/signin/verify': typeof authLayoutSigninVerifyRoute
+  '/signin/': typeof authLayoutSigninIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/archive': typeof ArchiveRoute
-  '/onboard': typeof OnboardRoute
   '/2026/rulebook': typeof R2026RulebookRoute
   '/crews/$crewSlug': typeof CrewsCrewSlugRoute
   '/store/admin': typeof StoreAdminRoute
@@ -178,16 +203,19 @@ export interface FileRoutesByTo {
   '/crews': typeof CrewsIndexRoute
   '/store': typeof StoreIndexRoute
   '/timer': typeof TimerIndexRoute
+  '/onboard': typeof authLayoutOnboardRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/store/product/$id': typeof StoreProductIdRoute
   '/store/webhook/stripe': typeof StoreWebhookStripeRoute
+  '/signin/verify': typeof authLayoutSigninVerifyRoute
+  '/signin': typeof authLayoutSigninIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/store': typeof StoreRouteRouteWithChildren
   '/archive': typeof ArchiveRoute
-  '/onboard': typeof OnboardRoute
+  '/(auth)/_layout': typeof authLayoutRouteRouteWithChildren
   '/2026/rulebook': typeof R2026RulebookRoute
   '/crews/$crewSlug': typeof CrewsCrewSlugRoute
   '/store/admin': typeof StoreAdminRoute
@@ -202,9 +230,13 @@ export interface FileRoutesById {
   '/crews/': typeof CrewsIndexRoute
   '/store/': typeof StoreIndexRoute
   '/timer/': typeof TimerIndexRoute
+  '/(auth)/_layout/signin': typeof authLayoutSigninRouteRouteWithChildren
+  '/(auth)/_layout/onboard': typeof authLayoutOnboardRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/store/product/$id': typeof StoreProductIdRoute
   '/store/webhook/stripe': typeof StoreWebhookStripeRoute
+  '/(auth)/_layout/signin/verify': typeof authLayoutSigninVerifyRoute
+  '/(auth)/_layout/signin/': typeof authLayoutSigninIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -212,7 +244,6 @@ export interface FileRouteTypes {
     | '/'
     | '/store'
     | '/archive'
-    | '/onboard'
     | '/2026/rulebook'
     | '/crews/$crewSlug'
     | '/store/admin'
@@ -227,14 +258,17 @@ export interface FileRouteTypes {
     | '/crews/'
     | '/store/'
     | '/timer/'
+    | '/signin'
+    | '/onboard'
     | '/api/auth/$'
     | '/store/product/$id'
     | '/store/webhook/stripe'
+    | '/signin/verify'
+    | '/signin/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/archive'
-    | '/onboard'
     | '/2026/rulebook'
     | '/crews/$crewSlug'
     | '/store/admin'
@@ -249,15 +283,18 @@ export interface FileRouteTypes {
     | '/crews'
     | '/store'
     | '/timer'
+    | '/onboard'
     | '/api/auth/$'
     | '/store/product/$id'
     | '/store/webhook/stripe'
+    | '/signin/verify'
+    | '/signin'
   id:
     | '__root__'
     | '/'
     | '/store'
     | '/archive'
-    | '/onboard'
+    | '/(auth)/_layout'
     | '/2026/rulebook'
     | '/crews/$crewSlug'
     | '/store/admin'
@@ -272,16 +309,20 @@ export interface FileRouteTypes {
     | '/crews/'
     | '/store/'
     | '/timer/'
+    | '/(auth)/_layout/signin'
+    | '/(auth)/_layout/onboard'
     | '/api/auth/$'
     | '/store/product/$id'
     | '/store/webhook/stripe'
+    | '/(auth)/_layout/signin/verify'
+    | '/(auth)/_layout/signin/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   StoreRouteRoute: typeof StoreRouteRouteWithChildren
   ArchiveRoute: typeof ArchiveRoute
-  OnboardRoute: typeof OnboardRoute
+  authLayoutRouteRoute: typeof authLayoutRouteRouteWithChildren
   R2026RulebookRoute: typeof R2026RulebookRoute
   CrewsCrewSlugRoute: typeof CrewsCrewSlugRoute
   R2024IndexRoute: typeof R2024IndexRoute
@@ -309,18 +350,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ArchiveRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/onboard': {
-      id: '/onboard'
-      path: '/onboard'
-      fullPath: '/onboard'
-      preLoaderRoute: typeof OnboardRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/store': {
       id: '/store'
       path: '/store'
       fullPath: '/store'
       preLoaderRoute: typeof StoreRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/(auth)/_layout': {
+      id: '/(auth)/_layout'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof authLayoutRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/2024/': {
@@ -421,6 +462,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TimerIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/(auth)/_layout/onboard': {
+      id: '/(auth)/_layout/onboard'
+      path: '/onboard'
+      fullPath: '/onboard'
+      preLoaderRoute: typeof authLayoutOnboardRouteImport
+      parentRoute: typeof authLayoutRouteRoute
+    }
+    '/(auth)/_layout/signin': {
+      id: '/(auth)/_layout/signin'
+      path: '/signin'
+      fullPath: '/signin'
+      preLoaderRoute: typeof authLayoutSigninRouteRouteImport
+      parentRoute: typeof authLayoutRouteRoute
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -441,6 +496,20 @@ declare module '@tanstack/react-router' {
       fullPath: '/store/webhook/stripe'
       preLoaderRoute: typeof StoreWebhookStripeRouteImport
       parentRoute: typeof StoreRouteRoute
+    }
+    '/(auth)/_layout/signin/': {
+      id: '/(auth)/_layout/signin/'
+      path: '/'
+      fullPath: '/signin/'
+      preLoaderRoute: typeof authLayoutSigninIndexRouteImport
+      parentRoute: typeof authLayoutSigninRouteRoute
+    }
+    '/(auth)/_layout/signin/verify': {
+      id: '/(auth)/_layout/signin/verify'
+      path: '/verify'
+      fullPath: '/signin/verify'
+      preLoaderRoute: typeof authLayoutSigninVerifyRouteImport
+      parentRoute: typeof authLayoutSigninRouteRoute
     }
   }
 }
@@ -471,11 +540,40 @@ const StoreRouteRouteWithChildren = StoreRouteRoute._addFileChildren(
   StoreRouteRouteChildren,
 )
 
+interface authLayoutSigninRouteRouteChildren {
+  authLayoutSigninVerifyRoute: typeof authLayoutSigninVerifyRoute
+  authLayoutSigninIndexRoute: typeof authLayoutSigninIndexRoute
+}
+
+const authLayoutSigninRouteRouteChildren: authLayoutSigninRouteRouteChildren = {
+  authLayoutSigninVerifyRoute: authLayoutSigninVerifyRoute,
+  authLayoutSigninIndexRoute: authLayoutSigninIndexRoute,
+}
+
+const authLayoutSigninRouteRouteWithChildren =
+  authLayoutSigninRouteRoute._addFileChildren(
+    authLayoutSigninRouteRouteChildren,
+  )
+
+interface authLayoutRouteRouteChildren {
+  authLayoutSigninRouteRoute: typeof authLayoutSigninRouteRouteWithChildren
+  authLayoutOnboardRoute: typeof authLayoutOnboardRoute
+}
+
+const authLayoutRouteRouteChildren: authLayoutRouteRouteChildren = {
+  authLayoutSigninRouteRoute: authLayoutSigninRouteRouteWithChildren,
+  authLayoutOnboardRoute: authLayoutOnboardRoute,
+}
+
+const authLayoutRouteRouteWithChildren = authLayoutRouteRoute._addFileChildren(
+  authLayoutRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   StoreRouteRoute: StoreRouteRouteWithChildren,
   ArchiveRoute: ArchiveRoute,
-  OnboardRoute: OnboardRoute,
+  authLayoutRouteRoute: authLayoutRouteRouteWithChildren,
   R2026RulebookRoute: R2026RulebookRoute,
   CrewsCrewSlugRoute: CrewsCrewSlugRoute,
   R2024IndexRoute: R2024IndexRoute,

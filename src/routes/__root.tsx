@@ -1,10 +1,17 @@
-import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import {
+  createRootRouteWithContext,
+  HeadContent,
+  Outlet,
+  Scripts,
+  useMatches,
+} from "@tanstack/react-router";
 
 import "@/src/tailwind.css";
 import { GoogleAnalytics } from "tanstack-router-ga4";
 
 import { logoImagePath } from "@/src/components/blocks/logo";
 import { NotFound } from "@/src/components/blocks/not-found/not-found";
+import { VolumeSevenHeader } from "@/src/components/blocks/volume-seven-header";
 import { Toaster } from "@/src/components/ui/sonner";
 
 const meta = {
@@ -13,7 +20,14 @@ const meta = {
   image: `https://oneforthecity.com${logoImagePath}`,
 };
 
-export const Route = createRootRoute({
+type RouterContext = {
+  signIn: {
+    getEmail: () => string | undefined;
+    setEmail: (email: string | undefined) => void;
+  };
+};
+
+export const Route = createRootRouteWithContext<RouterContext>()({
   head: () => ({
     links: [{ rel: "icon", href: "/favicon.ico" }],
     meta: [
@@ -47,14 +61,25 @@ export const Route = createRootRoute({
 });
 
 function RootLayout() {
+  const isCrewAuthPage = useMatches({
+    select: (matches) => matches.some((match) => match.routeId === "/(auth)/_layout"),
+  });
+  const isVolumeSevenPage = useMatches({
+    select: (matches) =>
+      matches.some(({ routeId }) => routeId.startsWith("/2027/") || routeId.startsWith("/crews/")),
+  });
+
   return (
     <html lang="en" className="h-full bg-white antialiased">
       <head>
         <HeadContent />
       </head>
       <body className="flex min-h-full">
-        <GoogleAnalytics measurementId="G-GFNRPPPC84" />
+        {!isCrewAuthPage && <GoogleAnalytics measurementId="G-GFNRPPPC84" />}
         <div className="flex w-full flex-col">
+          {(isVolumeSevenPage || isCrewAuthPage) && (
+            <VolumeSevenHeader showCrewActions={!isCrewAuthPage} />
+          )}
           <Outlet />
         </div>
         <Toaster />
