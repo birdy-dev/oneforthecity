@@ -19,7 +19,9 @@ development and build tools.
 
 ## Reset local database
 
-Delete `.wrangler/state/v3/d1` then run `pnpm db:migrate:local`
+Delete `.cloudflare/state/v3/d1` then run `pnpm db:migrate:local`.
+To retain local data from Wrangler, copy `.wrangler/state/v3/d1` to
+`.cloudflare/state/v3/d1` before creating a new local database.
 
 ## Browser tests
 
@@ -28,11 +30,13 @@ pnpm exec playwright install chromium
 pnpm test:e2e
 ```
 
-Playwright builds and starts the app, migrates a dedicated local D1 database
-under `.wrangler/e2e`, and starts a separate MailDev inbox for the test.
+Playwright starts the app with `cf dev`, migrates a dedicated local D1 database
+under `.cloudflare/e2e`, and starts a separate MailDev inbox for the test.
 
 ## Deployments
 
+- Local development and deployments use the project-pinned Cloudflare CLI
+  (`pnpm exec cf`). Use `pnpm exec cf auth login` for local account operations.
 - In Cloudflare Workers Builds, enable **Disable builds** and uncheck **Builds
   for non-production branches**.
 - In GitHub Actions, set the `CLOUDFLARE_API_TOKEN` secret and
@@ -52,13 +56,20 @@ does not exercise existing production data.
 
 ### Preview
 
-- Create the `oneforthecity-preview` D1 database and enable `workers.dev` in
-  Cloudflare. The preview token needs Workers deploy and D1 migration access.
-- Open **Actions > Deploy preview > Run workflow** and select a branch.
+- In Cloudflare, open the `oneforthecity` Worker and enable **Preview** under
+  **Domains > Worker URL**. The preview token needs Workers deploy and D1
+  migration access.
+- Create the `oneforthecity-preview` D1 database if needed. All manual preview
+  deployments use this shared database.
+- Set `BETTER_AUTH_SECRET`, `SMTP_URL`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD`
+  in the Worker's **Previews Base** secrets for sign-in, email, and admin testing.
+  The workflow sets `BETTER_AUTH_URL` to the branch's Preview URL.
+- Previews are created or updated only when you run **Actions > Deploy preview
+  > Run workflow** and select a branch.
 - Find **Open preview** in the run summary. The URL serves the latest preview.
 - For Stripe testing, set `PREVIEW_STRIPE_PUBLISHABLE_KEY` in GitHub and
-  `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` on the preview Worker. Use Stripe
-  test credentials and the `/store/webhook/stripe` endpoint.
+  `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in Previews Base. Use Stripe
+  test credentials and the Preview's `/store/webhook/stripe` endpoint.
 
 ## Compressing images
 

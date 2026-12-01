@@ -5,7 +5,10 @@ import viteReact from "@vitejs/plugin-react";
 import svgr from "vite-plugin-svgr";
 import { defineConfig, lazyPlugins } from "vite-plus";
 
+const isE2E = Boolean(process.env.OFTC_E2E_URL);
+
 export default defineConfig({
+  ...(isE2E ? { envDir: false } : {}),
   lint: {
     ignorePatterns: ["/src/route-tree.gen.ts"],
     options: { typeAware: true },
@@ -57,7 +60,10 @@ export default defineConfig({
       tailwindcss(),
       tanstackStart({ router: { generatedRouteTree: "route-tree.gen.ts" } }),
       viteReact({ compiler: true }),
-      cloudflare({ viteEnvironment: { name: "ssr" } }),
+      cloudflare({
+        viteEnvironment: { name: "ssr" },
+        ...(isE2E ? { persistState: { path: ".cloudflare/e2e" }, inspectorPort: false } : {}),
+      }),
       svgr(),
     ];
   }),

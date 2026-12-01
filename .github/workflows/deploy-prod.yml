@@ -80,6 +80,5 @@ jobs:
             echo "::error::Configure CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID for this repository."
             exit 1
           fi
-          config=dist/server/wrangler.json
-          pnpm db:migrate:remote --config "$config"
-          pnpm exec wrangler deploy --config "$config"
+          pnpm db:migrate:remote
+          pnpm exec cf deploy --prebuilt --no-provision

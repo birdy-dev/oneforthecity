@@ -4,22 +4,22 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently --kill-others --names app,maildev \"pnpm dev:web\" \"pnpm email:inbox\"",
-    "dev:web": "vp dev",
+    "dev:web": "cf dev",
     "email:preview": "email dev --dir src/lib/email",
     "email:dev": "pnpm dev",
     "email:inbox": "node --env-file-if-exists=.env scripts/start-maildev.mjs",
-    "build": "vp build",
-    "db:migrate:local": "wrangler d1 migrations apply oneforthecity --local",
-    "db:migrate:remote": "wrangler d1 migrations apply oneforthecity --remote",
+    "build": "cf build",
+    "db:migrate": "cf d1 migrations apply 65973bf8-3591-4972-94c9-4d071ed5c43b --dir drizzle",
+    "db:migrate:local": "pnpm db:migrate --local",
+    "db:migrate:remote": "pnpm db:migrate",
     "test": "vp test run",
     "test:e2e": "playwright test",
     "lint": "vp lint .",
     "knip": "knip",
     "fmt": "vp fmt",
-    "wrangler": "wrangler",
     "drizzle": "drizzle-kit",
     "dev:stripe": "stripe listen --forward-to localhost:5173/store/webhook/stripe",
-    "prod:secrets": "wrangler secret bulk .env.wrangler-secrets"
+    "prod:secrets": "node scripts/update-production-secrets.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -48,7 +48,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.70.2",
+    "@cloudflare/vite-plugin": "^2.0.0-rc.7",
     "@fontsource-variable/dm-sans": "^5.3.0",
     "@fontsource-variable/inter": "^5.3.0",
     "@playwright/test": "^1.65.1",
@@ -60,6 +60,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "better-sqlite3": "^13.2.0",
+    "cf": "1.0.0-rc.6",
     "concurrently": "^10.0.7",
     "drizzle-kit": "^0.31.11",
     "knip": "^6.49.0",
@@ -68,8 +69,7 @@
     "tailwindcss": "^4.3.5",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001",
     "vite-plugin-svgr": "^5.2.0",
-    "vite-plus": "1.8.0",
-    "wrangler": "^4.169.0"
+    "vite-plus": "1.8.0"
   },
   "browserslist": "defaults, not ie <= 11",
   "devEngines": {

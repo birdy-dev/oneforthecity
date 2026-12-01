@@ -5,7 +5,7 @@ const smtpPort = 1027;
 const maildevPort = 1082;
 const host = "127.0.0.1";
 const baseURL = `http://${host}:${appPort}`;
-const databasePath = ".wrangler/e2e";
+const databasePath = ".cloudflare/e2e";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -21,12 +21,13 @@ export default defineConfig({
     {
       name: "App",
       command: [
-        "pnpm build",
         `pnpm db:migrate:local --persist-to ${databasePath}`,
-        `pnpm wrangler dev --local --infer-origin-from-routes=false --config dist/server/wrangler.json --ip ${host} --port ${appPort} --inspector-port 0 --persist-to ${databasePath} --var BETTER_AUTH_URL:${baseURL} --var BETTER_AUTH_SECRET:playwright-local-test-secret-2027 --var SMTP_URL:smtp://${host}:${smtpPort}`,
+        `pnpm dev:web --host ${host} --port ${appPort} --strictPort`,
       ].join(" && "),
+      env: { OFTC_E2E_URL: baseURL, OFTC_E2E_SMTP_URL: `smtp://${host}:${smtpPort}` },
       url: `${baseURL}/2027`,
       timeout: 120_000,
+      gracefulShutdown: { signal: "SIGTERM", timeout: 5_000 },
     },
   ],
 });
