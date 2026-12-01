@@ -106,8 +106,27 @@ export function crewVerificationPlugin(db: Db) {
           if (otp) {
             try {
               await sendEmail({ to: email, email: { template: "crew-sign-in", args: { otp } } });
-            } catch {
-              ctx.context.logger.error("Could not deliver a code to sign in.");
+            } catch (error) {
+              const smtpCode =
+                error instanceof Error &&
+                "code" in error &&
+                typeof error.code === "string" &&
+                /^E[A-Z]{2,24}$/.test(error.code)
+                  ? error.code
+                  : "unknown";
+              const smtpResponseCode =
+                error instanceof Error &&
+                "responseCode" in error &&
+                typeof error.responseCode === "number" &&
+                Number.isInteger(error.responseCode) &&
+                error.responseCode >= 400 &&
+                error.responseCode < 600
+                  ? error.responseCode
+                  : undefined;
+              ctx.context.logger.error("Could not deliver a code to sign in.", {
+                smtpCode,
+                smtpResponseCode,
+              });
             }
           }
           return ctx.json({ accepted: true });
