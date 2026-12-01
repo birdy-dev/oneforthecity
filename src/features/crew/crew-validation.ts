@@ -10,7 +10,11 @@ export const crewNameInput = z
   .max(100, "Use 100 characters or fewer.")
   .regex(/[\p{L}\p{N}]/u, "Enter a crew name with at least one letter or number.");
 
-export const managerNameInput = z.string().trim().min(1, "Enter the manager name.").max(100);
+export const managerNameInput = z
+  .string()
+  .trim()
+  .min(1, "Enter the manager name.")
+  .max(100, "Use 100 characters or fewer.");
 export const managerEmailInput = z
   .string()
   .trim()

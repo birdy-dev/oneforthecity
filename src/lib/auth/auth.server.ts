@@ -1,6 +1,8 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
+import { APIError } from "better-auth/api";
 
+import { managerNameInput } from "@/src/features/crew/crew-validation";
 import { crewAuthPlugin } from "@/src/features/crew/manage-crews/crew-auth-plugin.server";
 import { crewVerificationPlugin } from "@/src/features/crew/verify-manager-email/crew-verification-plugin.server";
 import * as authSchema from "@/src/lib/db/auth-schema";
@@ -22,6 +24,20 @@ function createAuth() {
     user: {
       additionalFields: {
         role: { type: [...authSchema.authRoles], defaultValue: "crew_manager", input: false },
+      },
+    },
+    databaseHooks: {
+      user: {
+        update: {
+          before: async (user) => {
+            if (user.name === undefined) return;
+            const result = managerNameInput.safeParse(user.name);
+            if (!result.success) {
+              throw new APIError("BAD_REQUEST", { message: result.error.issues[0].message });
+            }
+            return { data: { name: result.data } };
+          },
+        },
       },
     },
     advanced: {
