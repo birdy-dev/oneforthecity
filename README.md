@@ -21,6 +21,16 @@ development and build tools.
 
 Delete `.wrangler/state/v3/d1` then run `pnpm db:migrate:local`
 
+## Browser tests
+
+```sh
+pnpm exec playwright install chromium
+pnpm test:e2e
+```
+
+Playwright builds and starts the app, migrates a dedicated local D1 database
+under `.wrangler/e2e`, and starts a separate MailDev inbox for the test.
+
 ## Deployments
 
 - In Cloudflare Workers Builds, enable **Disable builds** and uncheck **Builds
