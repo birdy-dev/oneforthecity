@@ -21,6 +21,16 @@ development and build tools.
 
 Delete `.wrangler/state/v3/d1` then run `pnpm db:migrate:local`
 
+## Browser tests
+
+```sh
+pnpm exec playwright install chromium
+pnpm test:e2e
+```
+
+Playwright builds and starts the app, migrates a dedicated local D1 database
+under `.wrangler/e2e`, and starts a separate MailDev inbox for the test.
+
 ## Deployments
 
 - In Cloudflare Workers Builds, enable **Disable builds** and uncheck **Builds
@@ -31,7 +41,14 @@ Delete `.wrangler/state/v3/d1` then run `pnpm db:migrate:local`
 ### Production
 
 - Publish a GitHub release marked **Latest** from `main` using a stable SemVer tag.
+- The production token needs Workers deploy and D1 migration access. The
+  workflow applies pending migrations before deploying the Worker.
 - Check **Actions > Deploy production**.
+
+If a migration fails, the workflow stops before deploying the Worker. D1 rolls
+back the failing migration and keeps earlier successful migrations applied.
+Regular CI rehearses all migrations on an empty local D1 database. That check
+does not exercise existing production data.
 
 ### Preview
 

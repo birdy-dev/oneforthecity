@@ -1,4 +1,4 @@
-import { useMatch, useMatches } from "@tanstack/react-router";
+import { useMatch } from "@tanstack/react-router";
 
 import { Container } from "@/src/components/blocks/container";
 import { ButtonLink } from "@/src/components/ui/button";
@@ -27,9 +27,7 @@ export function VolumeSevenHeader({ showCrewActions }: { showCrewActions: boolea
 }
 
 function CrewNavigationActions() {
-  const isCrewManagementPage = useMatches({
-    select: (matches) => matches.some(({ routeId }) => routeId.startsWith("/crews/")),
-  });
+  const isCrewManagementPage = useMatch({ from: "/manager", shouldThrow: false });
 
   return isCrewManagementPage ? <ManageCrewLink /> : <EventCrewActions />;
 }
@@ -54,7 +52,7 @@ function EventCrewActions() {
 
 function ManageCrewLink() {
   return (
-    <ButtonLink variant="outline" size="sm" to="/crews">
+    <ButtonLink variant="outline" size="sm" to="/manager">
       Manage crew
     </ButtonLink>
   );

@@ -8,12 +8,6 @@ import { getProductById } from "@/src/features/store/catalog/products";
 import { StoreBreadcrumbNav } from "@/src/features/store/store-breadcrumb-nav";
 
 export function StoreLayout({ isStoreEnabled }: { isStoreEnabled: boolean }) {
-  const location = useLocation();
-
-  if (location.pathname === "/store/admin") {
-    return <Outlet />;
-  }
-
   if (!isStoreEnabled) {
     return <StoreUnavailable />;
   }

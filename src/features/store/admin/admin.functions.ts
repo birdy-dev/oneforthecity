@@ -1,13 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 
-import { requireAdminAuth } from "@/src/features/store/admin/admin-auth";
 import {
   getAdminDashboard as getAdminDashboardData,
   recordInPersonSale,
   recordInventoryAdjustment,
   setOrderFulfilled,
 } from "@/src/features/store/store-inventory";
+import { requireAdminAuth } from "@/src/lib/auth/admin-auth.server";
 
 const getAdminDashboardSchema = z.object({
   searchEmail: z.string().trim().max(254).optional(),

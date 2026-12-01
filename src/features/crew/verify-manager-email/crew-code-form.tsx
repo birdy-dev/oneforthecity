@@ -99,10 +99,10 @@ export function CrewCodeForm({
           return;
         }
         if (result.data.slug) {
-          await navigate({ to: "/crews/$crewSlug", params: { crewSlug: result.data.slug } });
+          await navigate({ to: "/manager/crews/$slug", params: { slug: result.data.slug } });
           return;
         }
-        await navigate({ to: "/crews" });
+        await navigate({ to: "/manager" });
       }),
   });
 

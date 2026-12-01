@@ -42,5 +42,10 @@ jobs:
       - name: Test
         run: pnpm test
 
+      - name: Rehearse D1 migrations
+        run: |
+          migration_state=$(mktemp -d "$RUNNER_TEMP/d1-migrations.XXXXXX")
+          pnpm db:migrate:local --persist-to "$migration_state"
+
       - name: Build
         run: pnpm build

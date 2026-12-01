@@ -62,8 +62,9 @@ jobs:
         if: steps.release.outputs.deploy == 'true'
         run: pnpm build
 
-      - name: Deploy the latest release
+      - name: Migrate and deploy the latest release
         if: steps.release.outputs.deploy == 'true'
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_ID: ${{ github.event.release.id }}
@@ -79,4 +80,6 @@ jobs:
             echo "::error::Configure CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID for this repository."
             exit 1
           fi
-          pnpm exec wrangler deploy
+          config=dist/server/wrangler.json
+          pnpm db:migrate:remote --config "$config"
+          pnpm exec wrangler deploy --config "$config"

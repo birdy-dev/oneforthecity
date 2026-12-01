@@ -5,11 +5,11 @@ import type { ReactNode } from "react";
 import { Container } from "@/src/components/blocks/container";
 import { listCrewFn } from "@/src/features/crew/manage-crews/list-crew.fn";
 
-export const Route = createFileRoute("/(auth)/_layout")({
+export const Route = createFileRoute("/_manager-auth")({
   headers: () => ({ "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" }),
   beforeLoad: async ({ abortController }) => {
     const result = await listCrewFn({ signal: abortController.signal });
-    if (result.status === "ready") throw redirect({ to: "/crews" });
+    if (result.status === "ready") throw redirect({ to: "/manager" });
   },
   head: () => ({
     meta: [

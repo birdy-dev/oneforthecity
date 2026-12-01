@@ -3,6 +3,7 @@ import {
   HeadContent,
   Outlet,
   Scripts,
+  useMatch,
   useMatches,
 } from "@tanstack/react-router";
 
@@ -61,12 +62,10 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 });
 
 function RootLayout() {
-  const isCrewAuthPage = useMatches({
-    select: (matches) => matches.some((match) => match.routeId === "/(auth)/_layout"),
-  });
+  const isCrewAuthPage = useMatch({ from: "/_manager-auth", shouldThrow: false });
+  const isManagerPage = useMatch({ from: "/manager", shouldThrow: false });
   const isVolumeSevenPage = useMatches({
-    select: (matches) =>
-      matches.some(({ routeId }) => routeId.startsWith("/2027/") || routeId.startsWith("/crews/")),
+    select: (matches) => matches.some(({ routeId }) => routeId.startsWith("/2027/")),
   });
 
   return (
@@ -77,7 +76,7 @@ function RootLayout() {
       <body className="flex min-h-full">
         {!isCrewAuthPage && <GoogleAnalytics measurementId="G-GFNRPPPC84" />}
         <div className="flex w-full flex-col">
-          {(isVolumeSevenPage || isCrewAuthPage) && (
+          {(isVolumeSevenPage || isManagerPage || isCrewAuthPage) && (
             <VolumeSevenHeader showCrewActions={!isCrewAuthPage} />
           )}
           <Outlet />

@@ -1,25 +1,24 @@
 import { getRequest } from "@tanstack/react-start/server";
 
-const adminAuthRealm = "One for the City Store Admin";
+const adminAuthRealm = "One for the City Admin";
 const adminAuthCookieName = "oftc_store_admin_auth";
 const adminAuthCookieMaxAgeSeconds = 60 * 60 * 12;
 
 export function requireAdminAuth() {
-  const username = process.env.ADMIN_USERNAME;
-  const password = process.env.ADMIN_PASSWORD;
-
-  if (!username || !password) {
-    throw new Error("Admin credentials are not configured.");
-  }
-
-  const request = getRequest();
-
-  if (
-    !isBasicAuthAuthorized(request.headers.get("authorization"), username, password) &&
-    !isAdminAuthCookieAuthorized(request.headers.get("cookie"), username, password)
-  ) {
+  if (!hasAdminAccess()) {
     throw new Error("Admin authentication required.");
   }
+}
+
+export function hasAdminAccess() {
+  const { ADMIN_USERNAME: username, ADMIN_PASSWORD: password } = process.env;
+  if (!username || !password) return false;
+
+  const { headers } = getRequest();
+  return (
+    isBasicAuthAuthorized(headers.get("authorization"), username, password) ||
+    isAdminAuthCookieAuthorized(headers.get("cookie"), username, password)
+  );
 }
 
 export function isBasicAuthAuthorized(

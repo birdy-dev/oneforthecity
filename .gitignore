@@ -8,3 +8,5 @@ tmp
 .agents
 .pnpm-store
 tsconfig.tsbuildinfo
+/playwright-report/
+/test-results/

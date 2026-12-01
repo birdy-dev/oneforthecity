@@ -1,0 +1,110 @@
+import { randomUUID } from "node:crypto";
+
+import { expect, test } from "@playwright/test";
+
+type MailDevMessage = {
+  subject: string;
+  to: { address: string }[];
+  text?: string;
+};
+
+test("a new crew manager registers a six-member crew for Open Style and Breaking", async ({
+  page,
+  request,
+}) => {
+  const id = randomUUID();
+  const email = `crew-manager-${id}@example.test`;
+  const managerName = "Taylor Test";
+  const crewName = `River City Crew ${id}`;
+  const instagram = "rivercitycrew";
+  const bio = "An Edmonton crew that trains in Breaking and Open Style.";
+  const firstNames = ["Alex", "Casey", "Jordan", "Morgan", "Riley", "Sam"];
+
+  await test.step("Register from the Vol. 7 homepage and verify the email code", async () => {
+    await page.goto("/2027");
+    await page.getByRole("link", { name: "Register crew" }).click();
+    await page.getByLabel("Crew manager email").fill(email);
+    await page.getByLabel("Crew manager name").fill(managerName);
+    await page.getByLabel("Crew name").fill(crewName);
+    await page.getByRole("button", { name: "Register", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Verify your email" })).toBeVisible();
+
+    let code = "";
+    await expect
+      .poll(
+        async () => {
+          const response = await request.get("http://127.0.0.1:1082/api/email");
+          await expect(response).toBeOK();
+          const messages: MailDevMessage[] = await response.json();
+          const verification = messages.find(
+            ({ subject, to }) =>
+              subject === "Your One for the City verification code" &&
+              to.some(({ address }) => address === email),
+          );
+          code = verification?.text?.match(/\b\d{6}\b/)?.[0] ?? "";
+          return code;
+        },
+        {
+          message: "MailDev should receive the verification code for this manager",
+          timeout: 15_000,
+        },
+      )
+      .toMatch(/^\d{6}$/);
+
+    await page.getByRole("textbox", { name: "We sent a 6-digit code to your email" }).click();
+    await page.keyboard.type(code);
+    await expect(page).toHaveURL(/\/manager\/crews\/[^/]+$/);
+    await expect(page.getByRole("heading", { name: crewName })).toBeVisible();
+  });
+
+  await test.step("Save the crew profile", async () => {
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit crew details" });
+    await dialog.getByLabel("City").fill("Edmonton");
+    await dialog.getByLabel("Country").fill("Canada");
+    await dialog.getByLabel("Instagram").fill(instagram);
+    await dialog.getByLabel("Crew bio").fill(bio);
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText("Edmonton, Canada")).toBeVisible();
+    await expect(page.getByRole("link", { name: `@${instagram} on Instagram` })).toHaveAttribute(
+      "href",
+      `https://www.instagram.com/${instagram}/`,
+    );
+    await expect(page.getByText(bio)).toBeVisible();
+  });
+
+  await test.step("Add six crew members", async () => {
+    for (const firstName of firstNames) {
+      await page.getByRole("button", { name: "Add member", exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: "Add crew member" });
+      await dialog.getByLabel("First name").fill(firstName);
+      await dialog.getByLabel("Last name").fill("Dancer");
+      await dialog.getByRole("button", { name: "Add member", exact: true }).click();
+      await expect(dialog).toBeHidden();
+      await expect(page.getByText(`${firstName} Dancer`, { exact: true })).toBeVisible();
+    }
+    await expect(page.getByText("6/10 members")).toBeVisible();
+  });
+
+  await test.step("Submit both categories and confirm they were saved", async () => {
+    await page.getByRole("button", { name: "Register to battle", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Register", exact: true });
+    await dialog.getByRole("checkbox", { name: "Open Style", exact: true }).check();
+    await dialog.getByRole("checkbox", { name: "Breaking", exact: true }).check();
+    await dialog.getByRole("button", { name: "Submit registration" }).click();
+
+    const categories = page.getByRole("list", { name: "Registered categories" });
+    await expect(categories).toBeVisible();
+    await page.reload();
+    await expect(categories.getByRole("listitem")).toHaveCount(2);
+    await expect(categories.getByText("Open Style", { exact: true })).toBeVisible();
+    await expect(categories.getByText("Breaking", { exact: true })).toBeVisible();
+
+    await page.getByRole("link", { name: "Your crews" }).click();
+    await expect(page.getByText(email, { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: new RegExp(crewName) })).toHaveAccessibleName(
+      /\b6 members$/,
+    );
+  });
+});
