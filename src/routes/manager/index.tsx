@@ -14,8 +14,7 @@ import { CreateCrewDialog } from "@/src/features/crew/manage-crews/create-crew-d
 import { listCrewFn } from "@/src/features/crew/manage-crews/list-crew.fn";
 import { authClient } from "@/src/lib/auth/auth-client";
 
-export const Route = createFileRoute("/crews/")({
-  headers: () => ({ "Cache-Control": "private, no-store" }),
+export const Route = createFileRoute("/manager/")({
   loader: {
     staleReloadMode: "blocking",
     handler: async ({ abortController }) => {
@@ -27,15 +26,12 @@ export const Route = createFileRoute("/crews/")({
     },
   },
   head: () => ({
-    meta: [
-      { title: "Crews you manage | One for the City" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "Crews you manage | One for the City" }],
   }),
-  component: CrewsPage,
+  component: ManagerPage,
 });
 
-function CrewsPage() {
+function ManagerPage() {
   const { manager, crews } = Route.useLoaderData();
   const canCreateCrew = crews.length < maxManagedCrews;
   const navigate = Route.useNavigate();
@@ -114,8 +110,8 @@ function CrewsPage() {
                   <li key={slug}>
                     <Link
                       className="-mx-2 flex min-h-11 items-center justify-between gap-3 rounded-md py-2.5 pr-4 pl-2 text-sm font-normal hover:bg-ui-muted/60 focus-visible:ring-[3px] focus-visible:ring-ui-ring focus-visible:outline-hidden"
-                      to="/crews/$crewSlug"
-                      params={{ crewSlug: slug }}
+                      to="/manager/crews/$slug"
+                      params={{ slug }}
                     >
                       <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="flex min-w-0 items-center gap-1">

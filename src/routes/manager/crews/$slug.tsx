@@ -28,10 +28,9 @@ import { getCrewFn } from "@/src/features/crew/manage-crews/get-crew.fn";
 import { ReopenCrewDialog } from "@/src/features/crew/manage-crews/reopen-crew-dialog";
 import { saveCrewFn } from "@/src/features/crew/manage-crews/save-crew.fn";
 
-export const Route = createFileRoute("/crews/$crewSlug")({
-  headers: () => ({ "Cache-Control": "private, no-store" }),
+export const Route = createFileRoute("/manager/crews/$slug")({
   loader: async ({ params }) => {
-    const result = await getCrewFn({ data: params.crewSlug });
+    const result = await getCrewFn({ data: params.slug });
     if (result.status === "sign-in") {
       throw redirect({ to: "/signin", reloadDocument: true });
     }
@@ -39,7 +38,7 @@ export const Route = createFileRoute("/crews/$crewSlug")({
     return { crew: result.crew, members: result.members };
   },
   head: () => ({
-    meta: [{ title: "Crew details | One for the City" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Crew details | One for the City" }],
   }),
   component: CrewPage,
 });
@@ -58,7 +57,7 @@ function CrewPage() {
         <div>
           <Link
             className="inline-flex items-center gap-2 text-sm font-medium text-blue-700 hover:underline"
-            to="/crews"
+            to="/manager"
           >
             <ArrowLeft size={16} aria-hidden="true" />
             Your crews
@@ -163,8 +162,8 @@ function EditCrewDialog({ crew }: { crew: ReturnType<typeof Route.useLoaderData>
           return;
         }
         await navigate({
-          to: "/crews/$crewSlug",
-          params: { crewSlug: result.data.crew.slug },
+          to: "/manager/crews/$slug",
+          params: { slug: result.data.crew.slug },
           reloadDocument: true,
           replace: true,
         });
@@ -278,7 +277,7 @@ function DeleteCrewDialog({ id, name, disabled }: { id: string; name: string; di
         return;
       }
       await navigate({
-        to: "/crews",
+        to: "/manager",
         reloadDocument: true,
         replace: true,
       });

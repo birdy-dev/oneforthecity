@@ -1,9 +1,9 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 
 import { CrewCodeForm } from "@/src/features/crew/verify-manager-email/crew-code-form";
-import { AuthTitle } from "@/src/routes/(auth)/_layout/-components/auth-title";
+import { AuthTitle } from "@/src/routes/_manager-auth/-components/auth-title";
 
-export const Route = createFileRoute("/(auth)/_layout/signin/verify")({
+export const Route = createFileRoute("/_manager-auth/signin/verify")({
   beforeLoad: ({ context }) => {
     const email = context.signIn.getEmail();
     if (!email) throw redirect({ to: "/signin", replace: true });

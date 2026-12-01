@@ -8,9 +8,9 @@ import { Field } from "@/src/features/crew/crew-fields";
 import { managerEmailInput } from "@/src/features/crew/crew-validation";
 import { requestCrewCodeFn } from "@/src/features/crew/verify-manager-email/request-crew-code.fn";
 import { useAuthRequest } from "@/src/features/crew/verify-manager-email/use-auth-request";
-import { AuthTitle } from "@/src/routes/(auth)/_layout/-components/auth-title";
+import { AuthTitle } from "@/src/routes/_manager-auth/-components/auth-title";
 
-export const Route = createFileRoute("/(auth)/_layout/signin/")({ component: SignInEmail });
+export const Route = createFileRoute("/_manager-auth/signin/")({ component: SignInEmail });
 
 function SignInEmail() {
   const navigate = Route.useNavigate();
