@@ -52,27 +52,17 @@ jobs:
             echo "::error::Set BETTER_AUTH_SECRET in the GitHub preview environment."
             exit 1
           fi
-          if [[ -n "$VITE_STRIPE_PUBLISHABLE_KEY" && "$VITE_STRIPE_PUBLISHABLE_KEY" != pk_test_* ]]; then
-            echo "::error::PREVIEW_STRIPE_PUBLISHABLE_KEY must be a Stripe test key."
+          if ! database_id=$(pnpm exec cf d1 list --name oneforthecity-preview --fields name --fields uuid |
+            jq -er '[.[] | select(.name == "oneforthecity-preview") | .uuid] | select(length == 1) | .[0]'); then
+            echo "::error::Could not resolve the oneforthecity-preview D1 database."
             exit 1
           fi
+
           secrets_dir=$(mktemp -d "$RUNNER_TEMP/oneforthecity-preview-secrets.XXXXXX")
           secrets_file="$secrets_dir/secrets.json"
           trap 'rm -f "$secrets_file"; rmdir "$secrets_dir"' EXIT
           jq -n '{BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET}' > "$secrets_file"
           unset BETTER_AUTH_SECRET
-          database_id=$(curl --fail --silent --show-error --get \
-            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            --data-urlencode "name=oneforthecity-preview" \
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/d1/database" |
-            jq -er '
-              select(.success)
-              | [.result[] | select(.name == "oneforthecity-preview") | .uuid]
-              | select(length == 1)
-              | .[0]
-              | select(test("^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$"))
-            ')
-
           branch_slug=$(printf '%s' "$GITHUB_REF_NAME" | LC_ALL=C tr '[:upper:]' '[:lower:]' |
             LC_ALL=C sed -E 's/[^a-z0-9]+/-/g; s/^-//; s/-$//')
           branch_slug="${branch_slug:0:38}"
