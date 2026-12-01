@@ -47,6 +47,8 @@ under `.cloudflare/e2e`, and starts a separate MailDev inbox for the test.
 - Publish a GitHub release marked **Latest** from `main` using a stable SemVer tag.
 - The production token needs Workers deploy and D1 migration access. The
   workflow applies pending migrations before deploying the Worker.
+- Run `pnpm prod:secrets` to upload production Worker secrets from
+  `.env.cf-secrets`.
 - Check **Actions > Deploy production**.
 
 If a migration fails, the workflow stops before deploying the Worker. D1 rolls

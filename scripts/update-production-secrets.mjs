@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseEnv } from "node:util";
 
-const values = parseEnv(readFileSync(".env.wrangler-secrets", "utf8"));
+const values = parseEnv(readFileSync(".env.cf-secrets", "utf8"));
 const secrets = Object.fromEntries(
   Object.entries(values).map(([name, text]) => [name, { name, text, type: "secret_text" }]),
 );
