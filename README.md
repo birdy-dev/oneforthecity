@@ -63,11 +63,11 @@ does not exercise existing production data.
   migration access.
 - Create the `oneforthecity-preview` D1 database if needed. All manual preview
   deployments use this shared database.
-- Set `BETTER_AUTH_SECRET` in the GitHub **preview** environment. The workflow
-  uploads it as a Worker secret and sets `BETTER_AUTH_URL` to the selected
-  branch's Preview URL.
-- Set `SMTP_URL`, `ADMIN_USERNAME`, and `ADMIN_PASSWORD` in the Worker's
-  **Previews Base** secrets for email and admin testing.
+- Set `BETTER_AUTH_SECRET` and `SMTP_URL` in the GitHub **preview** environment.
+  Each deploy updates both Worker secrets on the selected Preview and sets
+  `BETTER_AUTH_URL` to its URL.
+- Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` in the Worker's **Previews Base**
+  secrets for admin testing.
 - Previews are created or updated only when you run **Actions > Deploy preview
   > Run workflow** and select a branch.
 - Find **Open preview** in the run summary. The URL serves the latest preview.
