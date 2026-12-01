@@ -5,5 +5,5 @@ export const Route = createFileRoute("/admin/crews")({
 });
 
 function AdminCrewsPage() {
-  return <main />;
+  return <main className="px-4 py-6 sm:px-6 lg:px-8">todo</main>;
 }

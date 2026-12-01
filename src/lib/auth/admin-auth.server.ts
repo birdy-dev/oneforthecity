@@ -3,6 +3,7 @@ import { getRequest } from "@tanstack/react-start/server";
 const adminAuthRealm = "One for the City Admin";
 const adminAuthCookieName = "oftc_store_admin_auth";
 const adminAuthCookieMaxAgeSeconds = 60 * 60 * 12;
+const signedOut = "signed-out";
 
 export function requireAdminAuth() {
   if (!hasAdminAccess()) {
@@ -14,18 +15,20 @@ export function hasAdminAccess() {
   const { ADMIN_USERNAME: username, ADMIN_PASSWORD: password } = process.env;
   if (!username || !password) return false;
 
-  const { headers } = getRequest();
-  return (
-    isBasicAuthAuthorized(headers.get("authorization"), username, password) ||
-    isAdminAuthCookieAuthorized(headers.get("cookie"), username, password)
-  );
+  const auth = getAdminAuthMethod(getRequest(), username, password);
+  return auth === "cookie" || auth === "basic";
 }
 
-export function isBasicAuthAuthorized(
-  authorization: string | null,
-  username: string,
-  password: string,
-) {
+export function getAdminAuthMethod(request: Request, username: string, password: string) {
+  const cookie = parseCookie(request.headers.get("cookie"), adminAuthCookieName);
+  if (cookie === signedOut) return "signed-out";
+  if (cookie && cookie === createAdminAuthCookieValue(username, password)) return "cookie";
+  if (isBasicAuthAuthorized(request.headers.get("authorization"), username, password))
+    return "basic";
+  return null;
+}
+
+function isBasicAuthAuthorized(authorization: string | null, username: string, password: string) {
   if (!authorization?.startsWith("Basic ")) {
     return false;
   }
@@ -57,29 +60,28 @@ export function createBasicAuthChallengeResponse(message = "Authentication requi
 }
 
 export function createAdminAuthCookieHeader(username: string, password: string, secure: boolean) {
-  const secureAttribute = secure ? "; Secure" : "";
+  return createAdminCookieHeader(
+    createAdminAuthCookieValue(username, password),
+    secure,
+    adminAuthCookieMaxAgeSeconds,
+  );
+}
 
+export function createAdminSignedOutCookieHeader(secure: boolean) {
+  return createAdminCookieHeader(signedOut, secure);
+}
+
+function createAdminCookieHeader(value: string, secure: boolean, maxAge?: number) {
   return [
-    `${adminAuthCookieName}=${encodeURIComponent(createAdminAuthCookieValue(username, password))}`,
+    `${adminAuthCookieName}=${encodeURIComponent(value)}`,
     "Path=/",
     "HttpOnly",
     "SameSite=Lax",
-    `Max-Age=${adminAuthCookieMaxAgeSeconds}`,
-    secureAttribute,
+    maxAge === undefined ? "" : `Max-Age=${maxAge}`,
+    secure ? "Secure" : "",
   ]
     .filter(Boolean)
     .join("; ");
-}
-
-function isAdminAuthCookieAuthorized(
-  cookieHeader: string | null,
-  username: string,
-  password: string,
-) {
-  return (
-    parseCookie(cookieHeader, adminAuthCookieName) ===
-    createAdminAuthCookieValue(username, password)
-  );
 }
 
 function createAdminAuthCookieValue(username: string, password: string) {

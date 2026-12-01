@@ -40,6 +40,8 @@ export default defineConfig(({ isPreview, mode }) => {
         ...(isPreview && previewUrl ? { BETTER_AUTH_URL: bindings.text(previewUrl) } : {}),
         ...(!isPreview && mode === "development" && !e2eUrl
           ? {
+              ADMIN_USERNAME: bindings.secret(),
+              ADMIN_PASSWORD: bindings.secret(),
               BETTER_AUTH_URL: bindings.secret(),
               BETTER_AUTH_SECRET: bindings.secret(),
               SMTP_URL: bindings.secret(),
