@@ -107,4 +107,29 @@ test("a new crew manager registers a six-member crew for Open Style and Breaking
       /\b6 members$/,
     );
   });
+
+  await test.step("Edit the manager name and verify it persists", async () => {
+    const updatedName = "Taylor Updated";
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit manager name" });
+    const name = dialog.getByLabel("Manager name");
+    const save = dialog.getByRole("button", { name: "Save", exact: true });
+    await expect(name).toHaveValue(managerName);
+    await name.fill("   ");
+    await save.click();
+    await expect(dialog.getByText("Enter the manager name.")).toBeVisible();
+    await name.fill(`  ${updatedName}  `);
+    await save.click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText(updatedName, { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByText(updatedName, { exact: true })).toBeVisible();
+    await expect(page.getByText(email, { exact: true })).toBeVisible();
+  });
+
+  await test.step("Sign out from the account actions menu", async () => {
+    await page.getByRole("button", { name: "Manager account actions" }).press("Enter");
+    await page.getByRole("menuitem", { name: "Sign out" }).click();
+    await expect(page).toHaveURL(/\/signin$/);
+  });
 });
