@@ -17,23 +17,10 @@ review the `engines.node` compatibility range, and commit `package.json` and
 Cloudflare Workers runs the deployed app; this Node.js version is for local
 development and build tools.
 
-## Staff sign-in
-
-Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env` for local development.
-Use Worker secrets for deployments. Production reads the values uploaded by
-`pnpm prod:secrets` from `.env.cf-secrets`. Preview Workers inherit them from
-Previews Base. The username uses 3 to 30 letters, digits, underscores, or dots.
-Generate a password with `openssl rand -hex 24`.
-
-Run `pnpm db:migrate:local` before opening `/admin` locally. The first sign-in
-attempt provisions the single staff account and stores a Better Auth password
-hash. After changing either setting, the next sign-in attempt updates the
-account and revokes its existing sessions. Staff and crew managers use separate
-sessions and can sign out independently.
-
-Staff sign-in uses the environment's existing `BETTER_AUTH_URL` and
-`BETTER_AUTH_SECRET`. Deployments apply the schema migration before starting the
-Worker. Account provisioning runs in the Worker when staff first sign in.
+Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env` to open `/admin` with
+browser Basic Auth. Deployments read the same settings from Worker secrets.
+Admin logout asks the browser to clear site cookies, which can also sign out a
+crew manager in the same browser.
 
 ## Reset local database
 

@@ -27,7 +27,6 @@ import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminCrewsRouteImport } from './routes/admin/crews'
 import { Route as AdminStoreRouteImport } from './routes/admin/store'
 import { Route as AdminLogoutRouteImport } from './routes/admin_.logout'
-import { Route as AdminSignInRouteImport } from './routes/admin_.sign-in'
 import { Route as ManagerIndexRouteImport } from './routes/manager/index'
 import { Route as StoreIndexRouteImport } from './routes/store/index'
 import { Route as StoreCartRouteImport } from './routes/store/cart'
@@ -131,11 +130,6 @@ const AdminLogoutRoute = AdminLogoutRouteImport.update({
   path: '/admin/logout',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AdminSignInRoute = AdminSignInRouteImport.update({
-  id: '/admin_/sign-in',
-  path: '/admin/sign-in',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ManagerIndexRoute = ManagerIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -215,7 +209,6 @@ export interface FileRoutesByFullPath {
   '/admin/crews': typeof AdminCrewsRoute
   '/admin/store': typeof AdminStoreRoute
   '/admin/logout': typeof AdminLogoutRoute
-  '/admin/sign-in': typeof AdminSignInRoute
   '/store/cart': typeof StoreCartRoute
   '/store/health': typeof StoreHealthRoute
   '/store/products': typeof StoreProductsRoute
@@ -244,7 +237,6 @@ export interface FileRoutesByTo {
   '/admin/crews': typeof AdminCrewsRoute
   '/admin/store': typeof AdminStoreRoute
   '/admin/logout': typeof AdminLogoutRoute
-  '/admin/sign-in': typeof AdminSignInRoute
   '/store/cart': typeof StoreCartRoute
   '/store/health': typeof StoreHealthRoute
   '/store/products': typeof StoreProductsRoute
@@ -279,7 +271,6 @@ export interface FileRoutesById {
   '/admin/crews': typeof AdminCrewsRoute
   '/admin/store': typeof AdminStoreRoute
   '/admin_/logout': typeof AdminLogoutRoute
-  '/admin_/sign-in': typeof AdminSignInRoute
   '/store/cart': typeof StoreCartRoute
   '/store/health': typeof StoreHealthRoute
   '/store/products': typeof StoreProductsRoute
@@ -314,7 +305,6 @@ export interface FileRouteTypes {
     | '/admin/crews'
     | '/admin/store'
     | '/admin/logout'
-    | '/admin/sign-in'
     | '/store/cart'
     | '/store/health'
     | '/store/products'
@@ -343,7 +333,6 @@ export interface FileRouteTypes {
     | '/admin/crews'
     | '/admin/store'
     | '/admin/logout'
-    | '/admin/sign-in'
     | '/store/cart'
     | '/store/health'
     | '/store/products'
@@ -377,7 +366,6 @@ export interface FileRouteTypes {
     | '/admin/crews'
     | '/admin/store'
     | '/admin_/logout'
-    | '/admin_/sign-in'
     | '/store/cart'
     | '/store/health'
     | '/store/products'
@@ -408,7 +396,6 @@ export interface RootRouteChildren {
   R2026RulebookRoute: typeof R2026RulebookRoute
   R2027CrewsRoute: typeof R2027CrewsRoute
   AdminLogoutRoute: typeof AdminLogoutRoute
-  AdminSignInRoute: typeof AdminSignInRoute
   R2024IndexRoute: typeof R2024IndexRoute
   R2025IndexRoute: typeof R2025IndexRoute
   R2026IndexRoute: typeof R2026IndexRoute
@@ -543,13 +530,6 @@ declare module '@tanstack/react-router' {
       path: '/admin/logout'
       fullPath: '/admin/logout'
       preLoaderRoute: typeof AdminLogoutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin_/sign-in': {
-      id: '/admin_/sign-in'
-      path: '/admin/sign-in'
-      fullPath: '/admin/sign-in'
-      preLoaderRoute: typeof AdminSignInRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/manager/': {
@@ -739,7 +719,6 @@ const rootRouteChildren: RootRouteChildren = {
   R2026RulebookRoute: R2026RulebookRoute,
   R2027CrewsRoute: R2027CrewsRoute,
   AdminLogoutRoute: AdminLogoutRoute,
-  AdminSignInRoute: AdminSignInRoute,
   R2024IndexRoute: R2024IndexRoute,
   R2025IndexRoute: R2025IndexRoute,
   R2026IndexRoute: R2026IndexRoute,

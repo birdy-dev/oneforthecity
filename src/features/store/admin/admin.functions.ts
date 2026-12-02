@@ -45,14 +45,14 @@ const recordInventoryAdjustmentSchema = z.object({
 export const getAdminDashboard = createServerFn({ method: "GET" })
   .validator(getAdminDashboardSchema)
   .handler(async ({ data }) => {
-    await requireAdminAuth();
+    requireAdminAuth();
     return getAdminDashboardData(data.searchEmail || undefined);
   });
 
 export const updateOrderFulfillment = createServerFn({ method: "POST" })
   .validator(setOrderFulfilledSchema)
   .handler(async ({ data }) => {
-    await requireAdminAuth();
+    requireAdminAuth();
     await setOrderFulfilled(data.orderId, data.fulfilled);
     return { ok: true };
   });
@@ -60,7 +60,7 @@ export const updateOrderFulfillment = createServerFn({ method: "POST" })
 export const createInPersonSale = createServerFn({ method: "POST" })
   .validator(recordInPersonSaleSchema)
   .handler(async ({ data }) => {
-    await requireAdminAuth();
+    requireAdminAuth();
     await recordInPersonSale(data);
     return { ok: true };
   });
@@ -68,7 +68,7 @@ export const createInPersonSale = createServerFn({ method: "POST" })
 export const createInventoryAdjustment = createServerFn({ method: "POST" })
   .validator(recordInventoryAdjustmentSchema)
   .handler(async ({ data }) => {
-    await requireAdminAuth();
+    requireAdminAuth();
     await recordInventoryAdjustment(data);
     return { ok: true };
   });
