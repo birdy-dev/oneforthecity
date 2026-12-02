@@ -1,24 +1,27 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { createAdminSignedOutCookieHeader } from "@/src/lib/auth/admin-auth.server";
+import { handleAdminSignOut } from "@/src/lib/auth/admin-auth.server";
 
 export const Route = createFileRoute("/admin_/logout")({
   server: {
     handlers: {
-      POST: ({ request }) => {
+      POST: async ({ request }) => {
         const url = new URL(request.url);
         if (request.headers.get("origin") !== url.origin) {
           return new Response(null, { status: 403 });
         }
 
-        return new Response(null, {
-          status: 303,
-          headers: {
-            Location: "/admin/sign-in",
-            "Set-Cookie": createAdminSignedOutCookieHeader(url.protocol === "https:"),
-            "Cache-Control": "private, no-store",
-          },
+        const signOut = await handleAdminSignOut(request);
+        if (!signOut.ok) return signOut;
+
+        const headers = new Headers({
+          Location: "/admin/sign-in",
+          "Cache-Control": "private, no-store",
         });
+        for (const cookie of signOut.headers.getSetCookie()) {
+          headers.append("Set-Cookie", cookie);
+        }
+        return new Response(null, { status: 303, headers });
       },
     },
   },

@@ -6,9 +6,9 @@ import { AdminLayout } from "@/src/routes/admin/-components/admin-layout";
 
 export const Route = createFileRoute("/admin")({
   server: { middleware: [adminAuthMiddleware] },
-  beforeLoad: async ({ location }) => {
+  beforeLoad: async () => {
     if (typeof window !== "undefined" && !(await getAdminAccessFn())) {
-      throw redirect({ href: location.publicHref, reloadDocument: true });
+      throw redirect({ to: "/admin/sign-in", reloadDocument: true });
     }
   },
   head: () => ({ meta: [{ name: "robots", content: "noindex" }] }),

@@ -49,6 +49,8 @@ export default defineConfig(({ isPreview, mode }) => {
           : {}),
         ...(e2eUrl
           ? {
+              ADMIN_USERNAME: bindings.text(process.env.OFTC_E2E_ADMIN_USERNAME ?? ""),
+              ADMIN_PASSWORD: bindings.text(process.env.OFTC_E2E_ADMIN_PASSWORD ?? ""),
               BETTER_AUTH_URL: bindings.text(e2eUrl),
               BETTER_AUTH_SECRET: bindings.text("playwright-local-test-secret-2027"),
               SMTP_URL: bindings.text(process.env.OFTC_E2E_SMTP_URL ?? ""),

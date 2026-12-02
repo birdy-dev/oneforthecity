@@ -3,7 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Button } from "@/src/components/ui/button";
 import { Label } from "@/src/components/ui/label";
 import { TextInput } from "@/src/components/ui/text-input";
-import { createAdminAuthCookieHeader } from "@/src/lib/auth/admin-auth.server";
+import { handleAdminSignIn } from "@/src/lib/auth/admin-auth.server";
 
 export const Route = createFileRoute("/admin_/sign-in")({
   validateSearch: (search) => ({ invalid: search.invalid === true || undefined }),
@@ -17,34 +17,31 @@ export const Route = createFileRoute("/admin_/sign-in")({
           return new Response(null, { status: 403 });
         }
 
-        const { ADMIN_USERNAME: username, ADMIN_PASSWORD: password } = process.env;
-        if (!username || !password) {
-          return new Response("Admin credentials are not configured.", { status: 500 });
-        }
-
         const data = await request.formData();
-        if (data.get("username") !== username || data.get("password") !== password) {
-          return new Response(null, {
-            status: 303,
-            headers: {
-              Location: "/admin/sign-in?invalid=true",
-              "Cache-Control": "private, no-store",
-            },
-          });
+        const username = data.get("username");
+        const password = data.get("password");
+        if (typeof username !== "string" || typeof password !== "string") {
+          return new Response(null, { status: 400 });
         }
 
-        return new Response(null, {
-          status: 303,
-          headers: {
-            Location: "/admin/crews",
-            "Set-Cookie": createAdminAuthCookieHeader(
-              username,
-              password,
-              url.protocol === "https:",
-            ),
-            "Cache-Control": "private, no-store",
-          },
-        });
+        const signIn = await handleAdminSignIn(request, username, password);
+        const headers = new Headers({ "Cache-Control": "private, no-store" });
+        if (signIn.status === 429 || signIn.status >= 500) {
+          const retryAfter = signIn.headers.get("retry-after");
+          if (retryAfter) headers.set("Retry-After", retryAfter);
+          return new Response(
+            signIn.status === 429
+              ? "Too many attempts. Try again shortly."
+              : "Admin sign-in is unavailable.",
+            { status: signIn.status, headers },
+          );
+        }
+
+        headers.set("Location", signIn.ok ? "/admin/crews" : "/admin/sign-in?invalid=true");
+        for (const cookie of signIn.headers.getSetCookie()) {
+          headers.append("Set-Cookie", cookie);
+        }
+        return new Response(null, { status: 303, headers });
       },
     },
   },
