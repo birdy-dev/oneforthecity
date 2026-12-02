@@ -5,10 +5,7 @@ import viteReact from "@vitejs/plugin-react";
 import svgr from "vite-plugin-svgr";
 import { defineConfig, lazyPlugins } from "vite-plus";
 
-const isE2E = Boolean(process.env.OFTC_E2E_URL);
-
-export default defineConfig({
-  ...(isE2E ? { envDir: false } : {}),
+const baseConfig = defineConfig({
   lint: {
     ignorePatterns: ["/src/route-tree.gen.ts"],
     options: { typeAware: true },
@@ -53,20 +50,6 @@ export default defineConfig({
       preserveWhitespace: true,
     },
   },
-  plugins: lazyPlugins(() => {
-    if (process.env.VITEST === "true") return [];
-
-    return [
-      tailwindcss(),
-      tanstackStart({ router: { generatedRouteTree: "route-tree.gen.ts" } }),
-      viteReact({ compiler: true }),
-      cloudflare({
-        viteEnvironment: { name: "ssr" },
-        ...(isE2E ? { persistState: { path: ".cloudflare/e2e" }, inspectorPort: false } : {}),
-      }),
-      svgr(),
-    ];
-  }),
   resolve: {
     tsconfigPaths: true,
   },
@@ -74,4 +57,27 @@ export default defineConfig({
     environment: "node",
     globals: false,
   },
+});
+
+export default defineConfig(({ command, mode }) => {
+  const isE2E = command === "serve" && mode === "development" && Boolean(process.env.OFTC_E2E_URL);
+
+  return {
+    ...baseConfig,
+    ...(isE2E ? { envDir: false } : {}),
+    plugins: lazyPlugins(() => {
+      if (process.env.VITEST === "true") return [];
+
+      return [
+        tailwindcss(),
+        tanstackStart({ router: { generatedRouteTree: "route-tree.gen.ts" } }),
+        viteReact({ compiler: true }),
+        cloudflare({
+          viteEnvironment: { name: "ssr" },
+          ...(isE2E ? { persistState: { path: ".cloudflare/e2e" }, inspectorPort: false } : {}),
+        }),
+        svgr(),
+      ];
+    }),
+  };
 });

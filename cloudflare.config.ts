@@ -1,7 +1,8 @@
 import { bindings, defineConfig } from "cf/config";
 
 export default defineConfig(({ isPreview, mode }) => {
-  const e2eUrl = process.env.OFTC_E2E_URL;
+  const isLocalDevelopment = !isPreview && mode === "development";
+  const e2eUrl = isLocalDevelopment ? process.env.OFTC_E2E_URL : undefined;
   const previewDatabaseId = process.env.PREVIEW_D1_DATABASE_ID;
   const previewUrl = process.env.PREVIEW_URL;
 
@@ -38,7 +39,7 @@ export default defineConfig(({ isPreview, mode }) => {
               : "pk_live_51QpDSDJQN4XeeFbTV8d4bmZtIcoRBLx4rVMBh9opgje47bGdIQhmGFtPxtBZPW1epLKIDUGpo27544HhEE9siEdJ002fEMrDVL",
         ),
         ...(isPreview && previewUrl ? { BETTER_AUTH_URL: bindings.text(previewUrl) } : {}),
-        ...(!isPreview && mode === "development" && !e2eUrl
+        ...(isLocalDevelopment && !e2eUrl
           ? {
               ADMIN_USERNAME: bindings.secret(),
               ADMIN_PASSWORD: bindings.secret(),
