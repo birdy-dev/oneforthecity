@@ -17,11 +17,6 @@ review the `engines.node` compatibility range, and commit `package.json` and
 Cloudflare Workers runs the deployed app; this Node.js version is for local
 development and build tools.
 
-Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env` to open `/admin` with
-browser Basic Auth. Deployments read the same settings from Worker secrets.
-Admin logout asks the browser to clear site cookies, which can also sign out a
-crew manager in the same browser.
-
 ## Reset local database
 
 Delete `.cloudflare/state/v3/d1` then run `pnpm db:migrate:local`.
