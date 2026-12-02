@@ -70,6 +70,8 @@ jobs:
           RELEASE_ID: ${{ github.event.release.id }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          ADMIN_USERNAME: ${{ secrets.ADMIN_USERNAME }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
         run: |
           latest_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.id')
           if [[ "$latest_id" != "$RELEASE_ID" ]]; then
@@ -80,5 +82,16 @@ jobs:
             echo "::error::Configure CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID for this repository."
             exit 1
           fi
+          if [[ -z "$ADMIN_USERNAME" || -z "$ADMIN_PASSWORD" ]]; then
+            echo "::error::Set ADMIN_USERNAME and ADMIN_PASSWORD in the GitHub production environment."
+            exit 1
+          fi
+
+          secrets_dir=$(mktemp -d "$RUNNER_TEMP/oneforthecity-production-secrets.XXXXXX")
+          secrets_file="$secrets_dir/secrets.json"
+          trap 'rm -f "$secrets_file"; rmdir "$secrets_dir"' EXIT
+          jq -n '{ADMIN_USERNAME: env.ADMIN_USERNAME, ADMIN_PASSWORD: env.ADMIN_PASSWORD}' > "$secrets_file"
+          unset ADMIN_USERNAME ADMIN_PASSWORD
+
           pnpm db:migrate:remote
-          pnpm exec cf deploy --prebuilt --no-provision
+          pnpm exec cf deploy --prebuilt --no-provision --secrets-file "$secrets_file"

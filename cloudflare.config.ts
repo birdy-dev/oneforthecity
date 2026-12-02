@@ -1,7 +1,8 @@
 import { bindings, defineConfig } from "cf/config";
 
 export default defineConfig(({ isPreview, mode }) => {
-  const e2eUrl = process.env.OFTC_E2E_URL;
+  const isLocalDevelopment = !isPreview && mode === "development";
+  const e2eUrl = isLocalDevelopment ? process.env.OFTC_E2E_URL : undefined;
   const previewDatabaseId = process.env.PREVIEW_D1_DATABASE_ID;
   const previewUrl = process.env.PREVIEW_URL;
 
@@ -38,8 +39,10 @@ export default defineConfig(({ isPreview, mode }) => {
               : "pk_live_51QpDSDJQN4XeeFbTV8d4bmZtIcoRBLx4rVMBh9opgje47bGdIQhmGFtPxtBZPW1epLKIDUGpo27544HhEE9siEdJ002fEMrDVL",
         ),
         ...(isPreview && previewUrl ? { BETTER_AUTH_URL: bindings.text(previewUrl) } : {}),
-        ...(!isPreview && mode === "development" && !e2eUrl
+        ...(isLocalDevelopment && !e2eUrl
           ? {
+              ADMIN_USERNAME: bindings.secret(),
+              ADMIN_PASSWORD: bindings.secret(),
               BETTER_AUTH_URL: bindings.secret(),
               BETTER_AUTH_SECRET: bindings.secret(),
               SMTP_URL: bindings.secret(),
@@ -47,6 +50,8 @@ export default defineConfig(({ isPreview, mode }) => {
           : {}),
         ...(e2eUrl
           ? {
+              ADMIN_USERNAME: bindings.text(process.env.OFTC_E2E_ADMIN_USERNAME ?? ""),
+              ADMIN_PASSWORD: bindings.text(process.env.OFTC_E2E_ADMIN_PASSWORD ?? ""),
               BETTER_AUTH_URL: bindings.text(e2eUrl),
               BETTER_AUTH_SECRET: bindings.text("playwright-local-test-secret-2027"),
               SMTP_URL: bindings.text(process.env.OFTC_E2E_SMTP_URL ?? ""),

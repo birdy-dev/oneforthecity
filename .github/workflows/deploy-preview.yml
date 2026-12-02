@@ -41,12 +41,18 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          ADMIN_USERNAME: ${{ secrets.ADMIN_USERNAME }}
+          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
           BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
           SMTP_URL: ${{ secrets.SMTP_URL }}
           VITE_STRIPE_PUBLISHABLE_KEY: ${{ vars.PREVIEW_STRIPE_PUBLISHABLE_KEY }}
         run: |
           if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
             echo "::error::Configure CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID for preview."
+            exit 1
+          fi
+          if [[ -z "$ADMIN_USERNAME" || -z "$ADMIN_PASSWORD" ]]; then
+            echo "::error::Set ADMIN_USERNAME and ADMIN_PASSWORD in the GitHub preview environment."
             exit 1
           fi
           if [[ -z "$BETTER_AUTH_SECRET" ]]; then
@@ -66,8 +72,13 @@ jobs:
           secrets_dir=$(mktemp -d "$RUNNER_TEMP/oneforthecity-preview-secrets.XXXXXX")
           secrets_file="$secrets_dir/secrets.json"
           trap 'rm -f "$secrets_file"; rmdir "$secrets_dir"' EXIT
-          jq -n '{BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET, SMTP_URL: env.SMTP_URL}' > "$secrets_file"
-          unset BETTER_AUTH_SECRET SMTP_URL
+          jq -n '{
+            ADMIN_USERNAME: env.ADMIN_USERNAME,
+            ADMIN_PASSWORD: env.ADMIN_PASSWORD,
+            BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET,
+            SMTP_URL: env.SMTP_URL
+          }' > "$secrets_file"
+          unset ADMIN_USERNAME ADMIN_PASSWORD BETTER_AUTH_SECRET SMTP_URL
           branch_slug=$(printf '%s' "$GITHUB_REF_NAME" | LC_ALL=C tr '[:upper:]' '[:lower:]' |
             LC_ALL=C sed -E 's/[^a-z0-9]+/-/g; s/^-//; s/-$//')
           branch_slug="${branch_slug:0:38}"
