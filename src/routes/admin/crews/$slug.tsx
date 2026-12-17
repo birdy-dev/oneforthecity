@@ -8,9 +8,11 @@ import { InstagramLink } from "@/src/components/ui/instagram/instagram-link";
 import { getAdminCrewFn } from "@/src/features/crew/admin-crews/get-admin-crew.fn";
 import { crewCategoryLabels } from "@/src/features/crew/crew-categories";
 import { isCrewSizeEligible, maxCrewMembers } from "@/src/features/crew/crew-limits";
+import { crewSlugInput } from "@/src/features/crew/crew-validation";
 
 export const Route = createFileRoute("/admin/crews/$slug")({
   loader: async ({ params }) => {
+    if (!crewSlugInput.safeParse(params.slug).success) throw notFound();
     const result = await getAdminCrewFn({ data: params.slug });
     if (!result) throw notFound();
     return result;
