@@ -1,12 +1,142 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { cn } from "cn";
+import { MapPin, UserRound } from "lucide-react";
+import { z } from "zod";
+
+import { Container } from "@/src/components/blocks/container";
+import { Badge } from "@/src/components/ui/badge";
+import { InstagramLink } from "@/src/components/ui/instagram/instagram-link";
+import type { CrewCategory } from "@/src/features/crew/crew-categories";
+import { crewCategories, crewCategoryLabels } from "@/src/features/crew/crew-categories";
+import { listPublicCrewsFn } from "@/src/features/crew/list-public-crews.fn";
+
+const crewsSearch = z.object({
+  category: z.enum(crewCategories).optional().catch(undefined),
+});
 
 export const Route = createFileRoute("/2027/crews")({
   head: () => ({
     meta: [{ title: "Crews | One for the City Vol. 7" }],
   }),
+  validateSearch: crewsSearch,
+  loader: async () => listPublicCrewsFn(),
   component: CrewsPage,
 });
 
 function CrewsPage() {
-  return <main className="flex-auto" />;
+  const allCrews = Route.useLoaderData();
+  const { category } = Route.useSearch();
+  const crews = category ? allCrews.filter((crew) => crew.categories.includes(category)) : allCrews;
+
+  return (
+    <main className="flex-auto py-12 sm:py-20">
+      <Container className="space-y-10">
+        <header className="space-y-3 text-center">
+          <h1 className="font-display text-5xl font-semibold tracking-tighter text-blue-600 sm:text-6xl">
+            CREWS
+          </h1>
+          <p className="text-lg text-slate-600">
+            {allCrews.length
+              ? `${allCrews.length} ${allCrews.length === 1 ? "crew" : "crews"} registered for One for the City Vol. 7`
+              : "No crews registered yet."}
+          </p>
+        </header>
+        {allCrews.length > 0 && <CategoryFilter crews={allCrews} active={category} />}
+        {allCrews.length > 0 && crews.length === 0 && (
+          <p className="text-center text-slate-600">No crews in this category yet.</p>
+        )}
+        {crews.length > 0 && (
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {crews.map((crew) => {
+              const location = [crew.city, crew.country].filter(Boolean).join(", ");
+              return (
+                <li
+                  key={crew.slug}
+                  className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
+                >
+                  <div className="space-y-1">
+                    <h2 className="text-lg font-semibold wrap-break-word text-slate-900">
+                      {crew.name}
+                    </h2>
+                    {location && (
+                      <p className="flex items-center gap-1 text-sm text-slate-600">
+                        <MapPin size={14} className="shrink-0" aria-hidden="true" />
+                        {location}
+                      </p>
+                    )}
+                    <InstagramLink handle={crew.instagram} className="text-sm" />
+                  </div>
+                  {crew.categories.length > 0 && (
+                    <ul className="flex flex-wrap gap-1.5" aria-label="Categories">
+                      {crew.categories.map((category) => (
+                        <li key={category}>
+                          <Badge>{crewCategoryLabels[category]}</Badge>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <p className="mt-auto flex items-center gap-1 text-sm text-slate-600 tabular-nums">
+                    <UserRound size={14} aria-hidden="true" />
+                    {crew.memberCount} {crew.memberCount === 1 ? "member" : "members"}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Container>
+    </main>
+  );
+}
+
+function CategoryFilter({
+  crews,
+  active,
+}: {
+  crews: { categories: CrewCategory[] }[];
+  active: CrewCategory | undefined;
+}) {
+  const options = [
+    { value: undefined, label: "All", count: crews.length },
+    ...crewCategories.map((value) => ({
+      value,
+      label: crewCategoryLabels[value],
+      count: crews.filter((crew) => crew.categories.includes(value)).length,
+    })),
+  ];
+
+  return (
+    <nav aria-label="Filter crews by category">
+      <ul className="flex flex-wrap justify-center gap-2">
+        {options.map(({ value, label, count }) => {
+          const isActive = value === active;
+          return (
+            <li key={label}>
+              <Link
+                to="/2027/crews"
+                search={value ? { category: value } : {}}
+                activeOptions={{ exact: true }}
+                className={cn(
+                  "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-4 text-sm font-medium focus-visible:ring-[3px] focus-visible:ring-ui-ring focus-visible:outline-hidden",
+                  isActive
+                    ? "border-blue-600 bg-blue-600 text-white"
+                    : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50",
+                )}
+              >
+                {label}
+                <span
+                  className={cn(
+                    "text-xs tabular-nums",
+                    isActive ? "text-blue-100" : "text-slate-500",
+                  )}
+                >
+                  {count}
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
 }
