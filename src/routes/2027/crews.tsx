@@ -7,7 +7,11 @@ import { Container } from "@/src/components/blocks/container";
 import { Badge } from "@/src/components/ui/badge";
 import { InstagramLink } from "@/src/components/ui/instagram/instagram-link";
 import type { CrewCategory } from "@/src/features/crew/crew-categories";
-import { crewCategories, crewCategoryLabels } from "@/src/features/crew/crew-categories";
+import {
+  crewCategories,
+  crewCategoryColors,
+  crewCategoryLabels,
+} from "@/src/features/crew/crew-categories";
 import { listPublicCrewsFn } from "@/src/features/crew/list-public-crews.fn";
 
 const crewsPageMeta = {
@@ -99,7 +103,9 @@ function CrewsPage() {
                     <ul className="flex flex-wrap gap-1.5" aria-label="Categories">
                       {crew.categories.map((category) => (
                         <li key={category}>
-                          <Badge>{crewCategoryLabels[category]}</Badge>
+                          <Badge className={crewCategoryColors[category].badge}>
+                            {crewCategoryLabels[category]}
+                          </Badge>
                         </li>
                       ))}
                     </ul>
@@ -148,15 +154,27 @@ function CategoryFilter({
                 className={cn(
                   "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-4 text-sm font-medium focus-visible:ring-[3px] focus-visible:ring-ui-ring focus-visible:outline-hidden",
                   isActive
-                    ? "border-blue-600 bg-blue-600 text-white"
+                    ? value
+                      ? crewCategoryColors[value].active
+                      : "border-blue-600 bg-blue-600 text-white"
                     : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50",
                 )}
               >
+                {value && !isActive && (
+                  <span
+                    aria-hidden="true"
+                    className={cn("size-2 rounded-full", crewCategoryColors[value].dot)}
+                  />
+                )}
                 {label}
                 <span
                   className={cn(
                     "text-xs tabular-nums",
-                    isActive ? "text-blue-100" : "text-slate-500",
+                    isActive
+                      ? value
+                        ? crewCategoryColors[value].activeCount
+                        : "text-blue-100"
+                      : "text-slate-500",
                   )}
                 >
                   {count}
