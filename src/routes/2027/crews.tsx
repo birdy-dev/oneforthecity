@@ -10,13 +10,28 @@ import type { CrewCategory } from "@/src/features/crew/crew-categories";
 import { crewCategories, crewCategoryLabels } from "@/src/features/crew/crew-categories";
 import { listPublicCrewsFn } from "@/src/features/crew/list-public-crews.fn";
 
+const crewsPageMeta = {
+  title: "Crews | One for the City Vol. 7",
+  description:
+    "See the crews registered for One for the City Vol. 7, June 25-27, 2027 in Edmonton, Canada.",
+};
+
 const crewsSearch = z.object({
   category: z.enum(crewCategories).optional().catch(undefined),
 });
 
 export const Route = createFileRoute("/2027/crews")({
   head: () => ({
-    meta: [{ title: "Crews | One for the City Vol. 7" }],
+    meta: [
+      { title: crewsPageMeta.title },
+      { name: "title", content: crewsPageMeta.title },
+      { name: "description", content: crewsPageMeta.description },
+      { name: "og:title", content: crewsPageMeta.title },
+      { name: "og:description", content: crewsPageMeta.description },
+      { name: "og:url", content: "https://oneforthecity.com/2027/crews" },
+      { name: "twitter:title", content: crewsPageMeta.title },
+      { name: "twitter:description", content: crewsPageMeta.description },
+    ],
   }),
   validateSearch: crewsSearch,
   loader: async () => listPublicCrewsFn(),
