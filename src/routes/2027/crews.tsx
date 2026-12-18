@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { Container } from "@/src/components/blocks/container";
 import { Badge } from "@/src/components/ui/badge";
+import { normalizeInstagramHandle } from "@/src/components/ui/instagram/instagram-handle";
 import { InstagramLink } from "@/src/components/ui/instagram/instagram-link";
 import type { CrewCategory } from "@/src/features/crew/crew-categories";
 import {
@@ -97,7 +98,11 @@ function CrewsPage() {
                         {location}
                       </p>
                     )}
-                    <InstagramLink handle={crew.instagram} className="text-sm" />
+                    {normalizeInstagramHandle(crew.instagram) ? (
+                      <InstagramLink handle={crew.instagram} className="text-sm" />
+                    ) : (
+                      <p className="text-sm text-slate-400">No Instagram</p>
+                    )}
                   </div>
                   {crew.categories.length > 0 && (
                     <ul className="flex flex-wrap gap-1.5" aria-label="Categories">
