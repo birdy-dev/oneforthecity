@@ -6,7 +6,6 @@ import { useRef, useState } from "react";
 
 import { Card, CardBody, CardFooter, CardHeader } from "@/src/components/blocks/card";
 import { Container } from "@/src/components/blocks/container";
-import { Badge } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
 import {
   DialogCancel,
@@ -18,7 +17,7 @@ import {
 import { FormError } from "@/src/components/ui/form-error";
 import { normalizeInstagramHandle } from "@/src/components/ui/instagram/instagram-handle";
 import { InstagramLink } from "@/src/components/ui/instagram/instagram-link";
-import { crewCategoryLabels } from "@/src/features/crew/crew-categories";
+import { CrewCategoryList } from "@/src/features/crew/crew-category-list";
 import { CrewBioField, Field } from "@/src/features/crew/crew-fields";
 import { crewDetailsFormInput, crewNameInput } from "@/src/features/crew/crew-validation";
 import { CrewLineup } from "@/src/features/crew/manage-crews/crew-lineup";
@@ -106,17 +105,9 @@ function CrewPage() {
               </p>
             )}
           </CardHeader>
-          {registered && (
+          {(!submitted || registered) && (
             <CardBody>
-              <ul aria-label="Registered categories" className="flex flex-wrap gap-2">
-                {crew.categories.map((category) => (
-                  <li key={category}>
-                    <Badge className="bg-ui-muted px-3 py-1 text-sm text-inherit">
-                      {crewCategoryLabels[category]}
-                    </Badge>
-                  </li>
-                ))}
-              </ul>
+              <CrewCategoryList registeredCategories={registered ? crew.categories : undefined} />
             </CardBody>
           )}
           <CardFooter>

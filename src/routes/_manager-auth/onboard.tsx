@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { Button, ButtonLink } from "@/src/components/ui/button";
 import { FormError } from "@/src/components/ui/form-error";
+import { CrewCategoryList } from "@/src/features/crew/crew-category-list";
 import { Field } from "@/src/features/crew/crew-fields";
 import {
   crewNameInput,
@@ -88,6 +89,13 @@ function Onboard() {
           }}
         >
           <fieldset className="min-w-0 space-y-5" disabled={!hydrated || busy}>
+            <div className="space-y-2">
+              <h2 className="text-sm font-medium">Battle categories</h2>
+              <CrewCategoryList />
+              <p className="text-sm text-slate-600">
+                Choose your categories after building your crew lineup.
+              </p>
+            </div>
             <FormError message={error} />
             <div className="space-y-4">
               <form.Field name="email" validators={{ onSubmit: managerEmailInput }}>
