@@ -26,15 +26,15 @@ export function CreateCrewDialog({ disabled }: { disabled: boolean }) {
         if (!result.ok) {
           setError(
             result.status === 401
-              ? "Your session expired. Sign in again to create a crew."
-              : result.message || "Could not create your crew. Please try again.",
+              ? "Your session expired. Sign in again to add a crew."
+              : result.message || "Could not add your crew. Please try again.",
           );
           return;
         }
         setOpen(false);
         await router.invalidate({ sync: true });
       } catch {
-        setError("Could not create your crew. Please try again.");
+        setError("Could not add your crew. Please try again.");
       }
     },
   });
@@ -59,10 +59,10 @@ export function CreateCrewDialog({ disabled }: { disabled: boolean }) {
         render={<Button variant="ghost" size="sm" className="-my-1" />}
       >
         <Plus size="1em" aria-hidden="true" />
-        Create a crew
+        Add a crew
       </Dialog.Trigger>
       <DialogContent initialFocus={() => formRef.current?.querySelector("input") ?? false}>
-        <DialogTitle>Create a crew</DialogTitle>
+        <DialogTitle>Add a crew</DialogTitle>
         <form
           className="space-y-5"
           noValidate
@@ -82,7 +82,7 @@ export function CreateCrewDialog({ disabled }: { disabled: boolean }) {
               <DialogFooter className="flex-nowrap">
                 <DialogCancel disabled={isSubmitting} />
                 <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? "Creating crew…" : "Create crew"}
+                  {isSubmitting ? "Adding crew…" : "Add crew"}
                 </Button>
               </DialogFooter>
             )}
