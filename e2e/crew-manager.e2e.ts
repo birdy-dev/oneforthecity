@@ -111,6 +111,7 @@ test("a new crew manager registers a six-member crew for Open Style and Breaking
     expect(confirmations).toHaveLength(1);
     const text = confirmations[0].text;
     expect(text).toContain(page.url());
+    expect(text).toContain(new URL("/2027/crews", page.url()).href);
     expect(text).toContain("Open Style");
     expect(text).toContain("Breaking");
 
