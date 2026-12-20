@@ -336,7 +336,6 @@ export function crewAuthPlugin(db: Db) {
                     crewName: submitted.name,
                     categories,
                     manageUrl: new URL(`/manager/crews/${encodeURIComponent(slug)}`, baseURL).href,
-                    publicUrl: new URL(`/2027/crew/${submitted.id}`, baseURL).href,
                   },
                 },
               });

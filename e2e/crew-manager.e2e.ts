@@ -9,7 +9,6 @@ type MailDevMessage = {
 };
 
 test("a new crew manager registers a six-member crew for Open Style and Breaking", async ({
-  browser,
   page,
   request,
 }) => {
@@ -114,15 +113,6 @@ test("a new crew manager registers a six-member crew for Open Style and Breaking
     expect(text).toContain(page.url());
     expect(text).toContain("Open Style");
     expect(text).toContain("Breaking");
-    const publicUrl = text?.match(/https?:\/\/[^/\s]+\/2027\/crew\/[a-z0-9]+/)?.[0];
-    if (!publicUrl) throw new Error("Missing public crew link");
-    const publicPage = await browser.newPage();
-    await publicPage.goto(publicUrl);
-    await expect(publicPage.getByRole("heading", { name: crewName })).toBeVisible();
-    await expect(publicPage.getByRole("listitem")).toHaveCount(2);
-    await expect(publicPage.getByText(email)).toHaveCount(0);
-    await expect(publicPage.getByText("Alex Dancer")).toHaveCount(0);
-    await publicPage.close();
 
     await page.getByRole("link", { name: "Your crews" }).click();
     await expect(page.getByText(email, { exact: true })).toBeVisible();

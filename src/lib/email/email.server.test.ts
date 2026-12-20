@@ -29,7 +29,7 @@ it("sends the rendered email through an unauthenticated SMTP server", async () =
   await sendEmail({ to, email });
 
   const { html, text } = smtp.sendMail.mock.calls[0][0];
-  for (const value of ["Breaking and Open Style", email.args.manageUrl, email.args.publicUrl]) {
+  for (const value of ["Breaking and Open Style", email.args.manageUrl]) {
     expect(html).toContain(value);
     expect(text).toContain(value);
   }

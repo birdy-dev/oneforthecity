@@ -1,15 +1,4 @@
-import {
-  Body,
-  Button,
-  Container,
-  Head,
-  Heading,
-  Html,
-  Link,
-  Preview,
-  Section,
-  Text,
-} from "react-email";
+import { Body, Button, Container, Head, Heading, Html, Preview, Section, Text } from "react-email";
 
 import { crewCategoryLabels, type CrewCategory } from "@/src/features/crew/crew-categories";
 
@@ -17,14 +6,12 @@ type CrewConfirmationProps = {
   crewName: string;
   categories: readonly CrewCategory[];
   manageUrl: string;
-  publicUrl: string;
 };
 
 export default function CrewConfirmation({
   crewName,
   categories,
   manageUrl,
-  publicUrl,
 }: CrewConfirmationProps) {
   return (
     <Html lang="en">
@@ -95,11 +82,6 @@ export default function CrewConfirmation({
             >
               Manage your crew
             </Button>
-            <Text style={{ margin: "18px 0 0", fontSize: 15 }}>
-              <Link href={publicUrl} style={{ color: "#1d4ed8", textDecoration: "underline" }}>
-                View your crew on the website
-              </Link>
-            </Text>
           </Section>
         </Container>
       </Body>
@@ -114,5 +96,4 @@ CrewConfirmation.PreviewProps = {
   crewName: "River City Crew",
   categories: ["breaking", "openstyle"],
   manageUrl: "https://oneforthecity.com/manager/crews/river-city-crew",
-  publicUrl: "https://oneforthecity.com/2027/crew/0123456789abcdef",
 } satisfies CrewConfirmationProps;
