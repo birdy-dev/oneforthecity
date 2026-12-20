@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 
+import CrewConfirmation from "@/src/lib/email/crew-registration-confirmation";
 import { sendEmail } from "@/src/lib/email/email.server";
 
 const smtp = vi.hoisted(() => {
@@ -10,7 +11,7 @@ vi.mock("nodemailer", () => ({ createTransport: smtp.createTransport }));
 
 const email = {
   template: "crew-registration-confirmation",
-  args: { crewName: "River City Crew", division: "Breaking" },
+  args: CrewConfirmation.PreviewProps,
 } as const;
 const to = "captain@example.com";
 const from = "One for the City <registration@oneforthecity.com>";
@@ -27,6 +28,11 @@ afterEach(() => {
 it("sends the rendered email through an unauthenticated SMTP server", async () => {
   await sendEmail({ to, email });
 
+  const { html, text } = smtp.sendMail.mock.calls[0][0];
+  for (const value of ["Breaking and Open Style", email.args.manageUrl, email.args.publicUrl]) {
+    expect(html).toContain(value);
+    expect(text).toContain(value);
+  }
   expect(smtp.createTransport).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({
       host: "127.0.0.1",

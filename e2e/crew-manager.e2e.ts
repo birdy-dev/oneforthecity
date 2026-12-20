@@ -9,6 +9,7 @@ type MailDevMessage = {
 };
 
 test("a new crew manager registers a six-member crew for Open Style and Breaking", async ({
+  browser,
   page,
   request,
 }) => {
@@ -100,6 +101,28 @@ test("a new crew manager registers a six-member crew for Open Style and Breaking
     await expect(categories.getByRole("listitem")).toHaveCount(2);
     await expect(categories.getByText("Open Style", { exact: true })).toBeVisible();
     await expect(categories.getByText("Breaking", { exact: true })).toBeVisible();
+
+    const response = await request.get("http://127.0.0.1:1082/api/email");
+    const messages: MailDevMessage[] = await response.json();
+    const confirmations = messages.filter(
+      ({ subject, to }) =>
+        subject === `Crew registration confirmed for ${crewName}` &&
+        to.some(({ address }) => address === email),
+    );
+    expect(confirmations).toHaveLength(1);
+    const text = confirmations[0].text;
+    expect(text).toContain(page.url());
+    expect(text).toContain("Open Style");
+    expect(text).toContain("Breaking");
+    const publicUrl = text?.match(/https?:\/\/[^/\s]+\/2027\/crew\/[a-z0-9]+/)?.[0];
+    if (!publicUrl) throw new Error("Missing public crew link");
+    const publicPage = await browser.newPage();
+    await publicPage.goto(publicUrl);
+    await expect(publicPage.getByRole("heading", { name: crewName })).toBeVisible();
+    await expect(publicPage.getByRole("listitem")).toHaveCount(2);
+    await expect(publicPage.getByText(email)).toHaveCount(0);
+    await expect(publicPage.getByText("Alex Dancer")).toHaveCount(0);
+    await publicPage.close();
 
     await page.getByRole("link", { name: "Your crews" }).click();
     await expect(page.getByText(email, { exact: true })).toBeVisible();

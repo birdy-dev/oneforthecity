@@ -33,6 +33,7 @@ import { Route as StoreHealthRouteImport } from './routes/store/health'
 import { Route as StoreProductsRouteImport } from './routes/store/products'
 import { Route as StoreSuccessRouteImport } from './routes/store/success'
 import { Route as TimerIndexRouteImport } from './routes/timer/index'
+import { Route as R2027CrewIdRouteImport } from './routes/2027/crew.$id'
 import { Route as ManagerAuthSigninIndexRouteImport } from './routes/_manager-auth/signin/index'
 import { Route as ManagerAuthSigninVerifyRouteImport } from './routes/_manager-auth/signin/verify'
 import { Route as AdminCrewsIndexRouteImport } from './routes/admin/crews/index'
@@ -161,6 +162,11 @@ const TimerIndexRoute = TimerIndexRouteImport.update({
   path: '/timer/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const R2027CrewIdRoute = R2027CrewIdRouteImport.update({
+  id: '/2027/crew/$id',
+  path: '/2027/crew/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ManagerAuthSigninIndexRoute = ManagerAuthSigninIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -226,6 +232,7 @@ export interface FileRoutesByFullPath {
   '/manager/': typeof ManagerIndexRoute
   '/store/': typeof StoreIndexRoute
   '/timer/': typeof TimerIndexRoute
+  '/2027/crew/$id': typeof R2027CrewIdRoute
   '/signin/verify': typeof ManagerAuthSigninVerifyRoute
   '/admin/crews/$slug': typeof AdminCrewsSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -255,6 +262,7 @@ export interface FileRoutesByTo {
   '/manager': typeof ManagerIndexRoute
   '/store': typeof StoreIndexRoute
   '/timer': typeof TimerIndexRoute
+  '/2027/crew/$id': typeof R2027CrewIdRoute
   '/signin/verify': typeof ManagerAuthSigninVerifyRoute
   '/admin/crews/$slug': typeof AdminCrewsSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -290,6 +298,7 @@ export interface FileRoutesById {
   '/manager/': typeof ManagerIndexRoute
   '/store/': typeof StoreIndexRoute
   '/timer/': typeof TimerIndexRoute
+  '/2027/crew/$id': typeof R2027CrewIdRoute
   '/_manager-auth/signin/verify': typeof ManagerAuthSigninVerifyRoute
   '/admin/crews/$slug': typeof AdminCrewsSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
@@ -325,6 +334,7 @@ export interface FileRouteTypes {
     | '/manager/'
     | '/store/'
     | '/timer/'
+    | '/2027/crew/$id'
     | '/signin/verify'
     | '/admin/crews/$slug'
     | '/api/auth/$'
@@ -354,6 +364,7 @@ export interface FileRouteTypes {
     | '/manager'
     | '/store'
     | '/timer'
+    | '/2027/crew/$id'
     | '/signin/verify'
     | '/admin/crews/$slug'
     | '/api/auth/$'
@@ -388,6 +399,7 @@ export interface FileRouteTypes {
     | '/manager/'
     | '/store/'
     | '/timer/'
+    | '/2027/crew/$id'
     | '/_manager-auth/signin/verify'
     | '/admin/crews/$slug'
     | '/api/auth/$'
@@ -413,6 +425,7 @@ export interface RootRouteChildren {
   R2026IndexRoute: typeof R2026IndexRoute
   R2027IndexRoute: typeof R2027IndexRoute
   TimerIndexRoute: typeof TimerIndexRoute
+  R2027CrewIdRoute: typeof R2027CrewIdRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -586,6 +599,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TimerIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/2027/crew/$id': {
+      id: '/2027/crew/$id'
+      path: '/2027/crew/$id'
+      fullPath: '/2027/crew/$id'
+      preLoaderRoute: typeof R2027CrewIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_manager-auth/signin/': {
       id: '/_manager-auth/signin/'
       path: '/'
@@ -745,6 +765,7 @@ const rootRouteChildren: RootRouteChildren = {
   R2026IndexRoute: R2026IndexRoute,
   R2027IndexRoute: R2027IndexRoute,
   TimerIndexRoute: TimerIndexRoute,
+  R2027CrewIdRoute: R2027CrewIdRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
