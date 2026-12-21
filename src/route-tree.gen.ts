@@ -38,6 +38,7 @@ import { Route as ManagerAuthSigninVerifyRouteImport } from './routes/_manager-a
 import { Route as AdminCrewsIndexRouteImport } from './routes/admin/crews/index'
 import { Route as AdminCrewsSlugRouteImport } from './routes/admin/crews/$slug'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
+import { Route as ManagerCrewIdRouteImport } from './routes/manager/crew.$id'
 import { Route as ManagerCrewsSlugRouteImport } from './routes/manager/crews/$slug'
 import { Route as StoreProductIdRouteImport } from './routes/store/product.$id'
 import { Route as StoreWebhookStripeRouteImport } from './routes/store/webhook/stripe'
@@ -186,6 +187,11 @@ const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   path: '/api/auth/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ManagerCrewIdRoute = ManagerCrewIdRouteImport.update({
+  id: '/crew/$id',
+  path: '/crew/$id',
+  getParentRoute: () => ManagerRouteRoute,
+} as any)
 const ManagerCrewsSlugRoute = ManagerCrewsSlugRouteImport.update({
   id: '/crews/$slug',
   path: '/crews/$slug',
@@ -229,6 +235,7 @@ export interface FileRoutesByFullPath {
   '/signin/verify': typeof ManagerAuthSigninVerifyRoute
   '/admin/crews/$slug': typeof AdminCrewsSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/manager/crew/$id': typeof ManagerCrewIdRoute
   '/manager/crews/$slug': typeof ManagerCrewsSlugRoute
   '/store/product/$id': typeof StoreProductIdRoute
   '/store/webhook/stripe': typeof StoreWebhookStripeRoute
@@ -258,6 +265,7 @@ export interface FileRoutesByTo {
   '/signin/verify': typeof ManagerAuthSigninVerifyRoute
   '/admin/crews/$slug': typeof AdminCrewsSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/manager/crew/$id': typeof ManagerCrewIdRoute
   '/manager/crews/$slug': typeof ManagerCrewsSlugRoute
   '/store/product/$id': typeof StoreProductIdRoute
   '/store/webhook/stripe': typeof StoreWebhookStripeRoute
@@ -293,6 +301,7 @@ export interface FileRoutesById {
   '/_manager-auth/signin/verify': typeof ManagerAuthSigninVerifyRoute
   '/admin/crews/$slug': typeof AdminCrewsSlugRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
+  '/manager/crew/$id': typeof ManagerCrewIdRoute
   '/manager/crews/$slug': typeof ManagerCrewsSlugRoute
   '/store/product/$id': typeof StoreProductIdRoute
   '/store/webhook/stripe': typeof StoreWebhookStripeRoute
@@ -328,6 +337,7 @@ export interface FileRouteTypes {
     | '/signin/verify'
     | '/admin/crews/$slug'
     | '/api/auth/$'
+    | '/manager/crew/$id'
     | '/manager/crews/$slug'
     | '/store/product/$id'
     | '/store/webhook/stripe'
@@ -357,6 +367,7 @@ export interface FileRouteTypes {
     | '/signin/verify'
     | '/admin/crews/$slug'
     | '/api/auth/$'
+    | '/manager/crew/$id'
     | '/manager/crews/$slug'
     | '/store/product/$id'
     | '/store/webhook/stripe'
@@ -391,6 +402,7 @@ export interface FileRouteTypes {
     | '/_manager-auth/signin/verify'
     | '/admin/crews/$slug'
     | '/api/auth/$'
+    | '/manager/crew/$id'
     | '/manager/crews/$slug'
     | '/store/product/$id'
     | '/store/webhook/stripe'
@@ -621,6 +633,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAuthSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/manager/crew/$id': {
+      id: '/manager/crew/$id'
+      path: '/crew/$id'
+      fullPath: '/manager/crew/$id'
+      preLoaderRoute: typeof ManagerCrewIdRouteImport
+      parentRoute: typeof ManagerRouteRoute
+    }
     '/manager/crews/$slug': {
       id: '/manager/crews/$slug'
       path: '/crews/$slug'
@@ -694,11 +713,13 @@ const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
 
 interface ManagerRouteRouteChildren {
   ManagerIndexRoute: typeof ManagerIndexRoute
+  ManagerCrewIdRoute: typeof ManagerCrewIdRoute
   ManagerCrewsSlugRoute: typeof ManagerCrewsSlugRoute
 }
 
 const ManagerRouteRouteChildren: ManagerRouteRouteChildren = {
   ManagerIndexRoute: ManagerIndexRoute,
+  ManagerCrewIdRoute: ManagerCrewIdRoute,
   ManagerCrewsSlugRoute: ManagerCrewsSlugRoute,
 }
 

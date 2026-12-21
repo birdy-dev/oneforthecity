@@ -14,11 +14,13 @@ import { authClient } from "@/src/lib/auth/auth-client";
 
 export function CrewCodeForm({
   email,
+  crewId,
   registration,
   onChangeEmail,
   onRegistrationConflict,
 }: {
   email: string;
+  crewId?: string;
   registration?: { name: string; managerName: string };
   onChangeEmail?: () => void;
   onRegistrationConflict?: (
@@ -100,6 +102,10 @@ export function CrewCodeForm({
         }
         if (result.data.slug) {
           await navigate({ to: "/manager/crews/$slug", params: { slug: result.data.slug } });
+          return;
+        }
+        if (crewId) {
+          await navigate({ to: "/manager/crew/$id", params: { id: crewId }, replace: true });
           return;
         }
         await navigate({ to: "/manager" });

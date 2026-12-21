@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test } from "@playwright/test";
 
+import { crewCodeResendCooldownSeconds } from "../src/features/crew/crew-validation";
+
 type MailDevMessage = {
   subject: string;
   to: { address: string }[];
@@ -20,15 +22,11 @@ test("a new crew manager registers a six-member crew for Open Style and Breaking
   const bio = "An Edmonton crew that trains in Breaking and Open Style.";
   const firstNames = ["Alex", "Casey", "Jordan", "Morgan", "Riley", "Sam"];
 
-  await test.step("Register from the Vol. 7 homepage and verify the email code", async () => {
-    await page.goto("/2027");
-    await page.getByRole("link", { name: "Register crew" }).click();
-    await page.getByLabel("Crew manager email").fill(email);
-    await page.getByLabel("Crew manager name").fill(managerName);
-    await page.getByLabel("Crew name").fill(crewName);
-    await page.getByRole("button", { name: "Register", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Verify your email" })).toBeVisible();
+  let manageUrl = "";
+  let signInAvailableAt = 0;
+  const renamedCrew = `Edmonton Crew ${id}`;
 
+  async function enterVerificationCode(count: number) {
     let code = "";
     await expect
       .poll(
@@ -36,12 +34,13 @@ test("a new crew manager registers a six-member crew for Open Style and Breaking
           const response = await request.get("http://127.0.0.1:1082/api/email");
           await expect(response).toBeOK();
           const messages: MailDevMessage[] = await response.json();
-          const verification = messages.find(
+          const verifications = messages.filter(
             ({ subject, to }) =>
               subject === "Your One for the City verification code" &&
               to.some(({ address }) => address === email),
           );
-          code = verification?.text?.match(/\b\d{6}\b/)?.[0] ?? "";
+          expect(verifications.length).toBeLessThanOrEqual(count);
+          code = verifications[count - 1]?.text?.match(/\b\d{6}\b/)?.[0] ?? "";
           return code;
         },
         {
@@ -53,6 +52,19 @@ test("a new crew manager registers a six-member crew for Open Style and Breaking
 
     await page.getByRole("textbox", { name: "We sent a 6-digit code to your email" }).click();
     await page.keyboard.type(code);
+  }
+
+  await test.step("Register from the Vol. 7 homepage and verify the email code", async () => {
+    await page.goto("/2027");
+    await page.getByRole("link", { name: "Register crew" }).click();
+    await page.getByLabel("Crew manager email").fill(email);
+    await page.getByLabel("Crew manager name").fill(managerName);
+    await page.getByLabel("Crew name").fill(crewName);
+    await page.getByRole("button", { name: "Register", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Verify your email" })).toBeVisible();
+
+    await enterVerificationCode(1);
+    signInAvailableAt = Date.now() + crewCodeResendCooldownSeconds * 1000;
     await expect(page).toHaveURL(/\/manager\/crews\/[^/]+$/);
     await expect(page.getByRole("heading", { name: crewName })).toBeVisible();
   });
@@ -110,7 +122,8 @@ test("a new crew manager registers a six-member crew for Open Style and Breaking
     );
     expect(confirmations).toHaveLength(1);
     const text = confirmations[0].text;
-    expect(text).toContain(page.url());
+    manageUrl = text?.match(/https?:\/\/[^/\s]+\/manager\/crew\/[a-z0-9]{16}/)?.[0] ?? "";
+    expect(new URL(manageUrl).origin).toBe(new URL(page.url()).origin);
     expect(text).toContain(new URL("/2027/crews", page.url()).href);
     expect(text).toContain("Open Style");
     expect(text).toContain("Breaking");
@@ -141,9 +154,36 @@ test("a new crew manager registers a six-member crew for Open Style and Breaking
     await expect(page.getByText(email, { exact: true })).toBeVisible();
   });
 
+  await test.step("The emailed link follows a crew rename", async () => {
+    await page.getByRole("link", { name: new RegExp(crewName) }).click();
+    await page.getByRole("button", { name: "Edit", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Edit crew details" });
+    await dialog.getByLabel("Crew name").fill(renamedCrew);
+    await dialog.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("heading", { name: renamedCrew })).toBeVisible();
+    await page.goto(manageUrl);
+    await expect(page).toHaveURL(new URL(`/manager/crews/edmonton-crew-${id}`, manageUrl).href);
+    await expect(page.getByRole("heading", { name: renamedCrew })).toBeVisible();
+    await page.getByRole("link", { name: "Your crews" }).click();
+  });
+
   await test.step("Sign out from the account actions menu", async () => {
     await page.getByRole("button", { name: "Manager account actions" }).press("Enter");
     await page.getByRole("menuitem", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/signin$/);
+  });
+
+  await test.step("Sign in from the same email link and return to the renamed crew", async () => {
+    await page.goto(manageUrl);
+    await expect(page).toHaveURL(/\/signin\?crewId=[a-z0-9]{16}$/);
+    // The server suppresses new verification emails during the resend cooldown.
+    await expect
+      .poll(() => Date.now(), { timeout: 20_000 })
+      .toBeGreaterThanOrEqual(signInAvailableAt);
+    await page.getByLabel("Crew manager email").fill(email);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page).toHaveURL(/\/signin\/verify\?crewId=[a-z0-9]{16}$/);
+    await enterVerificationCode(2);
+    await expect(page.getByRole("heading", { name: renamedCrew })).toBeVisible();
   });
 });

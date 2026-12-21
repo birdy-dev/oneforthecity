@@ -144,6 +144,7 @@ export function crewAuthPlugin(db: Db) {
         async (ctx) => {
           const crews = await db
             .select({
+              id: crew.id,
               slug: crew.slug,
               name: crew.name,
               status: crew.status,
@@ -336,7 +337,7 @@ export function crewAuthPlugin(db: Db) {
                     crewName: submitted.name,
                     categories,
                     crewsUrl: new URL("/2027/crews", baseURL).href,
-                    manageUrl: new URL(`/manager/crews/${encodeURIComponent(slug)}`, baseURL).href,
+                    manageUrl: new URL(`/manager/crew/${submitted.id}`, baseURL).href,
                   },
                 },
               });

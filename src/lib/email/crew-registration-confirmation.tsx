@@ -113,6 +113,6 @@ CrewConfirmation.getSubject = ({ crewName }: CrewConfirmationProps) =>
 CrewConfirmation.PreviewProps = {
   crewName: "River City Crew",
   categories: ["breaking", "openstyle"],
-  manageUrl: "https://oneforthecity.com/manager/crews/river-city-crew",
+  manageUrl: "https://oneforthecity.com/manager/crew/0123456789abcdef",
   crewsUrl: "https://oneforthecity.com/2027/crews",
 } satisfies CrewConfirmationProps;
