@@ -6,7 +6,7 @@ import { Container } from "@/src/components/blocks/container";
 import { Badge } from "@/src/components/ui/badge";
 import { InstagramLink } from "@/src/components/ui/instagram/instagram-link";
 import { getAdminCrewFn } from "@/src/features/crew/admin-crews/get-admin-crew.fn";
-import { crewCategoryLabels } from "@/src/features/crew/crew-categories";
+import { CrewCategoryBadge } from "@/src/features/crew/crew-category-badge";
 import { isCrewSizeEligible, maxCrewMembers } from "@/src/features/crew/crew-limits";
 import { crewSlugInput } from "@/src/features/crew/crew-validation";
 
@@ -73,9 +73,7 @@ function AdminCrewPage() {
               <ul aria-label="Registered categories" className="flex flex-wrap gap-2">
                 {crew.categories.map((category) => (
                   <li key={category}>
-                    <Badge className="bg-ui-muted px-3 py-1 text-sm text-inherit">
-                      {crewCategoryLabels[category]}
-                    </Badge>
+                    <CrewCategoryBadge category={category} className="px-3 py-1 text-sm" />
                   </li>
                 ))}
               </ul>

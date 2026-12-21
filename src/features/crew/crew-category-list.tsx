@@ -1,9 +1,5 @@
-import { Badge } from "@/src/components/ui/badge";
-import {
-  crewCategories,
-  crewCategoryLabels,
-  type CrewCategory,
-} from "@/src/features/crew/crew-categories";
+import { crewCategories, type CrewCategory } from "@/src/features/crew/crew-categories";
+import { CrewCategoryBadge } from "@/src/features/crew/crew-category-badge";
 
 export function CrewCategoryList({
   registeredCategories,
@@ -17,9 +13,7 @@ export function CrewCategoryList({
     >
       {(registeredCategories ?? crewCategories).map((category) => (
         <li key={category}>
-          <Badge className="bg-ui-muted px-3 py-1 text-sm text-inherit">
-            {crewCategoryLabels[category]}
-          </Badge>
+          <CrewCategoryBadge category={category} className="px-3 py-1 text-sm" />
         </li>
       ))}
     </ul>

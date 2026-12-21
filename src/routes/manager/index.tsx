@@ -6,10 +6,10 @@ import { toast } from "sonner";
 
 import { Card, CardBody, CardHeader } from "@/src/components/blocks/card";
 import { Container } from "@/src/components/blocks/container";
-import { Badge, badgeStyles } from "@/src/components/ui/badge";
+import { badgeStyles } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
 import { HelpPopover } from "@/src/components/ui/help-popover";
-import { crewCategoryLabels } from "@/src/features/crew/crew-categories";
+import { CrewCategoryBadge } from "@/src/features/crew/crew-category-badge";
 import { maxManagedCrews } from "@/src/features/crew/crew-limits";
 import { CreateCrewDialog } from "@/src/features/crew/manage-crews/create-crew-dialog";
 import { listCrewFn } from "@/src/features/crew/manage-crews/list-crew.fn";
@@ -145,7 +145,7 @@ function ManagerPage() {
                           )}
                         </span>
                         {categories.map((category) => (
-                          <Badge key={category}>{crewCategoryLabels[category]}</Badge>
+                          <CrewCategoryBadge key={category} category={category} />
                         ))}
                       </span>
                       <span className="flex shrink-0 items-center gap-3 text-slate-600">

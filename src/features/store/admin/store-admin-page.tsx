@@ -14,7 +14,7 @@ import {
   getAdminDashboard,
   updateOrderFulfillment,
 } from "@/src/features/store/admin/admin.functions";
-import { getProductSizes, products } from "@/src/features/store/catalog/products";
+import { getProductById, getProductSizes, products } from "@/src/features/store/catalog/products";
 import type {
   AdminDashboardData,
   AdminOrder,
@@ -258,9 +258,17 @@ function InventorySection({ inventory }: { inventory: InventoryRow[] }) {
                   )}
                   key={`${row.productId}-${row.size}`}
                 >
-                  <td className="py-3 pr-4 font-medium text-stone-950">
-                    {index === 0 ? productName : ""}
-                  </td>
+                  {index === 0 && (
+                    <td
+                      className="bg-white py-3 pr-4 align-top font-medium text-stone-950"
+                      rowSpan={rows.length}
+                    >
+                      <div className="flex items-start gap-3">
+                        <ProductThumbnail className="size-20" productId={row.productId} />
+                        {productName}
+                      </div>
+                    </td>
+                  )}
                   <td className="py-3 pr-4">{row.size}</td>
                   <td className="py-3 pr-4">{row.stockQuantity}</td>
                   <td className="py-3 pr-4">{row.reservedOnline}</td>
@@ -278,6 +286,23 @@ function InventorySection({ inventory }: { inventory: InventoryRow[] }) {
       </div>
     </section>
   );
+}
+
+// The product name always sits beside the picture, so the picture itself has no alt text.
+function ProductThumbnail({ className, productId }: { className?: string; productId: string }) {
+  const product = getProductById(productId);
+  const src = product?.images?.[0]?.src ?? product?.image;
+  const styles = cn("shrink-0 rounded-md border border-stone-200 bg-stone-100", className);
+
+  if (!src) {
+    return (
+      <span className={cn(styles, "inline-flex items-center justify-center text-stone-400")}>
+        <Shirt aria-hidden="true" size={18} />
+      </span>
+    );
+  }
+
+  return <img alt="" className={cn(styles, "object-cover")} loading="lazy" src={src} />;
 }
 
 function OrdersSection({
@@ -327,14 +352,20 @@ function OrdersSection({
                     ) : null}
                   </td>
                   <td className="py-3 pr-4 align-top">
-                    <ul className="space-y-1">
+                    <ul className="space-y-2">
                       {order.items.map((item) => (
                         <li
-                          className={cn(item.oversold && "font-semibold text-red-700")}
+                          className={cn(
+                            "flex items-center gap-2",
+                            item.oversold && "font-semibold text-red-700",
+                          )}
                           key={item.id}
                         >
-                          {item.quantity}x {item.productName} / {item.size}
-                          {item.oversold ? " (oversold)" : ""}
+                          <ProductThumbnail className="size-10" productId={item.productId} />
+                          <span>
+                            {item.quantity}x {item.productName} / {item.size}
+                            {item.oversold ? " (oversold)" : ""}
+                          </span>
                         </li>
                       ))}
                     </ul>

@@ -32,6 +32,13 @@
 }
 
 @theme {
+  /* Brown for breaking categories. Tailwind has no brown palette. */
+  --color-brown-50: oklch(0.97 0.016 65);
+  --color-brown-100: oklch(0.92 0.034 60);
+  --color-brown-600: oklch(0.5 0.075 52);
+  --color-brown-700: oklch(0.44 0.075 50);
+  --color-brown-800: oklch(0.38 0.07 50);
+
   --text-*: initial;
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
