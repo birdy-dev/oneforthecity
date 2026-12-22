@@ -43,7 +43,7 @@ function SignInEmail() {
             return;
           }
           signIn.setEmail(email);
-          await navigate({ to: "/signin/verify" });
+          await navigate({ to: "/signin/verify", search: true });
         } catch {
           if (isActive()) setError("Could not request a code. Try again shortly.");
         }

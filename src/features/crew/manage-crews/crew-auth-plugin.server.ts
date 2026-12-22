@@ -25,6 +25,7 @@ import { auth, crewScope } from "@/src/features/crew/manage-crews/crew-access.se
 import type { Db } from "@/src/lib/db/db.server";
 import { createId } from "@/src/lib/db/id";
 import { crew, crewMember } from "@/src/lib/db/schema";
+import { sendEmail } from "@/src/lib/email/email.server";
 
 const crewDetails = {
   slug: crew.slug,
@@ -143,6 +144,7 @@ export function crewAuthPlugin(db: Db) {
         async (ctx) => {
           const crews = await db
             .select({
+              id: crew.id,
               slug: crew.slug,
               name: crew.name,
               status: crew.status,
@@ -322,9 +324,28 @@ export function crewAuthPlugin(db: Db) {
                   between(memberCount, minCrewMembers, maxCrewMembers),
                 ),
               )
-              .returning({ status: crew.status }),
+              .returning({ id: crew.id, name: crew.name, status: crew.status }),
           );
-          if (submitted) return ctx.json(submitted);
+          if (submitted) {
+            try {
+              const baseURL = ctx.context.baseURL;
+              await sendEmail({
+                to: ctx.context.crewManager.email,
+                email: {
+                  template: "crew-registration-confirmation",
+                  args: {
+                    crewName: submitted.name,
+                    categories,
+                    crewsUrl: new URL("/2027/crews", baseURL).href,
+                    manageUrl: new URL(`/manager/crew/${submitted.id}`, baseURL).href,
+                  },
+                },
+              });
+            } catch {
+              console.error("Failed to send crew registration confirmation", submitted.id);
+            }
+            return ctx.json({ status: submitted.status });
+          }
 
           const [existing] = await db
             .select({ status: crew.status, categories: crew.categories })

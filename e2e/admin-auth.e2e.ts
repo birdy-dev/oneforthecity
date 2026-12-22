@@ -37,7 +37,7 @@ test("admin uses browser Basic Auth and logout clears cookies and cached credent
 
   await page.goto("/admin", { waitUntil: "networkidle" });
   await expect(page).toHaveURL(/\/admin\/crews$/);
-  await expect(page.getByRole("main")).toHaveText("todo");
+  await expect(page.getByRole("heading", { level: 1, name: "Crews", exact: true })).toBeVisible();
   expect(authChallenges).toBe(1);
   await page.goto("/admin", { waitUntil: "networkidle" });
   await expect(page).toHaveURL(/\/admin\/crews$/);
