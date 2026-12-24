@@ -51,11 +51,11 @@ function CrewsPage() {
   return (
     <main className="flex-auto py-12 sm:py-20">
       <Container className="space-y-10">
-        <header className="space-y-3">
+        <header className="space-y-3 text-center">
           <h1 className="font-display text-5xl font-semibold tracking-tighter text-blue-600 sm:text-6xl">
-            CREWS
+            CREWS REGISTERED
           </h1>
-          <p className="inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-full border border-slate-300 px-5 py-2 text-slate-700">
+          <p className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-slate-300 px-5 py-2 text-slate-700">
             <span className="flex items-center gap-1.5">
               <CalendarDays size={16} className="shrink-0 text-blue-600" aria-hidden="true" />
               <span>
@@ -73,11 +73,11 @@ function CrewsPage() {
           </p>
         </header>
         {allCrews.length === 0 && (
-          <p className="text-lg text-slate-600">No crews registered yet.</p>
+          <p className="text-center text-lg text-slate-600">No crews registered yet.</p>
         )}
         {allCrews.length > 0 && <CategoryFilter crews={allCrews} active={category} />}
         {allCrews.length > 0 && crews.length === 0 && (
-          <p className="text-slate-600">No crews in this category yet.</p>
+          <p className="text-center text-slate-600">No crews in this category yet.</p>
         )}
         {crews.length > 0 && (
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -150,7 +150,7 @@ function CategoryFilter({
 
   return (
     <nav aria-label="Filter crews by category">
-      <ul className="flex flex-wrap gap-2">
+      <ul className="flex flex-wrap justify-center gap-2">
         {options.map(({ value, label, count }) => {
           const isActive = value === active;
           return (
