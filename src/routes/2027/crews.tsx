@@ -168,10 +168,15 @@ function CategoryFilter({
                     : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50",
                 )}
               >
-                {value && !isActive && (
+                {value && (
                   <span
                     aria-hidden="true"
-                    className={cn("size-2 rounded-full", crewCategoryColors[value].dot)}
+                    className={cn(
+                      "size-2 rounded-full",
+                      isActive
+                        ? crewCategoryColors[value].activeDot
+                        : crewCategoryColors[value].dot,
+                    )}
                   />
                 )}
                 {label}
