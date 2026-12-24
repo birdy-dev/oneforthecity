@@ -88,21 +88,24 @@ function CrewsPage() {
                   key={crew.slug}
                   className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
                 >
-                  <div className="space-y-1">
-                    <h2 className="text-lg font-semibold wrap-break-word text-slate-900">
-                      {crew.name}
-                    </h2>
-                    {location && (
-                      <p className="flex items-center gap-1 text-sm text-slate-600">
-                        <MapPin size={14} className="shrink-0" aria-hidden="true" />
-                        {location}
-                      </p>
-                    )}
-                    {normalizeInstagramHandle(crew.instagram) ? (
-                      <InstagramLink handle={crew.instagram} className="text-sm" />
-                    ) : (
-                      <p className="text-sm text-slate-400">No Instagram</p>
-                    )}
+                  <div className="flex items-start gap-3">
+                    <CrewAvatar name={crew.name} />
+                    <div className="min-w-0 space-y-1">
+                      <h2 className="text-lg font-semibold wrap-break-word text-slate-900">
+                        {crew.name}
+                      </h2>
+                      {location && (
+                        <p className="flex items-center gap-1 text-sm text-slate-600">
+                          <MapPin size={14} className="shrink-0" aria-hidden="true" />
+                          {location}
+                        </p>
+                      )}
+                      {normalizeInstagramHandle(crew.instagram) ? (
+                        <InstagramLink handle={crew.instagram} className="text-sm" />
+                      ) : (
+                        <p className="text-sm text-slate-400">No Instagram</p>
+                      )}
+                    </div>
                   </div>
                   {crew.categories.length > 0 && (
                     <ul className="flex flex-wrap gap-1.5" aria-label="Categories">
@@ -190,5 +193,26 @@ function CategoryFilter({
         })}
       </ul>
     </nav>
+  );
+}
+
+// Placeholder until crews can upload a photo: a circle with the crew's initials.
+const graphemes = new Intl.Segmenter();
+
+function CrewAvatar({ name }: { name: string }) {
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => graphemes.segment(word)[Symbol.iterator]().next().value?.segment.toUpperCase())
+    .join("");
+
+  return (
+    <div
+      aria-hidden="true"
+      className="flex size-12 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-semibold text-slate-500 ring-1 ring-slate-200"
+    >
+      {initials}
+    </div>
   );
 }
