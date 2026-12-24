@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { CalendarDays, MapPin, UserRound } from "lucide-react";
+import { CalendarDays, MapPin, UsersRound } from "lucide-react";
 import { z } from "zod";
 
 import { Container } from "@/src/components/blocks/container";
@@ -119,7 +119,7 @@ function CrewsPage() {
                     </ul>
                   )}
                   <p className="mt-auto flex items-center gap-1 text-sm text-slate-600 tabular-nums">
-                    <UserRound size={14} aria-hidden="true" />
+                    <UsersRound size={14} aria-hidden="true" />
                     {crew.memberCount} {crew.memberCount === 1 ? "member" : "members"}
                   </p>
                 </li>
