@@ -90,7 +90,7 @@ function Onboard() {
         >
           <fieldset className="min-w-0 space-y-5" disabled={!hydrated || busy}>
             <div className="space-y-2">
-              <h2 className="text-sm font-medium">Battle categories</h2>
+              <h2 className="text-base font-medium">Battle categories</h2>
               <CrewCategoryList />
               <p className="text-sm text-slate-600">
                 Choose your categories after building your crew lineup.

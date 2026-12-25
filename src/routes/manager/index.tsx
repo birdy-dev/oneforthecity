@@ -59,7 +59,7 @@ function ManagerPage() {
       <Container className="max-w-lg space-y-6 text-slate-900">
         <Card>
           <CardHeader className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <h1 className="text-sm font-medium text-slate-900">Manager account</h1>
+            <h1 className="text-base font-semibold text-slate-900">Manager account</h1>
             <div className="-my-1 ml-auto flex items-center gap-1">
               <EditManagerNameDialog name={manager.name} disabled={signingOut} />
               <Menu.Root>
@@ -101,7 +101,7 @@ function ManagerPage() {
         <Card>
           <CardHeader className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-medium text-slate-900">Crews you manage</h2>
+              <h2 className="text-base font-semibold text-slate-900">Crews you manage</h2>
               <HelpPopover
                 label="Crew management limit"
                 trigger={

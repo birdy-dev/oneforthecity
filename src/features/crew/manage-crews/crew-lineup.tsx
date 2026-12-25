@@ -24,7 +24,7 @@ export function CrewLineup({
     <Card>
       <CardHeader className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h2 className="text-sm font-medium text-slate-900">Crew lineup</h2>
+          <h2 className="text-base font-semibold text-slate-900">Crew lineup</h2>
           {members.length > 0 && <MemberCountBadge count={members.length} />}
         </div>
         {locked ? (

@@ -27,7 +27,7 @@ function AuthLayout() {
         <Outlet />
         <footer
           aria-label="Crew registration FAQ"
-          className="mx-auto max-w-sm divide-y divide-slate-200 border-y border-slate-200 text-sm"
+          className="mx-auto max-w-sm divide-y divide-slate-200 border-y border-slate-200 text-base"
         >
           <CrewQuestion question="How do I register for Vol. 7?">
             Create a crew manager account and build your crew lineup. Then choose your battle
@@ -57,8 +57,8 @@ function CrewQuestion({ question, children }: { question: string; children: Reac
       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-sm py-3 font-medium text-slate-900 hover:text-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 [&::-webkit-details-marker]:hidden">
         {question}
         <span aria-hidden="true" className="shrink-0 text-blue-700">
-          <Plus size={16} className="group-open:hidden" />
-          <Minus size={16} className="hidden group-open:block" />
+          <Plus size={18} className="group-open:hidden" />
+          <Minus size={18} className="hidden group-open:block" />
         </span>
       </summary>
       <p className="pb-3 text-slate-600">{children}</p>
