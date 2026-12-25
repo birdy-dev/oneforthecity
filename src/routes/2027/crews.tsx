@@ -22,6 +22,8 @@ const crewsPageMeta = {
     "See the crews registered for One for the City Vol. 7, June 25-27, 2027 in Edmonton, Canada.",
 };
 
+const venueMapUrl = "https://maps.app.goo.gl/QBQXbtx7p1x4xKxE7";
+
 const crewsSearch = z.object({
   category: z.enum(crewCategories).optional().catch(undefined),
 });
@@ -57,14 +59,22 @@ function CrewsPage() {
             CREWS REGISTERED
           </h1>
           <p className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-slate-300 px-5 py-2 text-slate-700">
-            <span className="font-semibold tracking-wide">ONE FOR THE CITY VOL. 7</span>
+            <span className="font-semibold tracking-wide text-blue-600">
+              ONE FOR THE CITY VOL. 7
+            </span>
             <span aria-hidden="true" className="text-slate-300">
               |
             </span>
-            <span className="flex items-center gap-1.5">
+            <a
+              href={venueMapUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 rounded-sm underline-offset-4 hover:text-blue-700 hover:underline focus-visible:ring-[3px] focus-visible:ring-ui-ring focus-visible:outline-hidden"
+            >
               <MapPin size={16} className="shrink-0 text-blue-600" aria-hidden="true" />
               Pawn Shop Live
-            </span>
+              <span className="sr-only"> (opens map in a new tab)</span>
+            </a>
           </p>
         </header>
         {allCrews.length === 0 && (
@@ -159,6 +169,7 @@ function CategoryFilter({
                 to="/2027/crews"
                 search={value ? { category: value } : {}}
                 activeOptions={{ exact: true }}
+                resetScroll={false}
                 className={cn(
                   "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-4 text-sm font-medium focus-visible:ring-[3px] focus-visible:ring-ui-ring focus-visible:outline-hidden",
                   isActive
@@ -169,7 +180,6 @@ function CategoryFilter({
                 )}
               >
                 {value && (
-                resetScroll={false}
                   <span
                     aria-hidden="true"
                     className={cn(
