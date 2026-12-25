@@ -49,7 +49,7 @@ function CrewsPage() {
   const crews = category ? allCrews.filter((crew) => crew.categories.includes(category)) : allCrews;
 
   return (
-    <main className="flex-auto py-12 sm:py-20">
+    <main className="flex-auto py-12 sm:py-20 [html:has(&)]:[scrollbar-gutter:stable]">
       <Container className="space-y-10">
         <header className="space-y-3 text-center">
           <h1 className="font-display text-5xl font-semibold tracking-tighter text-blue-600 sm:text-6xl">
