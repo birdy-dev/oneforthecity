@@ -55,13 +55,11 @@ function CrewsPage() {
     <main className="flex-auto py-12 font-[Manrope_Variable,sans-serif] sm:py-20 [html:has(&)]:[scrollbar-gutter:stable]">
       <Container className="space-y-10">
         <header className="space-y-3 text-center">
-          <h1 className="text-[min(var(--text-7xl),calc((100vw-4rem)/9))] leading-tight font-semibold tracking-tighter whitespace-nowrap text-blue-600">
+          <h1 className="text-[min(var(--text-7xl),calc((100vw-4rem)/9))] leading-tight font-semibold tracking-tighter whitespace-nowrap text-[#111111]">
             CREWS REGISTERED
           </h1>
           <p className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-slate-300 px-5 py-2 text-slate-700">
-            <span className="font-semibold tracking-wide text-blue-600">
-              ONE FOR THE CITY VOL. 7
-            </span>
+            <span className="font-bold tracking-wide text-blue-600">ONE FOR THE CITY VOL. 7</span>
             <span aria-hidden="true" className="text-slate-300">
               |
             </span>
@@ -99,7 +97,7 @@ function CrewsPage() {
                       <div className="flex items-start gap-3">
                         <CrewAvatar name={crew.name} />
                         <div className="min-w-0 space-y-1">
-                          <h2 className="text-lg font-semibold wrap-break-word text-slate-900">
+                          <h2 className="text-lg font-semibold wrap-break-word text-[#111111]">
                             {crew.name}
                           </h2>
                           {location && (
@@ -175,7 +173,7 @@ function CategoryFilter({
                   isActive
                     ? value
                       ? crewCategoryColors[value].active
-                      : "border-blue-600 bg-blue-600 text-white"
+                      : "border-[#111111] bg-[#111111] text-white"
                     : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50",
                 )}
               >
@@ -197,7 +195,7 @@ function CategoryFilter({
                     isActive
                       ? value
                         ? crewCategoryColors[value].activeCount
-                        : "text-blue-100"
+                        : "text-white/70"
                       : "text-slate-500",
                   )}
                 >
