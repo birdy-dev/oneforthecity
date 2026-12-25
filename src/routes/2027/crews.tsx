@@ -7,7 +7,6 @@ import { z } from "zod";
 import { Container } from "@/src/components/blocks/container";
 import { Badge } from "@/src/components/ui/badge";
 import { normalizeInstagramHandle } from "@/src/components/ui/instagram/instagram-handle";
-import { InstagramLink } from "@/src/components/ui/instagram/instagram-link";
 import type { CrewCategory } from "@/src/features/crew/crew-categories";
 import {
   crewCategories,
@@ -87,50 +86,11 @@ function CrewsPage() {
             )}
             {crews.length > 0 && (
               <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {crews.map((crew) => {
-                  const location = [crew.city, crew.country].filter(Boolean).join(", ");
-                  return (
-                    <li
-                      key={crew.slug}
-                      className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
-                    >
-                      <div className="flex items-start gap-3">
-                        <CrewAvatar name={crew.name} />
-                        <div className="min-w-0 space-y-1">
-                          <h2 className="text-lg font-semibold wrap-break-word text-[#111111]">
-                            {crew.name}
-                          </h2>
-                          {location && (
-                            <p className="flex items-center gap-1 text-sm text-slate-600">
-                              <MapPin size={14} className="shrink-0" aria-hidden="true" />
-                              {location}
-                            </p>
-                          )}
-                          {normalizeInstagramHandle(crew.instagram) ? (
-                            <InstagramLink handle={crew.instagram} className="text-sm" />
-                          ) : (
-                            <p className="text-sm text-slate-400">No Instagram</p>
-                          )}
-                        </div>
-                      </div>
-                      {crew.categories.length > 0 && (
-                        <ul className="flex flex-wrap gap-1.5" aria-label="Categories">
-                          {crew.categories.map((category) => (
-                            <li key={category}>
-                              <Badge className={crewCategoryColors[category].badge}>
-                                {crewCategoryLabels[category]}
-                              </Badge>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                      <p className="mt-auto flex items-center gap-1 text-sm text-slate-600 tabular-nums">
-                        <UsersRound size={14} aria-hidden="true" />
-                        {crew.memberCount} {crew.memberCount === 1 ? "member" : "members"}
-                      </p>
-                    </li>
-                  );
-                })}
+                {crews.map((crew) => (
+                  <li key={crew.slug}>
+                    <CrewCard crew={crew} />
+                  </li>
+                ))}
               </ul>
             )}
           </div>
@@ -228,5 +188,100 @@ function CrewAvatar({ name }: { name: string }) {
     >
       {initials}
     </div>
+  );
+}
+
+type PublicCrew = Awaited<ReturnType<typeof listPublicCrewsFn>>[number];
+
+const crewCardStyles =
+  "flex h-full flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs";
+
+// Crews with Instagram are one big link; crews without it are a plain card.
+function CrewCard({ crew }: { crew: PublicCrew }) {
+  const username = normalizeInstagramHandle(crew.instagram);
+  const location = [crew.city, crew.country].filter(Boolean).join(", ");
+  const content = (
+    <>
+      <div className="flex items-start gap-3">
+        <CrewAvatar name={crew.name} />
+        <div className="min-w-0 space-y-1">
+          <h2 className="text-lg font-semibold wrap-break-word text-[#111111]">
+            {username ? <NameWithIcon name={crew.name} /> : crew.name}
+          </h2>
+          {location && (
+            <p className="flex items-center gap-1 text-sm text-slate-600">
+              <MapPin size={14} className="shrink-0" aria-hidden="true" />
+              {location}
+            </p>
+          )}
+        </div>
+      </div>
+      {crew.categories.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5" aria-label="Categories">
+          {crew.categories.map((category) => (
+            <li key={category}>
+              <Badge className={crewCategoryColors[category].badge}>
+                {crewCategoryLabels[category]}
+              </Badge>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-auto flex items-center gap-1 text-sm text-slate-600 tabular-nums">
+        <UsersRound size={14} aria-hidden="true" />
+        {crew.memberCount} {crew.memberCount === 1 ? "member" : "members"}
+      </p>
+    </>
+  );
+
+  if (!username) return <div className={crewCardStyles}>{content}</div>;
+
+  return (
+    <a
+      href={`https://www.instagram.com/${encodeURIComponent(username)}/`}
+      target="_blank"
+      rel="noopener noreferrer"
+      title={`@${username} on Instagram`}
+      className={cn(
+        crewCardStyles,
+        "transition-shadow duration-200 hover:shadow-lg focus-visible:ring-[3px] focus-visible:ring-ui-ring focus-visible:outline-hidden active:shadow-lg",
+      )}
+    >
+      {content}
+      <span className="sr-only">Open @{username} on Instagram (new tab)</span>
+    </a>
+  );
+}
+
+// Keep the icon on the same line as the last word, so it never wraps alone.
+function NameWithIcon({ name }: { name: string }) {
+  const lastSpace = name.lastIndexOf(" ");
+  return (
+    <>
+      {name.slice(0, lastSpace + 1)}
+      <span className="whitespace-nowrap">
+        {name.slice(lastSpace + 1)}
+        <InstagramIcon className="ml-1.5 inline-block size-4 align-[-2px] text-slate-400" />
+      </span>
+    </>
+  );
+}
+
+function InstagramIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <rect x="2" y="2" width="20" height="20" rx="5" />
+      <circle cx="12" cy="12" r="4" />
+      <circle cx="17.5" cy="6.5" r="0.5" fill="currentColor" />
+    </svg>
   );
 }
