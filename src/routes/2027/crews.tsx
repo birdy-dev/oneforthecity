@@ -171,7 +171,7 @@ function CategoryFilter({
                 activeOptions={{ exact: true }}
                 resetScroll={false}
                 className={cn(
-                  "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-4 text-sm font-medium focus-visible:ring-[3px] focus-visible:ring-ui-ring focus-visible:outline-hidden",
+                  "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold focus-visible:ring-[3px] focus-visible:ring-ui-ring focus-visible:outline-hidden",
                   isActive
                     ? value
                       ? crewCategoryColors[value].active
