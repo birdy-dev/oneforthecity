@@ -1,3 +1,4 @@
+import "@fontsource-variable/manrope";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { cn } from "cn";
 import { MapPin, UsersRound } from "lucide-react";
@@ -49,10 +50,10 @@ function CrewsPage() {
   const crews = category ? allCrews.filter((crew) => crew.categories.includes(category)) : allCrews;
 
   return (
-    <main className="flex-auto py-12 sm:py-20 [html:has(&)]:[scrollbar-gutter:stable]">
+    <main className="flex-auto py-12 font-[Manrope_Variable,sans-serif] sm:py-20 [html:has(&)]:[scrollbar-gutter:stable]">
       <Container className="space-y-10">
         <header className="space-y-3 text-center">
-          <h1 className="font-display text-5xl font-semibold tracking-tighter text-blue-600 sm:text-6xl">
+          <h1 className="text-5xl font-semibold tracking-tighter text-blue-600 sm:text-6xl">
             CREWS REGISTERED
           </h1>
           <p className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-slate-300 px-5 py-2 text-slate-700">
