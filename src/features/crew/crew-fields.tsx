@@ -90,7 +90,7 @@ export function Field({
   };
   return (
     <div className="space-y-1">
-      <Label htmlFor={inputId} className="block text-sm font-medium text-slate-800">
+      <Label htmlFor={inputId} className="block text-base font-medium text-slate-800">
         {label}
         {required && (
           <span aria-hidden="true" className="ml-1 text-ui-destructive">
@@ -132,7 +132,7 @@ export function CrewManagerEmailField({
 
   return (
     <div className="space-y-1">
-      <Label htmlFor={inputId} className="block cursor-auto text-sm font-medium text-slate-800">
+      <Label htmlFor={inputId} className="block cursor-auto text-base font-medium text-slate-800">
         Crew manager email
       </Label>
       <div className="relative">
@@ -166,7 +166,7 @@ export function CrewCodeField({ field, disabled }: { field: TextField; disabled?
 
   return (
     <div className="space-y-1">
-      <Label htmlFor={inputId} className="block text-sm font-medium text-slate-800">
+      <Label htmlFor={inputId} className="block text-base font-medium text-slate-800">
         We sent a 6-digit code to your email
         <span aria-hidden="true" className="ml-1 text-ui-destructive">
           *
@@ -203,7 +203,7 @@ export function CrewBioField({ field }: { field: TextField }) {
   const error = fieldError(field);
   return (
     <div className="space-y-1">
-      <Label htmlFor={inputId} className="block text-sm font-medium text-slate-800">
+      <Label htmlFor={inputId} className="block text-base font-medium text-slate-800">
         Crew bio
       </Label>
       <Textarea

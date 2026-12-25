@@ -6,10 +6,10 @@ import { toast } from "sonner";
 
 import { Card, CardBody, CardHeader } from "@/src/components/blocks/card";
 import { Container } from "@/src/components/blocks/container";
-import { Badge, badgeStyles } from "@/src/components/ui/badge";
+import { badgeStyles } from "@/src/components/ui/badge";
 import { Button } from "@/src/components/ui/button";
 import { HelpPopover } from "@/src/components/ui/help-popover";
-import { crewCategoryLabels } from "@/src/features/crew/crew-categories";
+import { CrewCategoryBadge } from "@/src/features/crew/crew-category-badge";
 import { maxManagedCrews } from "@/src/features/crew/crew-limits";
 import { CreateCrewDialog } from "@/src/features/crew/manage-crews/create-crew-dialog";
 import { listCrewFn } from "@/src/features/crew/manage-crews/list-crew.fn";
@@ -59,7 +59,7 @@ function ManagerPage() {
       <Container className="max-w-lg space-y-6 text-slate-900">
         <Card>
           <CardHeader className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <h1 className="text-sm font-medium text-slate-900">Manager account</h1>
+            <h1 className="text-base font-semibold text-slate-900">Manager account</h1>
             <div className="-my-1 ml-auto flex items-center gap-1">
               <EditManagerNameDialog name={manager.name} disabled={signingOut} />
               <Menu.Root>
@@ -101,7 +101,7 @@ function ManagerPage() {
         <Card>
           <CardHeader className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-sm font-medium text-slate-900">Crews you manage</h2>
+              <h2 className="text-base font-semibold text-slate-900">Crews you manage</h2>
               <HelpPopover
                 label="Crew management limit"
                 trigger={
@@ -145,7 +145,7 @@ function ManagerPage() {
                           )}
                         </span>
                         {categories.map((category) => (
-                          <Badge key={category}>{crewCategoryLabels[category]}</Badge>
+                          <CrewCategoryBadge key={category} category={category} />
                         ))}
                       </span>
                       <span className="flex shrink-0 items-center gap-3 text-slate-600">

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "@fontsource-variable/dm-sans";
 @import "@fontsource-variable/inter";
+@import "@fontsource-variable/manrope";
 
 @plugin "@headlessui/tailwindcss";
 
@@ -32,6 +33,16 @@
 }
 
 @theme {
+  /* Brown for breaking categories. Tailwind has no brown palette. */
+  --color-brown-50: oklch(0.97 0.016 65);
+  --color-brown-100: oklch(0.92 0.034 60);
+  --color-brown-600: oklch(0.5 0.075 52);
+  --color-brown-700: oklch(0.44 0.075 50);
+  --color-brown-800: oklch(0.38 0.07 50);
+
+  /* The blue from the official logo. */
+  --color-oftc-blue: #1c458f;
+
   --text-*: initial;
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
@@ -67,6 +78,15 @@
   --font-display: var(--font-dm-sans);
 
   --container-2xl: 40rem;
+}
+
+/* Pages for Vol. 7 crew registration and the store use Manrope. */
+@layer base {
+  html[data-font="manrope"] {
+    --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+    --font-display: var(--font-sans);
+    font-family: var(--font-sans);
+  }
 }
 
 /*

@@ -67,9 +67,15 @@ function RootLayout() {
   const isVolumeSevenPage = useMatches({
     select: (matches) => matches.some(({ routeId }) => routeId.startsWith("/2027/")),
   });
+  const isStorePage = useMatch({ from: "/store", shouldThrow: false });
+  const usesManrope = isVolumeSevenPage || isManagerPage || isCrewAuthPage || isStorePage;
 
   return (
-    <html lang="en" className="h-full bg-white antialiased">
+    <html
+      lang="en"
+      className="h-full bg-white antialiased"
+      data-font={usesManrope ? "manrope" : undefined}
+    >
       <head>
         <HeadContent />
       </head>

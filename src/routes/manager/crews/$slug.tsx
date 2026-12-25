@@ -64,7 +64,7 @@ function CrewPage() {
         </div>
         <Card as="article">
           <CardHeader className="flex items-start justify-between gap-3">
-            <h1 className="min-w-0 font-display text-[1.75rem] leading-tight font-semibold tracking-tight wrap-break-word sm:text-[1.875rem]">
+            <h1 className="min-w-0 font-display text-[2rem] leading-tight font-semibold tracking-tight wrap-break-word sm:text-[2.25rem]">
               {crew.name}
             </h1>
             <EditCrewDialog key={crew.slug} crew={crew} />
@@ -91,7 +91,7 @@ function CrewPage() {
         <Card>
           <CardHeader className="space-y-1">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-              <h2 className="text-sm font-medium text-slate-900">Battle registration</h2>
+              <h2 className="text-base font-semibold text-slate-900">Battle registration</h2>
               {registered && (
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-blue-700">
                   <BadgeCheck size={18} className="fill-blue-600 text-white" aria-hidden="true" />

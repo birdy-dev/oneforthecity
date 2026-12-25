@@ -19,8 +19,8 @@ function VolumeSeven() {
   return (
     <main className="flex-auto py-12 sm:py-20">
       <Container className="space-y-6 text-center">
-        <h1 className="font-display text-5xl font-semibold tracking-tighter text-blue-600 sm:text-7xl">
-          ONE FOR THE CITY VOL. 7
+        <h1 className="font-display text-5xl font-extrabold tracking-tighter text-slate-950 sm:text-7xl">
+          ONE FOR THE CITY <span className="text-oftc-blue">VOL. 7</span>
         </h1>
         <p className="text-lg text-slate-600">
           <time dateTime="2027-06-25">June 25</time>-<time dateTime="2027-06-27">27, 2027</time>
