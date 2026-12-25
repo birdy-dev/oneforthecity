@@ -71,56 +71,61 @@ function CrewsPage() {
           <p className="text-center text-lg text-slate-600">No crews registered yet.</p>
         )}
         {allCrews.length > 0 && <CategoryFilter crews={allCrews} active={category} />}
-        {allCrews.length > 0 && crews.length === 0 && (
-          <p className="text-center text-slate-600">No crews in this category yet.</p>
-        )}
-        {crews.length > 0 && (
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {crews.map((crew) => {
-              const location = [crew.city, crew.country].filter(Boolean).join(", ");
-              return (
-                <li
-                  key={crew.slug}
-                  className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
-                >
-                  <div className="flex items-start gap-3">
-                    <CrewAvatar name={crew.name} />
-                    <div className="min-w-0 space-y-1">
-                      <h2 className="text-lg font-semibold wrap-break-word text-slate-900">
-                        {crew.name}
-                      </h2>
-                      {location && (
-                        <p className="flex items-center gap-1 text-sm text-slate-600">
-                          <MapPin size={14} className="shrink-0" aria-hidden="true" />
-                          {location}
-                        </p>
+        {allCrews.length > 0 && (
+          // Keep the page height steady so switching filters doesn't make it jump.
+          <div className="min-h-[70vh]">
+            {crews.length === 0 && (
+              <p className="text-center text-slate-600">No crews in this category yet.</p>
+            )}
+            {crews.length > 0 && (
+              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {crews.map((crew) => {
+                  const location = [crew.city, crew.country].filter(Boolean).join(", ");
+                  return (
+                    <li
+                      key={crew.slug}
+                      className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-xs"
+                    >
+                      <div className="flex items-start gap-3">
+                        <CrewAvatar name={crew.name} />
+                        <div className="min-w-0 space-y-1">
+                          <h2 className="text-lg font-semibold wrap-break-word text-slate-900">
+                            {crew.name}
+                          </h2>
+                          {location && (
+                            <p className="flex items-center gap-1 text-sm text-slate-600">
+                              <MapPin size={14} className="shrink-0" aria-hidden="true" />
+                              {location}
+                            </p>
+                          )}
+                          {normalizeInstagramHandle(crew.instagram) ? (
+                            <InstagramLink handle={crew.instagram} className="text-sm" />
+                          ) : (
+                            <p className="text-sm text-slate-400">No Instagram</p>
+                          )}
+                        </div>
+                      </div>
+                      {crew.categories.length > 0 && (
+                        <ul className="flex flex-wrap gap-1.5" aria-label="Categories">
+                          {crew.categories.map((category) => (
+                            <li key={category}>
+                              <Badge className={crewCategoryColors[category].badge}>
+                                {crewCategoryLabels[category]}
+                              </Badge>
+                            </li>
+                          ))}
+                        </ul>
                       )}
-                      {normalizeInstagramHandle(crew.instagram) ? (
-                        <InstagramLink handle={crew.instagram} className="text-sm" />
-                      ) : (
-                        <p className="text-sm text-slate-400">No Instagram</p>
-                      )}
-                    </div>
-                  </div>
-                  {crew.categories.length > 0 && (
-                    <ul className="flex flex-wrap gap-1.5" aria-label="Categories">
-                      {crew.categories.map((category) => (
-                        <li key={category}>
-                          <Badge className={crewCategoryColors[category].badge}>
-                            {crewCategoryLabels[category]}
-                          </Badge>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <p className="mt-auto flex items-center gap-1 text-sm text-slate-600 tabular-nums">
-                    <UsersRound size={14} aria-hidden="true" />
-                    {crew.memberCount} {crew.memberCount === 1 ? "member" : "members"}
-                  </p>
-                </li>
-              );
-            })}
-          </ul>
+                      <p className="mt-auto flex items-center gap-1 text-sm text-slate-600 tabular-nums">
+                        <UsersRound size={14} aria-hidden="true" />
+                        {crew.memberCount} {crew.memberCount === 1 ? "member" : "members"}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         )}
       </Container>
     </main>
@@ -164,6 +169,7 @@ function CategoryFilter({
                 )}
               >
                 {value && (
+                resetScroll={false}
                   <span
                     aria-hidden="true"
                     className={cn(
