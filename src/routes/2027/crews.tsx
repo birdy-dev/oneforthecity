@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { CalendarDays, MapPin, UsersRound } from "lucide-react";
+import { MapPin, UsersRound } from "lucide-react";
 import { z } from "zod";
 
 import { Container } from "@/src/components/blocks/container";
@@ -56,19 +56,13 @@ function CrewsPage() {
             CREWS REGISTERED
           </h1>
           <p className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-slate-300 px-5 py-2 text-slate-700">
-            <span className="flex items-center gap-1.5">
-              <CalendarDays size={16} className="shrink-0 text-blue-600" aria-hidden="true" />
-              <span>
-                <time dateTime="2027-06-25">June 25</time>-
-                <time dateTime="2027-06-27">27, 2027</time>
-              </span>
-            </span>
+            <span className="font-semibold tracking-wide">ONE FOR THE CITY VOL. 7</span>
             <span aria-hidden="true" className="text-slate-300">
               |
             </span>
             <span className="flex items-center gap-1.5">
               <MapPin size={16} className="shrink-0 text-blue-600" aria-hidden="true" />
-              Edmonton, Canada
+              Pawn Shop Live
             </span>
           </p>
         </header>
