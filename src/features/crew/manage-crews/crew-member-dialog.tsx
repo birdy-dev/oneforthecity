@@ -164,9 +164,9 @@ export function CrewMemberDialog({
               <DialogFooter>
                 {member && (
                   <Button
-                    variant="ghost"
+                    variant="destructiveGhost"
                     size="icon"
-                    className="mr-auto text-red-700 hover:bg-red-50"
+                    className="mr-auto"
                     aria-label="Delete member"
                     aria-busy={deleting}
                     disabled={isSubmitting || deleting}

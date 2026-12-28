@@ -1,11 +1,13 @@
 import "@fontsource-variable/manrope";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { cn } from "cn";
 import { MapPin, UsersRound } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { z } from "zod";
 
 import { Container } from "@/src/components/blocks/container";
 import { Badge } from "@/src/components/ui/badge";
+import { ButtonLink } from "@/src/components/ui/button";
 import { normalizeInstagramHandle } from "@/src/components/ui/instagram/instagram-handle";
 import type { CrewCategory } from "@/src/features/crew/crew-categories";
 import {
@@ -85,7 +87,7 @@ function CrewsPage() {
               <p className="text-center text-slate-600">No crews in this category yet.</p>
             )}
             {crews.length > 0 && (
-              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {crews.map((crew) => (
                   <li key={crew.slug}>
                     <CrewCard crew={crew} />
@@ -123,18 +125,19 @@ function CategoryFilter({
           const isActive = value === active;
           return (
             <li key={label}>
-              <Link
+              <ButtonLink
+                variant="filter"
+                size="compact"
                 to="/2027/crews"
                 search={value ? { category: value } : {}}
                 activeOptions={{ exact: true }}
                 resetScroll={false}
                 className={cn(
-                  "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-4 text-sm font-semibold focus-visible:ring-[3px] focus-visible:ring-ui-ring focus-visible:outline-hidden",
-                  isActive
-                    ? value
+                  !isActive && "hover:bg-slate-50",
+                  isActive &&
+                    (value
                       ? crewCategoryColors[value].active
-                      : "border-[#111111] bg-[#111111] text-white"
-                    : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50",
+                      : "border-[#111111] bg-[#111111] text-white"),
                 )}
               >
                 {value && (
@@ -161,7 +164,7 @@ function CategoryFilter({
                 >
                   {count}
                 </span>
-              </Link>
+              </ButtonLink>
             </li>
           );
         })}
@@ -204,12 +207,10 @@ function CrewCard({ crew }: { crew: PublicCrew }) {
     <>
       <div className="flex items-start gap-3">
         <CrewAvatar name={crew.name} />
-        <div className="min-w-0 space-y-1">
-          <h2 className="text-lg font-semibold wrap-break-word text-[#111111]">
-            {username ? <NameWithIcon name={crew.name} /> : crew.name}
-          </h2>
+        <div className="min-w-0 flex-1 space-y-1">
+          <CrewName name={crew.name} showIcon={Boolean(username)} />
           {location && (
-            <p className="flex items-center gap-1 text-sm text-slate-600">
+            <p className="flex items-center gap-1 text-sm wrap-anywhere text-slate-600">
               <MapPin size={14} className="shrink-0" aria-hidden="true" />
               {location}
             </p>
@@ -253,17 +254,40 @@ function CrewCard({ crew }: { crew: PublicCrew }) {
   );
 }
 
-// Keep the icon on the same line as the last word, so it never wraps alone.
-function NameWithIcon({ name }: { name: string }) {
+function CrewName({ name, showIcon }: { name: string; showIcon: boolean }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    const element = heading.current;
+    if (!element) return;
+
+    // Measure at the default size, then wrap anything still too long at the smaller size.
+    const fit = () => {
+      element.removeAttribute("data-compact");
+      element.style.whiteSpace = "nowrap";
+      element.toggleAttribute("data-compact", element.scrollWidth > element.clientWidth);
+      element.style.whiteSpace = "";
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(element);
+    void document.fonts.ready.then(fit);
+    return () => observer.disconnect();
+  }, [name, showIcon]);
+
   const lastSpace = name.lastIndexOf(" ");
   return (
-    <>
+    <h2
+      ref={heading}
+      className="text-lg font-semibold wrap-anywhere text-[#111111] data-compact:text-sm"
+    >
       {name.slice(0, lastSpace + 1)}
-      <span className="whitespace-nowrap">
+      <span className="inline-block max-w-full align-top">
         {name.slice(lastSpace + 1)}
-        <InstagramIcon className="ml-1.5 inline-block size-4 align-[-2px] text-slate-400" />
+        {showIcon && (
+          <InstagramIcon className="ml-1.5 inline-block size-4 align-[-2px] text-slate-400" />
+        )}
       </span>
-    </>
+    </h2>
   );
 }
 

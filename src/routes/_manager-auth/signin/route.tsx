@@ -7,5 +7,5 @@ export const Route = createFileRoute("/_manager-auth/signin")({
     const crewId = idInput.safeParse(search.crewId);
     return crewId.success ? { crewId: crewId.data } : {};
   },
-  head: () => ({ meta: [{ title: "Sign in | One for the City" }] }),
+  head: () => ({ meta: [{ title: "Crew manager Sign in | One for the City" }] }),
 });

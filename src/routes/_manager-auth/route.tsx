@@ -3,6 +3,7 @@ import { Minus, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Container } from "@/src/components/blocks/container";
+import { maxCrewCategories } from "@/src/features/crew/crew-categories";
 import { listCrewFn } from "@/src/features/crew/manage-crews/list-crew.fn";
 
 export const Route = createFileRoute("/_manager-auth")({
@@ -32,6 +33,11 @@ function AuthLayout() {
           <CrewQuestion question="How do I register for Vol. 7?">
             Create a crew manager account and build your crew lineup. Then choose your battle
             categories and submit your registration.
+          </CrewQuestion>
+          <CrewQuestion question="What battle categories are there?">
+            Crews can enter Breaking, Open Style, U16 Breaking, and U16 Open Style. For either U16
+            category, every crew member must be under 16 on June 25, 2027. Each crew can enter up to{" "}
+            <strong>{maxCrewCategories} battle categories</strong>.
           </CrewQuestion>
           <CrewQuestion question="Who should register the crew?">
             Choose one person to be your crew contact and register the crew. If your crew is already

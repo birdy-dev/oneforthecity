@@ -179,9 +179,9 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
 
     await page.getByRole("link", { name: "Your crews" }).click();
     await expect(page.getByText(email, { exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: new RegExp(crewName) })).toHaveAccessibleName(
-      /\b10 members$/,
-    );
+    await expect(
+      page.getByRole("main").getByRole("link", { name: new RegExp(crewName) }),
+    ).toHaveAccessibleName(/\b10 members$/);
   });
 
   await test.step("Edit the manager name and verify it persists", async () => {
@@ -204,7 +204,10 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
   });
 
   await test.step("The emailed link follows a crew rename", async () => {
-    await page.getByRole("link", { name: new RegExp(crewName) }).click();
+    await page
+      .getByRole("main")
+      .getByRole("link", { name: new RegExp(crewName) })
+      .click();
     await page.getByRole("button", { name: "Edit", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Edit crew details" });
     await dialog.getByLabel("Crew name").fill(renamedCrew);
@@ -243,5 +246,37 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
     await dialog.getByRole("button", { name: "Withdraw registration" }).click();
     await expect(page.getByRole("button", { name: "Register to battle" })).toBeVisible();
     await expect(publicCrews).toHaveCount(0);
+  });
+
+  await test.step("The header replaces the single crew link with a menu when a second crew is added", async () => {
+    const header = page.getByRole("navigation", { name: "Crew navigation" });
+    const switcher = header.getByRole("button", { name: "Switch crew" });
+    const secondCrew = `Another crew ${id}`;
+    await header.getByRole("link", { name: /Manager account for/ }).click();
+    await expect(header.getByRole("link", { name: renamedCrew, exact: true })).toBeVisible();
+    await expect(switcher).toHaveCount(0);
+    await page.getByRole("button", { name: "Add a crew" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add a crew" });
+    await dialog.getByLabel("Crew name").fill(secondCrew);
+    await dialog.getByRole("button", { name: "Add crew" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(switcher).toBeVisible();
+    const crewLinks = header.locator('a[href^="/manager/crews/"]');
+    await expect(crewLinks).toHaveCount(0);
+    await page.goto("/2027/crews");
+    await switcher.click();
+    await expect(page.getByRole("menuitem", { name: renamedCrew })).toHaveAccessibleName(
+      /10 members$/,
+    );
+    await expect(page.getByRole("menuitem", { name: secondCrew })).toHaveAccessibleName(
+      /0 members$/,
+    );
+    await page.getByRole("menuitem", { name: secondCrew }).click();
+    await expect(page.getByRole("menu")).toBeHidden();
+    await expect(page.getByRole("heading", { name: secondCrew })).toBeVisible();
+    await expect(crewLinks).toHaveCount(0);
+    await switcher.press("Enter");
+    await page.getByRole("menuitem", { name: renamedCrew }).press("Enter");
+    await expect(page.getByRole("heading", { name: renamedCrew })).toBeVisible();
   });
 });

@@ -1,0 +1,19 @@
+{
+  "title": "One for the City",
+  "volume": "Vol. 7",
+  "location": "Edmonton, Canada",
+  "venue": "Pawn Shop Live",
+  "mapUrl": "https://maps.app.goo.gl/QBQXbtx7p1x4xKxE7",
+  "venueDetails": {
+    "address": "6240 99 St NW, Edmonton, AB"
+  },
+  "description": "Breaking and Open Style crew battles",
+  "heroSubtitle": "Breaking and Open Style crew battles and workshops",
+  "lineup": [
+    { "role": "Judges", "names": [] },
+    { "role": "DJs", "names": [] },
+    { "role": "MCs", "names": [] }
+  ],
+  "instagram": "https://www.instagram.com/oneforthecity",
+  "youtube": "https://www.youtube.com/@oneforthecity"
+}

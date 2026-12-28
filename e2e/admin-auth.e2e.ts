@@ -59,7 +59,7 @@ test("admin uses browser Basic Auth and logout clears cookies and cached credent
   const logout = await logoutResponse;
   expect(logout.status()).toBe(303);
   expect(await logout.headerValue("clear-site-data")).toBe('"cookies"');
-  await expect(page).toHaveURL(/\/2026\/?$/);
+  await expect(page).toHaveURL(/\/2027\/?$/);
 
   const cookieNames = (await context.cookies()).map(({ name }) => name);
   expect(cookieNames).not.toContain("oftc_store_admin_auth");
