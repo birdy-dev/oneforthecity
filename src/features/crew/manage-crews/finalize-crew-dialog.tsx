@@ -31,10 +31,12 @@ export function FinalizeCrewDialog({
   slug,
   memberCount,
   u16Eligible,
+  onRegistered,
 }: {
   slug: string;
   memberCount: number;
   u16Eligible: boolean;
+  onRegistered: () => void;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -65,6 +67,7 @@ export function FinalizeCrewDialog({
       }
       setOpen(false);
       await router.invalidate({ sync: true });
+      onRegistered();
     } catch {
       setError("Could not finalize your crew. Please try again.");
     } finally {
