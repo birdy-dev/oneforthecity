@@ -1,5 +1,5 @@
 import { APIError, createAuthEndpoint, formCsrfMiddleware } from "better-auth/api";
-import { and, asc, between, eq, exists, gt, ne, notExists, sql } from "drizzle-orm";
+import { and, asc, between, eq, exists, gt, lt, ne, notExists, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { u16CrewEligibilityMessage } from "@/src/features/crew/crew-categories";
@@ -85,7 +85,11 @@ export function crewAuthPlugin(db: Db) {
     return and(eq(crewMember.id, id), exists(managedCrew));
   }
 
-  async function rejectCrewMemberMutation(slug: string, managerId: string): Promise<never> {
+  async function rejectCrewMemberMutation(
+    slug: string,
+    managerId: string,
+    action: "add" | "update" | "delete",
+  ): Promise<never> {
     const [existing] = await db
       .select({ status: crew.status })
       .from(crew)
@@ -94,6 +98,12 @@ export function crewAuthPlugin(db: Db) {
       throw new APIError("CONFLICT", {
         code: "CREW_LINEUP_LOCKED",
         message: "Withdraw your registration to edit your lineup.",
+      });
+    }
+    if (existing && action === "add") {
+      throw new APIError("CONFLICT", {
+        code: "CREW_FULL",
+        message: `A crew can have at most ${maxCrewMembers} members.`,
       });
     }
     throw new APIError("NOT_FOUND");
@@ -244,11 +254,11 @@ export function crewAuthPlugin(db: Db) {
                     under16: sql`${under16 ? 1 : 0}`.as("under_16"),
                   })
                   .from(crew)
-                  .where(managedDraftCrew(slug, managerId)),
+                  .where(and(managedDraftCrew(slug, managerId), lt(memberCount, maxCrewMembers))),
               )
               .returning({ id: crewMember.id }),
           );
-          if (!member) return rejectCrewMemberMutation(slug, managerId);
+          if (!member) return rejectCrewMemberMutation(slug, managerId, "add");
           return ctx.json(member);
         },
       ),
@@ -276,7 +286,7 @@ export function crewAuthPlugin(db: Db) {
               .where(managedDraftCrewMember(id, slug, managerId))
               .returning({ id: crewMember.id }),
           );
-          if (!member) return rejectCrewMemberMutation(slug, managerId);
+          if (!member) return rejectCrewMemberMutation(slug, managerId, "update");
           return ctx.json(member);
         },
       ),
@@ -297,7 +307,7 @@ export function crewAuthPlugin(db: Db) {
               .where(managedDraftCrewMember(id, slug, managerId))
               .returning({ id: crewMember.id }),
           );
-          if (!member) return rejectCrewMemberMutation(slug, managerId);
+          if (!member) return rejectCrewMemberMutation(slug, managerId, "delete");
           return ctx.json(member);
         },
       ),

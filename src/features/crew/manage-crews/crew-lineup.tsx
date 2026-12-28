@@ -43,7 +43,12 @@ export function CrewLineup({
           <CrewMemberDialog
             slug={slug}
             trigger={
-              <Button variant="ghost" size="sm" className="-my-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="-my-1"
+                disabled={members.length >= maxCrewMembers}
+              >
                 <Plus size="1em" aria-hidden="true" />
                 Add member
               </Button>

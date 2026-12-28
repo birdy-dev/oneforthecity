@@ -10,7 +10,7 @@ type MailDevMessage = {
   text?: string;
 };
 
-test("a new crew manager registers a six-member crew for Open Style and Breaking", async ({
+test("a new crew manager registers a ten-member crew for Open Style and Breaking", async ({
   page,
   request,
 }) => {
@@ -20,7 +20,18 @@ test("a new crew manager registers a six-member crew for Open Style and Breaking
   const crewName = `River City Crew ${id}`;
   const instagram = "rivercitycrew";
   const bio = "An Edmonton crew that trains in Breaking and Open Style.";
-  const firstNames = ["Alex", "Casey", "Jordan", "Morgan", "Riley", "Sam"];
+  const firstNames = [
+    "Alex",
+    "Casey",
+    "Jordan",
+    "Morgan",
+    "Riley",
+    "Sam",
+    "Jamie",
+    "Kai",
+    "Drew",
+    "Robin",
+  ];
 
   let manageUrl = "";
   let signInAvailableAt = 0;
@@ -86,7 +97,7 @@ test("a new crew manager registers a six-member crew for Open Style and Breaking
     await expect(page.getByText(bio)).toBeVisible();
   });
 
-  await test.step("Add six crew members", async () => {
+  await test.step("Add ten crew members", async () => {
     for (const firstName of firstNames) {
       await page.getByRole("button", { name: "Add member", exact: true }).click();
       const dialog = page.getByRole("dialog", { name: "Add crew member" });
@@ -96,7 +107,20 @@ test("a new crew manager registers a six-member crew for Open Style and Breaking
       await expect(dialog).toBeHidden();
       await expect(page.getByText(`${firstName} Dancer`, { exact: true })).toBeVisible();
     }
-    await expect(page.getByText("6/10 members")).toBeVisible();
+    await expect(page.getByText("10/10 members")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add member", exact: true })).toBeDisabled();
+  });
+
+  await test.step("Reject an eleventh member even if a stale client submits one", async () => {
+    const url = new URL(page.url());
+    const response = await page.request.post("/api/auth/add-crew-member", {
+      headers: { origin: url.origin },
+      data: { slug: url.pathname.split("/").at(-1), firstName: "Extra", lastName: "Dancer" },
+    });
+    expect(response.status()).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "CREW_FULL" });
+    await page.reload();
+    await expect(page.getByText("10/10 members")).toBeVisible();
   });
 
   await test.step("Submit both categories and confirm they were saved", async () => {
@@ -131,7 +155,7 @@ test("a new crew manager registers a six-member crew for Open Style and Breaking
     await page.getByRole("link", { name: "Your crews" }).click();
     await expect(page.getByText(email, { exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: new RegExp(crewName) })).toHaveAccessibleName(
-      /\b6 members$/,
+      /\b10 members$/,
     );
   });
 
