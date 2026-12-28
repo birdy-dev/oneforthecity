@@ -274,10 +274,12 @@ test("an admin creates, edits, registers, copies, transfers and deletes crews", 
   });
 
   await test.step("Delete the copy and keep the original", async () => {
-    await chooseAction(page, copyName, "Delete");
+    await page.getByRole("link", { name: copyName }).click();
+    await expect(page.getByRole("heading", { name: copyName, level: 1 })).toBeVisible();
+    await page.getByRole("button", { name: "Delete crew", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: `Delete ${copyName}?` });
     await dialog.getByRole("button", { name: "Permanently delete crew" }).click();
-    await expect(dialog).toBeHidden();
+    await expect(page).toHaveURL(/\/admin\/crews$/);
     await page.reload({ waitUntil: "networkidle" });
     await expect(page.getByRole("button", { name: `Actions for ${copyName}` })).toBeHidden();
     await expect(

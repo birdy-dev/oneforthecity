@@ -1,6 +1,6 @@
 import { Menu } from "@base-ui/react/menu";
 import { cn } from "cn";
-import { Copy, EllipsisVertical, Pencil, Send, Trash2, Undo2 } from "lucide-react";
+import { Copy, EllipsisVertical, Pencil, Send, Undo2 } from "lucide-react";
 
 import { Button } from "@/src/components/ui/button";
 import type { AdminCrew } from "@/src/routes/admin/crews/-components/admin-crew";
@@ -49,13 +49,6 @@ export function CrewActionsMenu({
                 Unregister
               </Menu.Item>
             )}
-            <Menu.Item
-              className={cn(menuItemStyles, "text-red-700")}
-              onClick={() => dialogs.remove(crew)}
-            >
-              <Trash2 size={14} aria-hidden="true" />
-              Delete
-            </Menu.Item>
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>

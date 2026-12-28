@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, BadgeCheck, Mail, MapPin } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Mail, MapPin, Trash2 } from "lucide-react";
 
 import { Card, CardBody, CardFooter, CardHeader } from "@/src/components/blocks/card";
 import { Container } from "@/src/components/blocks/container";
@@ -126,7 +126,7 @@ function AdminCrewPage() {
               <Badge>{crew.status === "submitted" ? "Finalized, no categories" : "Draft"}</Badge>
             )}
           </CardHeader>
-          <CardFooter>
+          <CardFooter className="space-y-2">
             {crew.status === "draft" ? (
               <Button variant="outline" className="w-full" onClick={() => dialogs.register(crew)}>
                 Register to battle
@@ -136,6 +136,10 @@ function AdminCrewPage() {
                 Withdraw registration
               </Button>
             )}
+            <Button variant="destructive" className="w-full" onClick={() => dialogs.remove(crew)}>
+              <Trash2 size="1em" aria-hidden="true" />
+              Delete crew
+            </Button>
           </CardFooter>
         </Card>
       </Container>
