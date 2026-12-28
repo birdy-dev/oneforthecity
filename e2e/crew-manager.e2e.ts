@@ -123,15 +123,35 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
     await expect(page.getByText("10/10 members")).toBeVisible();
   });
 
-  await test.step("Submit both categories and confirm they were saved", async () => {
+  const publicCrews = page.getByRole("link", {
+    name: "View all other registered crews",
+    exact: true,
+  });
+  const publicCrewsUrl = new URL("/2027/crews", page.url()).href;
+  const confirmation = page.getByRole("dialog", { name: "Registration confirmed" });
+
+  await test.step("Submit both categories and view the crew from the confirmation", async () => {
+    await expect(publicCrews).toHaveCount(0);
     await page.getByRole("button", { name: "Register to battle", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Register", exact: true });
     await dialog.getByRole("checkbox", { name: "Open Style", exact: true }).check();
     await dialog.getByRole("checkbox", { name: "Breaking", exact: true }).check();
     await dialog.getByRole("button", { name: "Submit registration" }).click();
 
+    await expect(
+      confirmation.getByText("Your crew has been registered. You should receive an email."),
+    ).toBeVisible();
+    await confirmation.getByRole("link", { name: "View all other registered crews" }).click();
+    await expect(page).toHaveURL(publicCrewsUrl);
+    await expect(page.getByRole("heading", { name: crewName, level: 2 })).toBeVisible();
+    await page.goBack();
+  });
+
+  await test.step("Verify the saved registration and persistent public crews button", async () => {
     const categories = page.getByRole("list", { name: "Registered categories" });
     await expect(categories).toBeVisible();
+    await expect(confirmation).toBeHidden();
+    await expect(publicCrews).toBeVisible();
     await page.reload();
     await expect(categories.getByRole("listitem")).toHaveCount(2);
     await expect(categories.getByText("Open Style", { exact: true })).toBeVisible();
@@ -148,9 +168,14 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
     const text = confirmations[0].text;
     manageUrl = text?.match(/https?:\/\/[^/\s]+\/manager\/crew\/[a-z0-9]{16}/)?.[0] ?? "";
     expect(new URL(manageUrl).origin).toBe(new URL(page.url()).origin);
-    expect(text).toContain(new URL("/2027/crews", page.url()).href);
+    expect(text).toContain(publicCrewsUrl);
     expect(text).toContain("Open Style");
     expect(text).toContain("Breaking");
+
+    await publicCrews.click();
+    await expect(page).toHaveURL(publicCrewsUrl);
+    await expect(page.getByRole("heading", { name: crewName, level: 2 })).toBeVisible();
+    await page.goBack();
 
     await page.getByRole("link", { name: "Your crews" }).click();
     await expect(page.getByText(email, { exact: true })).toBeVisible();
@@ -209,5 +234,14 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
     await expect(page).toHaveURL(/\/signin\/verify\?crewId=[a-z0-9]{16}$/);
     await enterVerificationCode(2);
     await expect(page.getByRole("heading", { name: renamedCrew })).toBeVisible();
+  });
+
+  await test.step("Hide the public crews button after withdrawal", async () => {
+    await expect(publicCrews).toBeVisible();
+    await page.getByRole("button", { name: "Withdraw registration" }).click();
+    const dialog = page.getByRole("dialog", { name: "Withdraw registration?" });
+    await dialog.getByRole("button", { name: "Withdraw registration" }).click();
+    await expect(page.getByRole("button", { name: "Register to battle" })).toBeVisible();
+    await expect(publicCrews).toHaveCount(0);
   });
 });

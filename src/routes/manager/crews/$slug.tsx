@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 
 import { Card, CardBody, CardFooter, CardHeader } from "@/src/components/blocks/card";
 import { Container } from "@/src/components/blocks/container";
-import { Button } from "@/src/components/ui/button";
+import { Button, ButtonLink } from "@/src/components/ui/button";
 import {
   DialogCancel,
   DialogContent,
@@ -44,6 +44,7 @@ export const Route = createFileRoute("/manager/crews/$slug")({
 
 function CrewPage() {
   const { crew, members } = Route.useLoaderData();
+  const [showConfirmation, setShowConfirmation] = useState(false);
   const location = [crew.city?.trim(), crew.country?.trim()].filter(Boolean).join(", ");
   const instagram = normalizeInstagramHandle(crew.instagram);
   const bio = crew.bio?.trim();
@@ -118,13 +119,41 @@ function CrewPage() {
                 key={crew.slug}
                 slug={crew.slug}
                 memberCount={members.length}
+                onRegistered={() => setShowConfirmation(true)}
                 u16Eligible={members.length > 0 && members.every((member) => member.under16)}
               />
             )}
           </CardFooter>
         </Card>
+        {registered && (
+          <>
+            <PublicCrewsButton />
+            <Dialog.Root open={showConfirmation} onOpenChange={setShowConfirmation}>
+              <DialogContent className="max-w-md">
+                <div className="space-y-2">
+                  <DialogTitle>Registration confirmed</DialogTitle>
+                  <DialogDescription>
+                    Your crew has been registered. You should receive an email.
+                  </DialogDescription>
+                </div>
+                <div className="space-y-2">
+                  <PublicCrewsButton />
+                  <DialogCancel className="w-full">Close</DialogCancel>
+                </div>
+              </DialogContent>
+            </Dialog.Root>
+          </>
+        )}
       </Container>
     </main>
+  );
+}
+
+function PublicCrewsButton() {
+  return (
+    <ButtonLink to="/2027/crews" size="lg" className="w-full py-3 text-center">
+      View all other registered crews
+    </ButtonLink>
   );
 }
 
