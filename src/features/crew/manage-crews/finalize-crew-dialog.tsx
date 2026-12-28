@@ -1,5 +1,4 @@
 import { Dialog } from "@base-ui/react/dialog";
-import { useRouter } from "@tanstack/react-router";
 import { Send } from "lucide-react";
 import { useState } from "react";
 
@@ -13,63 +12,45 @@ import {
   DialogTitle,
 } from "@/src/components/ui/dialog";
 import { FormError } from "@/src/components/ui/form-error";
+import type { CrewActionResult } from "@/src/features/crew/crew-action";
 import type { CrewCategory } from "@/src/features/crew/crew-categories";
-import {
-  crewCategories,
-  crewCategoryLabels,
-  maxCrewCategories,
-  u16CrewEligibilityMessage,
-} from "@/src/features/crew/crew-categories";
-import { CrewCheckboxCard } from "@/src/features/crew/crew-fields";
+import { maxCrewCategories } from "@/src/features/crew/crew-categories";
+import { CrewCategoryChoices, isCategoryEligible } from "@/src/features/crew/crew-category-choices";
 import { crewSizeRequirement, isCrewSizeEligible } from "@/src/features/crew/crew-limits";
 import { CrewSizePopover } from "@/src/features/crew/manage-crews/crew-size-popover";
-import { finalizeCrewFn } from "@/src/features/crew/manage-crews/finalize-crew.fn";
 
 const registerLabel = "Register to battle";
+const registerError = "Could not register the crew. Please try again.";
 
 export function FinalizeCrewDialog({
-  slug,
   memberCount,
   u16Eligible,
-  onRegistered,
+  action,
+  defaultOpen = false,
 }: {
-  slug: string;
   memberCount: number;
   u16Eligible: boolean;
-  onRegistered: () => void;
+  action: (categories: CrewCategory[]) => Promise<CrewActionResult>;
+  /** Opens right away and shows no trigger, for dialogs opened from a menu. */
+  defaultOpen?: boolean;
 }) {
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [selection, setSelection] = useState<CrewCategory[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const selected = selection.filter(isEligible);
+  const selected = selection.filter((category) => isCategoryEligible(category, u16Eligible));
   const sizeEligible = isCrewSizeEligible(memberCount);
-
-  function isEligible(category: CrewCategory) {
-    return u16Eligible || !category.startsWith("u16_");
-  }
 
   async function finalize() {
     if (submitting || !sizeEligible || selected.length === 0) return;
     setError("");
     setSubmitting(true);
     try {
-      const result = await finalizeCrewFn({ data: { slug, categories: selected } });
-      if (!result.ok) {
-        setError(
-          result.status === 401
-            ? "Your session expired. Sign in again to finalize your crew."
-            : result.message || "Could not finalize your crew. Please try again.",
-        );
-        if (result.status === 409) await router.invalidate({ sync: true });
-        return;
-      }
-      setOpen(false);
-      await router.invalidate({ sync: true });
-      onRegistered();
+      const result = await action(selected);
+      if (result.ok) setOpen(false);
+      else setError(result.message || registerError);
     } catch {
-      setError("Could not finalize your crew. Please try again.");
+      setError(registerError);
     } finally {
       setSubmitting(false);
     }
@@ -90,14 +71,15 @@ export function FinalizeCrewDialog({
         setOpen(nextOpen);
       }}
     >
-      {sizeEligible ? (
+      {!defaultOpen && sizeEligible && (
         <Dialog.Trigger
           disabled={submitting}
           render={<Button variant="outline" className="w-full" />}
         >
           {registerLabel}
         </Dialog.Trigger>
-      ) : (
+      )}
+      {!defaultOpen && !sizeEligible && (
         <CrewSizePopover
           trigger={
             <Button
@@ -130,33 +112,15 @@ export function FinalizeCrewDialog({
             void finalize();
           }}
         >
-          <div className="grid gap-2">
-            {crewCategories.map((category) => {
-              const checked = selected.includes(category);
-              return (
-                <CrewCheckboxCard
-                  key={category}
-                  checked={checked}
-                  disabled={
-                    submitting ||
-                    !isEligible(category) ||
-                    (!checked && selected.length === maxCrewCategories)
-                  }
-                  onCheckedChange={(nextChecked) => {
-                    setSelection(
-                      nextChecked
-                        ? [...selected, category]
-                        : selected.filter((choice) => choice !== category),
-                    );
-                    setError("");
-                  }}
-                >
-                  {crewCategoryLabels[category]}
-                </CrewCheckboxCard>
-              );
-            })}
-          </div>
-          {!u16Eligible && <p className="text-sm text-slate-600">{u16CrewEligibilityMessage}</p>}
+          <CrewCategoryChoices
+            selected={selected}
+            u16Eligible={u16Eligible}
+            disabled={submitting}
+            onChange={(categories) => {
+              setSelection(categories);
+              setError("");
+            }}
+          />
           <FormError message={error || (!sizeEligible ? crewSizeRequirement : undefined)} />
           <DialogFooter>
             <DialogCancel disabled={submitting} />

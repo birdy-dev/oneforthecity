@@ -17,6 +17,7 @@ export const getAdminCrewFn = createServerFn({ method: "GET" })
     const [[details], members] = await db.batch([
       db
         .select({
+          id: crew.id,
           slug: crew.slug,
           name: crew.name,
           city: crew.city,
@@ -25,6 +26,7 @@ export const getAdminCrewFn = createServerFn({ method: "GET" })
           bio: crew.bio,
           status: crew.status,
           categories: crew.categories,
+          managerId: crew.managerId,
           // Alias joined columns: D1 batch results are keyed by column name.
           managerName: sql<string>`${user.name}`.as("manager_name"),
           managerEmail: sql<string>`${user.email}`.as("manager_email"),

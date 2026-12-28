@@ -98,6 +98,8 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
   });
 
   await test.step("Add ten crew members", async () => {
+    // Saving the profile reloads the page, so wait until its buttons respond.
+    await page.waitForLoadState("networkidle");
     for (const firstName of firstNames) {
       await page.getByRole("button", { name: "Add member", exact: true }).click();
       const dialog = page.getByRole("dialog", { name: "Add crew member" });
@@ -208,12 +210,14 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
       .getByRole("main")
       .getByRole("link", { name: new RegExp(crewName) })
       .click();
+    // The manager page has its own Edit button.
+    await expect(page.getByRole("heading", { name: crewName })).toBeVisible();
     await page.getByRole("button", { name: "Edit", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Edit crew details" });
     await dialog.getByLabel("Crew name").fill(renamedCrew);
     await dialog.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("heading", { name: renamedCrew })).toBeVisible();
-    await page.goto(manageUrl);
+    await page.goto(manageUrl, { waitUntil: "networkidle" });
     await expect(page).toHaveURL(new URL(`/manager/crews/edmonton-crew-${id}`, manageUrl).href);
     await expect(page.getByRole("heading", { name: renamedCrew })).toBeVisible();
     await page.getByRole("link", { name: "Your crews" }).click();
@@ -226,7 +230,7 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
   });
 
   await test.step("Sign in from the same email link and return to the renamed crew", async () => {
-    await page.goto(manageUrl);
+    await page.goto(manageUrl, { waitUntil: "networkidle" });
     await expect(page).toHaveURL(/\/signin\?crewId=[a-z0-9]{16}$/);
     // The server suppresses new verification emails during the resend cooldown.
     await expect

@@ -1,5 +1,4 @@
 import { Dialog } from "@base-ui/react/dialog";
-import { useRouter } from "@tanstack/react-router";
 import { LockOpen } from "lucide-react";
 import { useRef, useState } from "react";
 
@@ -12,12 +11,22 @@ import {
   DialogTitle,
 } from "@/src/components/ui/dialog";
 import { FormError } from "@/src/components/ui/form-error";
-import { reopenCrewFn } from "@/src/features/crew/manage-crews/reopen-crew.fn";
+import type { CrewActionResult } from "@/src/features/crew/crew-action";
 
-export function ReopenCrewDialog({ slug }: { slug: string }) {
-  const router = useRouter();
+const withdrawError = "Could not withdraw the registration. Please try again.";
+
+export function ReopenCrewDialog({
+  description,
+  action,
+  defaultOpen = false,
+}: {
+  description: string;
+  action: () => Promise<CrewActionResult>;
+  /** Opens right away and shows no trigger, for dialogs opened from a menu. */
+  defaultOpen?: boolean;
+}) {
   const cancelRef = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [reopening, setReopening] = useState(false);
   const [error, setError] = useState("");
 
@@ -26,19 +35,11 @@ export function ReopenCrewDialog({ slug }: { slug: string }) {
     setReopening(true);
     setError("");
     try {
-      const result = await reopenCrewFn({ data: { slug } });
-      if (!result.ok) {
-        setError(
-          result.status === 401
-            ? "Your session expired. Sign in again to withdraw your registration."
-            : result.message || "Could not withdraw your registration. Please try again.",
-        );
-        return;
-      }
-      await router.invalidate({ sync: true });
-      setOpen(false);
+      const result = await action();
+      if (result.ok) setOpen(false);
+      else setError(result.message || withdrawError);
     } catch {
-      setError("Could not withdraw your registration. Please try again.");
+      setError(withdrawError);
     } finally {
       setReopening(false);
     }
@@ -56,17 +57,16 @@ export function ReopenCrewDialog({ slug }: { slug: string }) {
         setOpen(nextOpen);
       }}
     >
-      <Dialog.Trigger render={<Button variant="ghost" className="w-full" />}>
-        <LockOpen size="1em" aria-hidden="true" />
-        Withdraw registration
-      </Dialog.Trigger>
+      {!defaultOpen && (
+        <Dialog.Trigger render={<Button variant="ghost" className="w-full" />}>
+          <LockOpen size="1em" aria-hidden="true" />
+          Withdraw registration
+        </Dialog.Trigger>
+      )}
       <DialogContent initialFocus={cancelRef}>
         <div className="space-y-2">
           <DialogTitle>Withdraw registration?</DialogTitle>
-          <DialogDescription>
-            Your crew will give up its entries in all registered categories. To compete, edit your
-            lineup as needed, choose your categories, and submit your registration again.
-          </DialogDescription>
+          <DialogDescription className="wrap-break-word">{description}</DialogDescription>
         </div>
         <FormError message={error} />
         <DialogFooter>

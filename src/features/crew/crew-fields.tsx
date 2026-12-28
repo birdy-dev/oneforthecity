@@ -115,9 +115,11 @@ export function Field({
 export function CrewManagerEmailField({
   email,
   disabled,
+  changeLabel = "Change email",
   onChangeEmail,
 }: {
   email: string;
+  changeLabel?: string;
   disabled?: boolean;
   onChangeEmail?: () => void;
 }) {
@@ -125,8 +127,9 @@ export function CrewManagerEmailField({
   const changeProps = {
     variant: "ghost",
     size: "sm",
-    className: "absolute end-1 top-1/2 -translate-y-1/2 gap-1",
-    "aria-label": "Change email",
+    // Centered with margins: the pressed style of `Button` replaces any translate.
+    className: "absolute inset-y-0 end-1 my-auto h-8 gap-1",
+    "aria-label": changeLabel,
     disabled,
   } as const;
 
