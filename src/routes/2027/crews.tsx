@@ -77,6 +77,16 @@ function CrewsPage() {
             </a>
           </p>
         </header>
+        <div className="flex justify-center">
+          <ButtonLink
+            to="/onboard"
+            reloadDocument
+            size="lg"
+            className="min-h-14 rounded-xl border-0 bg-[#111111] px-14 text-lg font-semibold tracking-wide text-white uppercase hover:bg-[#111111]/85"
+          >
+            Register crew
+          </ButtonLink>
+        </div>
         {allCrews.length === 0 && (
           <p className="text-center text-lg text-slate-600">No crews registered yet.</p>
         )}
