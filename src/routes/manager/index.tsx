@@ -1,6 +1,6 @@
 import { Menu } from "@base-ui/react/menu";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { BadgeCheck, ChevronRight, EllipsisVertical, UserRound } from "lucide-react";
+import { BadgeCheck, ChevronRight, EllipsisVertical } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -11,6 +11,7 @@ import { Button } from "@/src/components/ui/button";
 import { HelpPopover } from "@/src/components/ui/help-popover";
 import { crewCategoryLabels } from "@/src/features/crew/crew-categories";
 import { maxManagedCrews } from "@/src/features/crew/crew-limits";
+import { CrewMemberCount } from "@/src/features/crew/crew-member-count";
 import { CreateCrewDialog } from "@/src/features/crew/manage-crews/create-crew-dialog";
 import { listCrewFn } from "@/src/features/crew/manage-crews/list-crew.fn";
 import { authClient } from "@/src/lib/auth/auth-client";
@@ -149,13 +150,7 @@ function ManagerPage() {
                         ))}
                       </span>
                       <span className="flex shrink-0 items-center gap-3 text-slate-600">
-                        <span className="flex items-center gap-1 text-xs tabular-nums">
-                          <UserRound size={14} aria-hidden="true" />
-                          {memberCount}
-                          <span className="sr-only">
-                            {memberCount === 1 ? " member" : " members"}
-                          </span>
-                        </span>
+                        <CrewMemberCount count={memberCount} />
                         <ChevronRight size={16} aria-hidden="true" />
                       </span>
                     </Link>

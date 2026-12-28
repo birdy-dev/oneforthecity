@@ -52,7 +52,7 @@ function SignInEmail() {
 
   return (
     <>
-      <AuthTitle>Sign in</AuthTitle>
+      <AuthTitle>Crew manager Sign in</AuthTitle>
       <form
         aria-busy={busy}
         noValidate

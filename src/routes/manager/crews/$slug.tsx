@@ -320,7 +320,7 @@ function DeleteCrewDialog({ id, name, disabled }: { id: string; name: string; di
     >
       <Dialog.Trigger
         disabled={disabled}
-        render={<Button variant="ghost" className="mr-auto text-red-700 hover:bg-red-50" />}
+        render={<Button variant="destructiveGhost" className="mr-auto" />}
       >
         <Trash2 size="1em" aria-hidden="true" />
         Delete crew
@@ -336,7 +336,7 @@ function DeleteCrewDialog({ id, name, disabled }: { id: string; name: string; di
         <DialogFooter>
           <DialogCancel ref={cancelRef} disabled={deleting} />
           <Button
-            className="bg-red-700 text-white hover:bg-red-800"
+            variant="destructive"
             disabled={deleting}
             aria-busy={deleting}
             onClick={() => void deleteCrew()}
