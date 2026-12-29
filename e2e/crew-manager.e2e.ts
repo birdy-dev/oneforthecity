@@ -290,9 +290,8 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
     await page.getByRole("link", { name: "Your crews" }).click();
   });
 
-  await test.step("Sign out from the account actions menu", async () => {
-    await page.getByRole("button", { name: "Manager account actions" }).press("Enter");
-    await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await test.step("Sign out from the manager account", async () => {
+    await page.getByRole("button", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/signin$/);
     const register = page.getByRole("link", { name: "Register as a crew manager", exact: true });
     await expect(register).toBeVisible();
