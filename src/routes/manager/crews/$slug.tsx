@@ -1,8 +1,8 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useForm } from "@tanstack/react-form";
 import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
-import { ArrowLeft, BadgeCheck, MapPin, Pencil, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { ArrowLeft, BadgeCheck, MapPin, Pencil } from "lucide-react";
+import { useState } from "react";
 
 import { Card, CardBody, CardFooter, CardHeader } from "@/src/components/blocks/card";
 import { Container } from "@/src/components/blocks/container";
@@ -17,15 +17,22 @@ import {
 import { FormError } from "@/src/components/ui/form-error";
 import { normalizeInstagramHandle } from "@/src/components/ui/instagram/instagram-handle";
 import { InstagramLink } from "@/src/components/ui/instagram/instagram-link";
+import type { CrewActionResult } from "@/src/features/crew/crew-action";
 import { CrewCategoryList } from "@/src/features/crew/crew-category-list";
 import { CrewBioField, Field } from "@/src/features/crew/crew-fields";
 import { crewDetailsFormInput, crewNameInput } from "@/src/features/crew/crew-validation";
+import { addCrewMemberFn } from "@/src/features/crew/manage-crews/add-crew-member.fn";
+import { ConfirmCrewDialog } from "@/src/features/crew/manage-crews/confirm-crew-dialog";
 import { CrewLineup } from "@/src/features/crew/manage-crews/crew-lineup";
+import { deleteCrewMemberFn } from "@/src/features/crew/manage-crews/delete-crew-member.fn";
 import { deleteCrewFn } from "@/src/features/crew/manage-crews/delete-crew.fn";
 import { FinalizeCrewDialog } from "@/src/features/crew/manage-crews/finalize-crew-dialog";
+import { finalizeCrewFn } from "@/src/features/crew/manage-crews/finalize-crew.fn";
 import { getCrewFn } from "@/src/features/crew/manage-crews/get-crew.fn";
-import { ReopenCrewDialog } from "@/src/features/crew/manage-crews/reopen-crew-dialog";
+import { reopenCrewFn } from "@/src/features/crew/manage-crews/reopen-crew.fn";
 import { saveCrewFn } from "@/src/features/crew/manage-crews/save-crew.fn";
+import { updateCrewMemberFn } from "@/src/features/crew/manage-crews/update-crew-member.fn";
+import { useManagerAction } from "@/src/features/crew/manage-crews/use-manager-action";
 
 export const Route = createFileRoute("/manager/crews/$slug")({
   loader: async ({ params }) => {
@@ -44,6 +51,8 @@ export const Route = createFileRoute("/manager/crews/$slug")({
 
 function CrewPage() {
   const { crew, members } = Route.useLoaderData();
+  const { slug } = crew;
+  const runAction = useManagerAction();
   const [showConfirmation, setShowConfirmation] = useState(false);
   const location = [crew.city?.trim(), crew.country?.trim()].filter(Boolean).join(", ");
   const instagram = normalizeInstagramHandle(crew.instagram);
@@ -88,7 +97,31 @@ function CrewPage() {
             )}
           </CardBody>
         </Card>
-        <CrewLineup key={crew.slug} slug={crew.slug} members={members} locked={submitted} />
+        <CrewLineup
+          key={slug}
+          members={members}
+          lockedHint={
+            submitted ? "To edit your lineup, withdraw your registration first." : undefined
+          }
+          actions={
+            submitted
+              ? undefined
+              : {
+                  save: (values, id) =>
+                    id
+                      ? runAction(
+                          updateCrewMemberFn({ data: { ...values, slug, id } }),
+                          "save the crew member",
+                        )
+                      : runAction(
+                          addCrewMemberFn({ data: { ...values, slug } }),
+                          "add the crew member",
+                        ),
+                  remove: (id) =>
+                    runAction(deleteCrewMemberFn({ data: { slug, id } }), "delete a crew member"),
+                }
+          }
+        />
         <Card>
           <CardHeader className="space-y-1">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -113,14 +146,28 @@ function CrewPage() {
           )}
           <CardFooter>
             {submitted ? (
-              <ReopenCrewDialog key={crew.slug} slug={crew.slug} />
+              <ConfirmCrewDialog
+                key={slug}
+                intent="unregister"
+                name={crew.name}
+                action={() =>
+                  runAction(reopenCrewFn({ data: { slug } }), "withdraw your registration")
+                }
+              />
             ) : (
               <FinalizeCrewDialog
-                key={crew.slug}
-                slug={crew.slug}
+                key={slug}
                 memberCount={members.length}
-                onRegistered={() => setShowConfirmation(true)}
                 u16Eligible={members.length > 0 && members.every((member) => member.under16)}
+                action={async (categories) => {
+                  const result = await runAction(
+                    finalizeCrewFn({ data: { slug, categories } }),
+                    "finalize your crew",
+                    [409],
+                  );
+                  if (result.ok) setShowConfirmation(true);
+                  return result;
+                }}
               />
             )}
           </CardFooter>
@@ -161,6 +208,17 @@ function EditCrewDialog({ crew }: { crew: ReturnType<typeof Route.useLoaderData>
   const navigate = Route.useNavigate();
   const [open, setOpen] = useState(false);
   const [saveError, setSaveError] = useState<string>();
+
+  async function deleteCrew(): Promise<CrewActionResult> {
+    const result = await deleteCrewFn({ data: { id: crew.id } });
+    if (!result.ok && result.status === 401) {
+      return { ...result, message: "Your session expired. Sign in again to delete the crew." };
+    }
+    if (!result.ok && result.status !== 404) return result;
+    await navigate({ to: "/manager", reloadDocument: true, replace: true });
+    return { ok: true };
+  }
+
   const form = useForm({
     defaultValues: {
       name: crew.name,
@@ -259,7 +317,12 @@ function EditCrewDialog({ crew }: { crew: ReturnType<typeof Route.useLoaderData>
             {(isSubmitting) => (
               <DialogFooter>
                 {crew.managedCrewCount > 1 && (
-                  <DeleteCrewDialog id={crew.id} name={crew.name} disabled={isSubmitting} />
+                  <ConfirmCrewDialog
+                    intent="delete"
+                    name={crew.name}
+                    action={deleteCrew}
+                    disabled={isSubmitting}
+                  />
                 )}
                 <div className="ml-auto flex gap-2">
                   <DialogCancel disabled={isSubmitting} />
@@ -271,79 +334,6 @@ function EditCrewDialog({ crew }: { crew: ReturnType<typeof Route.useLoaderData>
             )}
           </form.Subscribe>
         </form>
-      </DialogContent>
-    </Dialog.Root>
-  );
-}
-
-function DeleteCrewDialog({ id, name, disabled }: { id: string; name: string; disabled: boolean }) {
-  const navigate = Route.useNavigate();
-  const cancelRef = useRef<HTMLButtonElement>(null);
-  const [deleting, setDeleting] = useState(false);
-  const [error, setError] = useState("");
-
-  async function deleteCrew() {
-    if (deleting) return;
-    setDeleting(true);
-    setError("");
-    try {
-      const result = await deleteCrewFn({ data: { id } });
-      if (!result.ok && result.status !== 404) {
-        setError(
-          result.status === 401
-            ? "Your session expired. Sign in again to delete the crew."
-            : result.message || "Could not delete the crew. Please try again.",
-        );
-        return;
-      }
-      await navigate({
-        to: "/manager",
-        reloadDocument: true,
-        replace: true,
-      });
-    } catch {
-      setError("Could not delete the crew. Please try again.");
-    } finally {
-      setDeleting(false);
-    }
-  }
-
-  return (
-    <Dialog.Root
-      onOpenChange={(nextOpen, event) => {
-        if (deleting) {
-          event.cancel();
-          return;
-        }
-        if (nextOpen) setError("");
-      }}
-    >
-      <Dialog.Trigger
-        disabled={disabled}
-        render={<Button variant="destructiveGhost" className="mr-auto" />}
-      >
-        <Trash2 size="1em" aria-hidden="true" />
-        Delete crew
-      </Dialog.Trigger>
-      <DialogContent initialFocus={cancelRef}>
-        <div className="space-y-2">
-          <DialogTitle className="wrap-break-word">Delete {name}?</DialogTitle>
-          <DialogDescription>
-            This permanently deletes the crew and all of its members. This action cannot be undone.
-          </DialogDescription>
-        </div>
-        <FormError message={error} />
-        <DialogFooter>
-          <DialogCancel ref={cancelRef} disabled={deleting} />
-          <Button
-            variant="destructive"
-            disabled={deleting}
-            aria-busy={deleting}
-            onClick={() => void deleteCrew()}
-          >
-            {deleting ? "Deleting…" : "Permanently delete crew"}
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog.Root>
   );

@@ -1,0 +1,36 @@
+import { z } from "zod";
+
+import {
+  crewCategoriesInput,
+  crewDetailsFormInput,
+  crewMemberFormInput,
+  managerEmailInput,
+  managerNameInput,
+  registeredCategoriesInput,
+} from "@/src/features/crew/crew-validation";
+import { idInput } from "@/src/lib/db/id";
+
+export const managerAssignmentInput = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("existing"),
+    id: z.string().min(1, "Choose a crew manager.").pipe(idInput),
+  }),
+  z.object({ type: z.literal("new"), name: managerNameInput, email: managerEmailInput }),
+]);
+
+export const adminCrewIdInput = z.object({ id: idInput });
+export const registerAdminCrewInput = adminCrewIdInput.extend({
+  categories: registeredCategoriesInput,
+});
+
+export const adminCrewFormInput = crewDetailsFormInput.extend({ categories: crewCategoriesInput });
+export const createAdminCrewInput = adminCrewFormInput.extend({
+  members: z.array(crewMemberFormInput),
+  manager: managerAssignmentInput,
+});
+export const saveAdminCrewInput = adminCrewFormInput.extend({
+  id: idInput,
+  members: z.array(crewMemberFormInput.extend({ id: idInput.optional() })),
+  removedMemberIds: z.array(idInput),
+  manager: managerAssignmentInput.optional(),
+});

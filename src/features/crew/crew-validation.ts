@@ -49,15 +49,19 @@ export function crewSlugForName(name: string) {
 
 export const crewSlugInput = z.string().min(1).max(300);
 export const reopenCrewInput = z.object({ slug: crewSlugInput });
+export const crewCategoriesInput = z
+  .array(z.enum(crewCategories))
+  .max(maxCrewCategories, `Select up to ${maxCrewCategories} categories.`)
+  .refine((categories) => new Set(categories).size === categories.length, {
+    message: "Select each category only once.",
+  });
+export const registeredCategoriesInput = crewCategoriesInput.min(
+  1,
+  "Select at least one category.",
+);
 export const finalizeCrewInput = z.object({
   slug: crewSlugInput,
-  categories: z
-    .array(z.enum(crewCategories))
-    .min(1, "Select at least one category.")
-    .max(maxCrewCategories, `Select up to ${maxCrewCategories} categories.`)
-    .refine((categories) => new Set(categories).size === categories.length, {
-      message: "Select each category only once.",
-    }),
+  categories: registeredCategoriesInput,
 });
 const instagramInput = z
   .string()

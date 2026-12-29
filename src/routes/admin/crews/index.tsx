@@ -1,44 +1,68 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { ChevronRight, UserRound } from "lucide-react";
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { ChevronRight, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Card, CardBody, CardHeader } from "@/src/components/blocks/card";
 import { Container } from "@/src/components/blocks/container";
 import { Badge } from "@/src/components/ui/badge";
+import { Button } from "@/src/components/ui/button";
 import { listAdminCrewsFn } from "@/src/features/crew/admin-crews/list-admin-crews.fn";
+import { listCrewManagersFn } from "@/src/features/crew/admin-crews/list-crew-managers.fn";
 import { crewCategories, crewCategoryLabels } from "@/src/features/crew/crew-categories";
+import { CrewMemberCount } from "@/src/features/crew/crew-member-count";
+import type { AdminCrew } from "@/src/routes/admin/crews/-components/admin-crew";
+import { isRegistered } from "@/src/routes/admin/crews/-components/admin-crew";
+import { CrewActionsMenu } from "@/src/routes/admin/crews/-components/crew-actions-menu";
+import type { CrewDialogs } from "@/src/routes/admin/crews/-components/use-crew-dialogs";
+import { useCrewDialogs } from "@/src/routes/admin/crews/-components/use-crew-dialogs";
 
 export const Route = createFileRoute("/admin/crews/")({
-  loader: () => listAdminCrewsFn(),
+  loader: {
+    staleReloadMode: "blocking",
+    handler: async () => {
+      const [crews, managers] = await Promise.all([listAdminCrewsFn(), listCrewManagersFn()]);
+      return { crews, managers };
+    },
+  },
   head: () => ({ meta: [{ title: "Crews | One for the City Admin" }] }),
   component: AdminCrewsPage,
 });
 
-type AdminCrew = Awaited<ReturnType<typeof listAdminCrewsFn>>[number];
-
-function isRegistered({ status, categories }: AdminCrew) {
-  return status === "submitted" && categories.length > 0;
-}
-
 function AdminCrewsPage() {
-  const crews = Route.useLoaderData();
+  const { crews, managers } = Route.useLoaderData();
+  const router = useRouter();
+  const refresh = () => router.invalidate({ sync: true });
+  const { dialogs, dialog } = useCrewDialogs({ managers, onSaved: refresh, onDeleted: refresh });
   const registered = crews.filter(isRegistered);
   const drafts = crews.filter((crew) => !isRegistered(crew));
 
   return (
     <main className="flex-auto py-8 sm:py-12">
       <Container className="max-w-3xl space-y-6 text-slate-900">
-        <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-[1.875rem]">
-          Crews
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight sm:text-[1.875rem]">
+            Crews
+          </h1>
+          <Button onClick={dialogs.create}>
+            <Plus size="1em" aria-hidden="true" />
+            Add crew
+          </Button>
+        </div>
         <CrewListCard
           title="Registered crews"
           crews={registered}
+          dialogs={dialogs}
           emptyMessage="No crews have registered yet."
           summary={<CategoryCounts crews={registered} />}
         />
-        <CrewListCard title="Draft crews" crews={drafts} emptyMessage="No draft crews." />
+        <CrewListCard
+          title="Draft crews"
+          crews={drafts}
+          dialogs={dialogs}
+          emptyMessage="No draft crews yet."
+        />
       </Container>
+      {dialog}
     </main>
   );
 }
@@ -62,11 +86,13 @@ function CategoryCounts({ crews }: { crews: AdminCrew[] }) {
 function CrewListCard({
   title,
   crews,
+  dialogs,
   emptyMessage,
   summary,
 }: {
   title: string;
   crews: AdminCrew[];
+  dialogs: CrewDialogs;
   emptyMessage: string;
   summary?: ReactNode;
 }) {
@@ -83,8 +109,9 @@ function CrewListCard({
         {crews.length ? (
           <ul>
             {crews.map((crew) => (
-              <li key={crew.slug}>
+              <li key={crew.id} className="flex items-center gap-1">
                 <CrewRow crew={crew} />
+                <CrewActionsMenu crew={crew} dialogs={dialogs} />
               </li>
             ))}
           </ul>
@@ -97,12 +124,12 @@ function CrewListCard({
 }
 
 function CrewRow({ crew }: { crew: AdminCrew }) {
-  const { slug, name, status, categories, managerName, memberCount } = crew;
+  const { slug, name, categories, managerName, memberCount } = crew;
   const location = [crew.city?.trim(), crew.country?.trim()].filter(Boolean).join(", ");
 
   return (
     <Link
-      className="-mx-2 flex min-h-11 items-center justify-between gap-3 rounded-md py-2.5 pr-4 pl-2 text-sm font-normal hover:bg-ui-muted/60 focus-visible:ring-[3px] focus-visible:ring-ui-ring focus-visible:outline-hidden"
+      className="-ml-2 flex min-h-11 min-w-0 flex-auto items-center justify-between gap-3 rounded-md px-2 py-2.5 text-sm font-normal hover:bg-ui-muted/60 focus-visible:ring-[3px] focus-visible:ring-ui-ring focus-visible:outline-hidden"
       to="/admin/crews/$slug"
       params={{ slug }}
     >
@@ -112,20 +139,13 @@ function CrewRow({ crew }: { crew: AdminCrew }) {
           {categories.map((category) => (
             <Badge key={category}>{crewCategoryLabels[category]}</Badge>
           ))}
-          {status === "submitted" && categories.length === 0 && (
-            <Badge variant="ghost">Finalized, no categories</Badge>
-          )}
         </span>
         <span className="block text-xs wrap-break-word text-slate-600">
           {[managerName, location].filter(Boolean).join(" · ")}
         </span>
       </span>
       <span className="flex shrink-0 items-center gap-3 text-slate-600">
-        <span className="flex items-center gap-1 text-xs tabular-nums">
-          <UserRound size={14} aria-hidden="true" />
-          {memberCount}
-          <span className="sr-only">{memberCount === 1 ? " member" : " members"}</span>
-        </span>
+        <CrewMemberCount count={memberCount} />
         <ChevronRight size={16} aria-hidden="true" />
       </span>
     </Link>

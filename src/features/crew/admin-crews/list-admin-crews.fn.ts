@@ -13,6 +13,7 @@ export const listAdminCrewsFn = createServerFn({ method: "GET" }).handler(async 
   const db = getDb();
   return db
     .select({
+      id: crew.id,
       slug: crew.slug,
       name: crew.name,
       city: crew.city,

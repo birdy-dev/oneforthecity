@@ -1,32 +1,34 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useForm } from "@tanstack/react-form";
-import { useRouter } from "@tanstack/react-router";
 import { Trash2 } from "lucide-react";
 import type { ReactElement } from "react";
 import { useState } from "react";
+import type { z } from "zod";
 
 import { Button } from "@/src/components/ui/button";
 import { DialogCancel, DialogContent, DialogFooter, DialogTitle } from "@/src/components/ui/dialog";
 import { FormError } from "@/src/components/ui/form-error";
+import type { CrewActionResult } from "@/src/features/crew/crew-action";
 import { CrewCheckboxCard, Field } from "@/src/features/crew/crew-fields";
 import { crewMemberFormInput } from "@/src/features/crew/crew-validation";
-import { addCrewMemberFn } from "@/src/features/crew/manage-crews/add-crew-member.fn";
-import { deleteCrewMemberFn } from "@/src/features/crew/manage-crews/delete-crew-member.fn";
-import { updateCrewMemberFn } from "@/src/features/crew/manage-crews/update-crew-member.fn";
 import type { crewMember } from "@/src/lib/db/schema";
 
 export type CrewMember = Omit<typeof crewMember.$inferSelect, "crewId">;
 
+export type CrewMemberActions = {
+  save: (values: z.input<typeof crewMemberFormInput>, id?: string) => Promise<CrewActionResult>;
+  remove: (id: string) => Promise<CrewActionResult>;
+};
+
 export function CrewMemberDialog({
-  slug,
+  actions,
   member,
   trigger,
 }: {
-  slug: string;
+  actions: CrewMemberActions;
   member?: CrewMember;
   trigger: ReactElement;
 }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
@@ -37,36 +39,21 @@ export function CrewMemberDialog({
     instagram: member?.instagram ?? "",
     under16: member?.under16 ?? false,
   };
-  const action = member ? "save" : "add";
+  const saveError = `Could not ${member ? "save" : "add"} the crew member. Please try again.`;
   const submitLabel = member ? "Save" : "Add member";
   const submittingLabel = member ? "Saving…" : "Adding member…";
-
-  async function closeAndRefresh() {
-    setOpen(false);
-    await router.invalidate({ sync: true });
-  }
 
   const form = useForm({
     defaultValues,
     validators: { onSubmit: crewMemberFormInput },
     onSubmit: async ({ value }) => {
       try {
-        const result = member
-          ? await updateCrewMemberFn({ data: { ...value, slug, id: member.id } })
-          : await addCrewMemberFn({ data: { ...value, slug } });
-        if (!result.ok) {
-          setError(
-            result.status === 401
-              ? `Your session expired. Sign in again to ${action} the crew member.`
-              : result.message || `Could not ${action} the crew member. Please try again.`,
-          );
-          return;
-        }
+        const result = await actions.save(value, member?.id);
+        if (result.ok) setOpen(false);
+        else setError(result.message || saveError);
       } catch {
-        setError(`Could not ${action} the crew member. Please try again.`);
-        return;
+        setError(saveError);
       }
-      await closeAndRefresh();
     },
   });
 
@@ -76,16 +63,9 @@ export function CrewMemberDialog({
     setDeleting(true);
     setError("");
     try {
-      const result = await deleteCrewMemberFn({ data: { slug, id: member.id } });
-      if (!result.ok) {
-        setError(
-          result.status === 401
-            ? "Your session expired. Sign in again to delete a crew member."
-            : result.message || "Could not delete the crew member. Please try again.",
-        );
-        return;
-      }
-      await closeAndRefresh();
+      const result = await actions.remove(member.id);
+      if (result.ok) setOpen(false);
+      else setError(result.message || "Could not delete the crew member. Please try again.");
     } catch {
       setError("Could not delete the crew member. Please try again.");
     } finally {
@@ -144,7 +124,14 @@ export function CrewMemberDialog({
             )}
           </form.Field>
           <form.Field name="instagram">
-            {(field) => <Field field={field} kind="instagram" label="Instagram" required={false} />}
+            {(field) => (
+              <Field
+                field={field}
+                kind="instagram"
+                label="Crew Member's Instagram"
+                required={false}
+              />
+            )}
           </form.Field>
           <form.Field name="under16">
             {(field) => (

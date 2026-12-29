@@ -98,6 +98,7 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
   });
 
   await test.step("Add ten crew members", async () => {
+    await page.waitForLoadState("networkidle");
     for (const firstName of firstNames) {
       await page.getByRole("button", { name: "Add member", exact: true }).click();
       const dialog = page.getByRole("dialog", { name: "Add crew member" });
@@ -132,11 +133,11 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
 
   await test.step("Submit both categories and view the crew from the confirmation", async () => {
     await expect(publicCrews).toHaveCount(0);
-    await page.getByRole("button", { name: "Register to battle", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "Register", exact: true });
+    await page.getByRole("button", { name: "Register crew", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Register crew", exact: true });
     await dialog.getByRole("checkbox", { name: "Open Style", exact: true }).check();
     await dialog.getByRole("checkbox", { name: "Breaking", exact: true }).check();
-    await dialog.getByRole("button", { name: "Submit registration" }).click();
+    await dialog.getByRole("button", { name: "Register crew" }).click();
 
     await expect(
       confirmation.getByText("Your crew has been registered. You should receive an email."),
@@ -208,12 +209,13 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
       .getByRole("main")
       .getByRole("link", { name: new RegExp(crewName) })
       .click();
+    await expect(page.getByRole("heading", { name: crewName })).toBeVisible();
     await page.getByRole("button", { name: "Edit", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Edit crew details" });
     await dialog.getByLabel("Crew name").fill(renamedCrew);
     await dialog.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.getByRole("heading", { name: renamedCrew })).toBeVisible();
-    await page.goto(manageUrl);
+    await page.goto(manageUrl, { waitUntil: "networkidle" });
     await expect(page).toHaveURL(new URL(`/manager/crews/edmonton-crew-${id}`, manageUrl).href);
     await expect(page.getByRole("heading", { name: renamedCrew })).toBeVisible();
     await page.getByRole("link", { name: "Your crews" }).click();
@@ -226,7 +228,7 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
   });
 
   await test.step("Sign in from the same email link and return to the renamed crew", async () => {
-    await page.goto(manageUrl);
+    await page.goto(manageUrl, { waitUntil: "networkidle" });
     await expect(page).toHaveURL(/\/signin\?crewId=[a-z0-9]{16}$/);
     // The server suppresses new verification emails during the resend cooldown.
     await expect
@@ -244,7 +246,7 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
     await page.getByRole("button", { name: "Withdraw registration" }).click();
     const dialog = page.getByRole("dialog", { name: "Withdraw registration?" });
     await dialog.getByRole("button", { name: "Withdraw registration" }).click();
-    await expect(page.getByRole("button", { name: "Register to battle" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Register crew" })).toBeVisible();
     await expect(publicCrews).toHaveCount(0);
   });
 
@@ -255,8 +257,8 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
     await header.getByRole("link", { name: /Manager account for/ }).click();
     await expect(header.getByRole("link", { name: renamedCrew, exact: true })).toBeVisible();
     await expect(switcher).toHaveCount(0);
-    await page.getByRole("button", { name: "Add a crew" }).click();
-    const dialog = page.getByRole("dialog", { name: "Add a crew" });
+    await page.getByRole("button", { name: "Add crew" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add crew" });
     await dialog.getByLabel("Crew name").fill(secondCrew);
     await dialog.getByRole("button", { name: "Add crew" }).click();
     await expect(dialog).toBeHidden();

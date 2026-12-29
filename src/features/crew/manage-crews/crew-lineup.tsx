@@ -1,5 +1,6 @@
 import { cn } from "cn";
 import { Check, ChevronRight, Info, Lock, Plus } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { Card, CardBody, CardHeader } from "@/src/components/blocks/card";
 import { Badge, badgeStyles } from "@/src/components/ui/badge";
@@ -8,17 +9,20 @@ import { HelpPopover } from "@/src/components/ui/help-popover";
 import { InstagramLink } from "@/src/components/ui/instagram/instagram-link";
 import { isCrewSizeEligible, maxCrewMembers } from "@/src/features/crew/crew-limits";
 import { CrewMemberDialog } from "@/src/features/crew/manage-crews/crew-member-dialog";
-import type { CrewMember } from "@/src/features/crew/manage-crews/crew-member-dialog";
+import type {
+  CrewMember,
+  CrewMemberActions,
+} from "@/src/features/crew/manage-crews/crew-member-dialog";
 import { CrewSizePopover } from "@/src/features/crew/manage-crews/crew-size-popover";
 
 export function CrewLineup({
-  slug,
   members,
-  locked,
+  actions,
+  lockedHint,
 }: {
-  slug: string;
   members: CrewMember[];
-  locked: boolean;
+  actions?: CrewMemberActions;
+  lockedHint?: ReactNode;
 }) {
   return (
     <Card>
@@ -27,7 +31,7 @@ export function CrewLineup({
           <h2 className="text-sm font-medium text-slate-900">Crew lineup</h2>
           {members.length > 0 && <MemberCountBadge count={members.length} />}
         </div>
-        {locked ? (
+        {lockedHint && (
           <HelpPopover
             label="Editing a locked lineup"
             trigger={
@@ -37,11 +41,12 @@ export function CrewLineup({
               </Button>
             }
           >
-            To edit your lineup, withdraw your registration first.
+            {lockedHint}
           </HelpPopover>
-        ) : (
+        )}
+        {actions && (
           <CrewMemberDialog
-            slug={slug}
+            actions={actions}
             trigger={
               <Button
                 variant="ghost"
@@ -72,7 +77,7 @@ export function CrewLineup({
                   <div
                     className={cn(
                       "relative -mx-2 flex min-h-11 items-center rounded-md px-2 py-2.5",
-                      !locked && "pr-10 hover:bg-ui-muted/60",
+                      actions && "pr-10 hover:bg-ui-muted/60",
                     )}
                   >
                     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm wrap-break-word">
@@ -88,9 +93,9 @@ export function CrewLineup({
                       <InstagramLink handle={instagram} className="relative z-10 min-w-0" />
                       {under16 && <Badge>Under 16</Badge>}
                     </div>
-                    {!locked && (
+                    {actions && (
                       <CrewMemberDialog
-                        slug={slug}
+                        actions={actions}
                         member={member}
                         trigger={
                           <Button

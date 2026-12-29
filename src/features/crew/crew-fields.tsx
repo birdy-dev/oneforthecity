@@ -54,37 +54,48 @@ function fieldError(field: TextField) {
   }
 }
 
-type FieldProps = Omit<
-  ComponentPropsWithoutRef<"input">,
-  "name" | "value" | "onBlur" | "onChange"
-> & {
-  errorMessage?: ReactNode;
-  field: TextField;
-  kind?: "instagram";
+type InputFieldProps = Omit<ComponentPropsWithoutRef<"input">, "value" | "onChange"> & {
   label: string;
+  kind?: "instagram";
+  value: string;
+  onValueChange: (value: string) => void;
+  errorMessage?: ReactNode;
 };
 
 export function Field({
-  "aria-describedby": describedBy,
-  errorMessage,
   field,
+  errorMessage,
+  ...props
+}: Omit<InputFieldProps, "name" | "value" | "onBlur" | "onValueChange"> & { field: TextField }) {
+  return (
+    <InputField
+      {...props}
+      name={field.name}
+      value={field.state.value}
+      onBlur={field.handleBlur}
+      onValueChange={field.handleChange}
+      errorMessage={errorMessage ?? fieldError(field)}
+    />
+  );
+}
+
+export function InputField({
+  "aria-describedby": describedBy,
+  errorMessage: error,
+  onValueChange,
   id,
   kind,
   label,
   required = true,
   ...props
-}: FieldProps) {
+}: InputFieldProps) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const errorId = `${generatedId}-error`;
-  const error = errorMessage ?? fieldError(field);
   const inputProps = {
     ...props,
     id: inputId,
-    name: field.name,
     required,
-    value: field.state.value,
-    onBlur: field.handleBlur,
     "aria-invalid": Boolean(error),
     "aria-describedby": [describedBy, error && errorId].filter(Boolean).join(" ") || undefined,
   };
@@ -99,9 +110,9 @@ export function Field({
         )}
       </Label>
       {kind === "instagram" ? (
-        <InstagramInput {...inputProps} onValueChange={field.handleChange} />
+        <InstagramInput {...inputProps} onValueChange={onValueChange} />
       ) : (
-        <TextInput {...inputProps} onChange={(event) => field.handleChange(event.target.value)} />
+        <TextInput {...inputProps} onChange={(event) => onValueChange(event.target.value)} />
       )}
       {error && (
         <p id={errorId} className="text-sm text-red-700">
@@ -115,9 +126,11 @@ export function Field({
 export function CrewManagerEmailField({
   email,
   disabled,
+  changeLabel = "Change email",
   onChangeEmail,
 }: {
   email: string;
+  changeLabel?: string;
   disabled?: boolean;
   onChangeEmail?: () => void;
 }) {
@@ -125,8 +138,8 @@ export function CrewManagerEmailField({
   const changeProps = {
     variant: "ghost",
     size: "sm",
-    className: "absolute end-1 top-1/2 -translate-y-1/2 gap-1",
-    "aria-label": "Change email",
+    className: "absolute inset-y-0 end-1 my-auto h-8 gap-1",
+    "aria-label": changeLabel,
     disabled,
   } as const;
 
