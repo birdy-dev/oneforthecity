@@ -1,70 +1,65 @@
 import { randomUUID } from "node:crypto";
 
-import { expect, test } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
 import { crewCodeResendCooldownSeconds } from "../src/features/crew/crew-validation";
 
 type MailDevMessage = {
+  id: string;
   subject: string;
   to: { address: string }[];
-  text?: string;
+  text: string;
+  html: string;
 };
 
-test("a new crew manager registers a ten-member crew for Open Style and Breaking", async ({
-  page,
-  request,
-}) => {
-  const id = randomUUID();
-  const email = `crew-manager-${id}@example.test`;
-  const managerName = "Taylor Test";
-  const crewName = `River City Crew ${id}`;
-  const instagram = "rivercitycrew";
-  const bio = "An Edmonton crew that trains in Breaking and Open Style.";
-  const firstNames = [
-    "Alex",
-    "Casey",
-    "Jordan",
-    "Morgan",
-    "Riley",
-    "Sam",
-    "Jamie",
-    "Kai",
-    "Drew",
-    "Robin",
-  ];
+const firstNames = [
+  "Alex",
+  "Casey",
+  "Jordan",
+  "Morgan",
+  "Riley",
+  "Sam",
+  "Jamie",
+  "Kai",
+  "Drew",
+  "Robin",
+];
 
-  let manageUrl = "";
-  let signInAvailableAt = 0;
-  const renamedCrew = `Edmonton Crew ${id}`;
+const managerName = "Taylor Test";
+type TestContext = { page: Page; request: APIRequestContext };
 
-  async function enterVerificationCode(count: number) {
-    let code = "";
-    await expect
-      .poll(
-        async () => {
-          const response = await request.get("http://127.0.0.1:1082/api/email");
-          await expect(response).toBeOK();
-          const messages: MailDevMessage[] = await response.json();
-          const verifications = messages.filter(
-            ({ subject, to }) =>
-              subject === "Your One for the City verification code" &&
-              to.some(({ address }) => address === email),
-          );
-          expect(verifications.length).toBeLessThanOrEqual(count);
-          code = verifications[count - 1]?.text?.match(/\b\d{6}\b/)?.[0] ?? "";
-          return code;
-        },
-        {
-          message: "MailDev should receive the verification code for this manager",
-          timeout: 15_000,
-        },
-      )
-      .toMatch(/^\d{6}$/);
+async function inbox(request: APIRequestContext, email: string) {
+  const response = await request.get("http://127.0.0.1:1082/api/email");
+  await expect(response).toBeOK();
+  const messages: MailDevMessage[] = await response.json();
+  return messages.filter(({ to }) => to.some(({ address }) => address === email));
+}
 
-    await page.getByRole("textbox", { name: "We sent a 6-digit code to your email" }).click();
-    await page.keyboard.type(code);
-  }
+async function enterVerificationCode({ page, request }: TestContext, email: string, count: number) {
+  let code = "";
+  await expect
+    .poll(
+      async () => {
+        const messages = await inbox(request, email);
+        const verifications = messages.filter(
+          ({ subject }) => subject === "Your One for the City verification code",
+        );
+        expect(verifications.length).toBeLessThanOrEqual(count);
+        code = verifications[count - 1]?.text?.match(/\b\d{6}\b/)?.[0] ?? "";
+        return code;
+      },
+      {
+        message: "MailDev should receive the verification code for this manager",
+        timeout: 15_000,
+      },
+    )
+    .toMatch(/^\d{6}$/);
 
+  await page.getByRole("textbox", { name: "We sent a 6-digit code to your email" }).click();
+  await page.keyboard.type(code);
+}
+
+async function startCrew({ page, request }: TestContext, email: string, crewName: string) {
   await test.step("Register from the Vol. 7 homepage and verify the email code", async () => {
     await page.goto("/2027");
     await page.getByRole("link", { name: "Register crew" }).click();
@@ -74,12 +69,103 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
     await page.getByRole("button", { name: "Register", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Verify your email" })).toBeVisible();
 
-    await enterVerificationCode(1);
-    signInAvailableAt = Date.now() + crewCodeResendCooldownSeconds * 1000;
+    await enterVerificationCode({ page, request }, email, 1);
+
     await expect(page).toHaveURL(/\/manager\/crews\/[^/]+$/);
     await expect(page.getByRole("heading", { name: crewName })).toBeVisible();
   });
+}
 
+async function addMembers(page: Page, count: number) {
+  await page.waitForLoadState("networkidle");
+  for (const [index, firstName] of firstNames.slice(0, count).entries()) {
+    if (index === 4) {
+      await expect(
+        page.getByRole("button", { name: "Register crew - registration requirements" }),
+      ).toBeVisible();
+      await expect(page.getByRole("button", { name: "Register crew", exact: true })).toHaveCount(0);
+    }
+    await page.getByRole("button", { name: "Add member", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Add crew member" });
+    await dialog.getByLabel("First name").fill(firstName);
+    await dialog.getByLabel("Last name").fill("Dancer");
+    await dialog.getByRole("button", { name: "Add member", exact: true }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText(`${firstName} Dancer`, { exact: true })).toBeVisible();
+  }
+  await expect(page.getByText(`${count}/10 members`)).toBeVisible();
+}
+
+async function submitCrew(page: Page, categories: string[]) {
+  await page.getByRole("button", { name: "Register crew", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Register crew", exact: true });
+  const submit = dialog.getByRole("button", { name: "Register crew" });
+  await expect(submit).toBeDisabled();
+  for (const name of categories) await dialog.getByRole("checkbox", { name, exact: true }).check();
+  await submit.click();
+  await expect(page.getByRole("dialog", { name: "Registration confirmed" })).toBeVisible();
+}
+
+async function confirmationLink(
+  { page, request }: TestContext,
+  email: string,
+  crewName: string,
+  categories: string[],
+  previousIds: string[] = [],
+) {
+  const confirmations = (await inbox(request, email)).filter(
+    ({ subject, id }) =>
+      !previousIds.includes(id) && subject === `Crew registration confirmed for ${crewName}`,
+  );
+  expect(confirmations).toHaveLength(1);
+  const { text, html } = confirmations[0];
+  const manageUrl = text.match(/https?:\/\/[^/\s]+\/manager\/crew\/[a-z0-9]{16}/)?.[0] ?? "";
+  expect(manageUrl).toBeTruthy();
+  expect(new URL(manageUrl).origin).toBe(new URL(page.url()).origin);
+  const publicUrl = new URL("/2027/crews", page.url()).href;
+  expect(text).toContain(publicUrl);
+  expect(html).toContain(`href="${publicUrl}"`);
+  expect(html).toContain(`href="${manageUrl}"`);
+  expect(html).toContain(crewName);
+  expect(text.replace(/\s+/g, " ")).toContain(crewName);
+  for (const label of ["Open Style", "Breaking"]) {
+    expect(text.includes(label)).toBe(categories.includes(label));
+    expect(html.includes(label)).toBe(categories.includes(label));
+  }
+  return manageUrl;
+}
+
+async function addCrew(page: Page, secondCrew: string) {
+  await page.getByRole("button", { name: "Add crew" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add crew" });
+  await dialog.getByLabel("Crew name").fill(secondCrew);
+  await dialog.getByRole("button", { name: "Add crew" }).click();
+  await expect(dialog).toBeHidden();
+}
+
+async function withdraw(page: Page) {
+  await page.getByRole("button", { name: "Withdraw registration" }).click();
+  const dialog = page.getByRole("dialog", { name: "Withdraw registration?" });
+  await dialog.getByRole("button", { name: "Withdraw registration" }).click();
+  await expect(page.getByRole("button", { name: "Register crew" })).toBeVisible();
+}
+
+test("a new crew manager registers a ten-member crew for Open Style and Breaking", async ({
+  page,
+  request,
+}) => {
+  const id = randomUUID();
+  const email = `crew-manager-${id}@example.test`;
+
+  const crewName = `River City Crew ${id}`;
+  const instagram = "rivercitycrew";
+  const bio = "An Edmonton crew that trains in Breaking and Open Style.";
+  let manageUrl = "";
+
+  const renamedCrew = `Edmonton Crew ${id}`;
+
+  await startCrew({ page, request }, email, crewName);
+  const signInAvailableAt = Date.now() + crewCodeResendCooldownSeconds * 1000;
   await test.step("Save the crew profile", async () => {
     await page.getByRole("button", { name: "Edit", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Edit crew details" });
@@ -98,17 +184,7 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
   });
 
   await test.step("Add ten crew members", async () => {
-    await page.waitForLoadState("networkidle");
-    for (const firstName of firstNames) {
-      await page.getByRole("button", { name: "Add member", exact: true }).click();
-      const dialog = page.getByRole("dialog", { name: "Add crew member" });
-      await dialog.getByLabel("First name").fill(firstName);
-      await dialog.getByLabel("Last name").fill("Dancer");
-      await dialog.getByRole("button", { name: "Add member", exact: true }).click();
-      await expect(dialog).toBeHidden();
-      await expect(page.getByText(`${firstName} Dancer`, { exact: true })).toBeVisible();
-    }
-    await expect(page.getByText("10/10 members")).toBeVisible();
+    await addMembers(page, 10);
     await expect(page.getByRole("button", { name: "Add member", exact: true })).toBeDisabled();
   });
 
@@ -133,12 +209,7 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
 
   await test.step("Submit both categories and view the crew from the confirmation", async () => {
     await expect(publicCrews).toHaveCount(0);
-    await page.getByRole("button", { name: "Register crew", exact: true }).click();
-    const dialog = page.getByRole("dialog", { name: "Register crew", exact: true });
-    await dialog.getByRole("checkbox", { name: "Open Style", exact: true }).check();
-    await dialog.getByRole("checkbox", { name: "Breaking", exact: true }).check();
-    await dialog.getByRole("button", { name: "Register crew" }).click();
-
+    await submitCrew(page, ["Open Style", "Breaking"]);
     await expect(
       confirmation.getByText("Your crew has been registered. You should receive an email."),
     ).toBeVisible();
@@ -158,21 +229,19 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
     await expect(categories.getByText("Open Style", { exact: true })).toBeVisible();
     await expect(categories.getByText("Breaking", { exact: true })).toBeVisible();
 
-    const response = await request.get("http://127.0.0.1:1082/api/email");
-    const messages: MailDevMessage[] = await response.json();
-    const confirmations = messages.filter(
-      ({ subject, to }) =>
-        subject === `Crew registration confirmed for ${crewName}` &&
-        to.some(({ address }) => address === email),
-    );
-    expect(confirmations).toHaveLength(1);
-    const text = confirmations[0].text;
-    manageUrl = text?.match(/https?:\/\/[^/\s]+\/manager\/crew\/[a-z0-9]{16}/)?.[0] ?? "";
-    expect(new URL(manageUrl).origin).toBe(new URL(page.url()).origin);
-    expect(text).toContain(publicCrewsUrl);
-    expect(text).toContain("Open Style");
-    expect(text).toContain("Breaking");
-
+    await test.step("Retry the submission and verify MailDev received one confirmation", async () => {
+      const url = new URL(page.url());
+      const retry = await page.request.post("/api/auth/finalize-crew", {
+        headers: { origin: url.origin },
+        data: { slug: url.pathname.split("/").at(-1), categories: ["openstyle", "breaking"] },
+      });
+      await expect(retry).toBeOK();
+      expect(await retry.json()).toMatchObject({ status: "submitted" });
+      manageUrl = await confirmationLink({ page, request }, email, crewName, [
+        "Open Style",
+        "Breaking",
+      ]);
+    });
     await publicCrews.click();
     await expect(page).toHaveURL(publicCrewsUrl);
     await expect(page.getByRole("heading", { name: crewName, level: 2 })).toBeVisible();
@@ -225,6 +294,9 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
     await page.getByRole("button", { name: "Manager account actions" }).press("Enter");
     await page.getByRole("menuitem", { name: "Sign out" }).click();
     await expect(page).toHaveURL(/\/signin$/);
+    const register = page.getByRole("link", { name: "Register as a crew manager", exact: true });
+    await expect(register).toBeVisible();
+    await expect(register).toHaveAttribute("href", "/onboard");
   });
 
   await test.step("Sign in from the same email link and return to the renamed crew", async () => {
@@ -237,16 +309,13 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
     await page.getByLabel("Crew manager email").fill(email);
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page).toHaveURL(/\/signin\/verify\?crewId=[a-z0-9]{16}$/);
-    await enterVerificationCode(2);
+    await enterVerificationCode({ page, request }, email, 2);
     await expect(page.getByRole("heading", { name: renamedCrew })).toBeVisible();
   });
 
   await test.step("Hide the public crews button after withdrawal", async () => {
     await expect(publicCrews).toBeVisible();
-    await page.getByRole("button", { name: "Withdraw registration" }).click();
-    const dialog = page.getByRole("dialog", { name: "Withdraw registration?" });
-    await dialog.getByRole("button", { name: "Withdraw registration" }).click();
-    await expect(page.getByRole("button", { name: "Register crew" })).toBeVisible();
+    await withdraw(page);
     await expect(publicCrews).toHaveCount(0);
   });
 
@@ -257,11 +326,7 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
     await header.getByRole("link", { name: /Manager account for/ }).click();
     await expect(header.getByRole("link", { name: renamedCrew, exact: true })).toBeVisible();
     await expect(switcher).toHaveCount(0);
-    await page.getByRole("button", { name: "Add crew" }).click();
-    const dialog = page.getByRole("dialog", { name: "Add crew" });
-    await dialog.getByLabel("Crew name").fill(secondCrew);
-    await dialog.getByRole("button", { name: "Add crew" }).click();
-    await expect(dialog).toBeHidden();
+    await addCrew(page, secondCrew);
     await expect(switcher).toBeVisible();
     const crewLinks = header.locator('a[href^="/manager/crews/"]');
     await expect(crewLinks).toHaveCount(0);
@@ -281,4 +346,175 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
     await page.getByRole("menuitem", { name: renamedCrew }).press("Enter");
     await expect(page.getByRole("heading", { name: renamedCrew })).toBeVisible();
   });
+});
+
+async function registerAndFollowEmail(
+  { page, request }: TestContext,
+  email: string,
+  name: string,
+  count: number,
+  category: string,
+) {
+  await addMembers(page, count);
+  const crewUrl = page.url();
+  await submitCrew(page, [category]);
+  const link = await confirmationLink({ page, request }, email, name, [category]);
+  await page.goto(link, { waitUntil: "networkidle" });
+  await expect(page).toHaveURL(crewUrl);
+  await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+  await expect(page.getByText(`${count}/10 members`)).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: "Registered categories" }).getByRole("listitem"),
+  ).toHaveText([category]);
+  return link;
+}
+
+test("a manager registers a single five-member crew and sees admin edits and withdrawal", async ({
+  page,
+  request,
+  browser,
+}, info) => {
+  const id = randomUUID();
+  const email = `manager-${id}@example.test`;
+  const name = `Five ${id}`;
+  await startCrew({ page, request }, email, name);
+  const link = await registerAndFollowEmail({ page, request }, email, name, 5, "Breaking");
+  const slug = new URL(page.url()).pathname.split("/").at(-1);
+  await page.goto("/2027/crews");
+  const listing = page.getByRole("heading", { name, level: 2 });
+  await expect(listing).toBeVisible();
+
+  const { adminUsername: username, adminPassword: password } = info.config.metadata;
+  const admin = await browser.newPage({ httpCredentials: { username, password } });
+  try {
+    await admin.goto(`/admin/crews/${slug}`, { waitUntil: "networkidle" });
+    await expect(admin.getByRole("heading", { name, level: 1 })).toBeVisible();
+    await admin.getByRole("button", { name: "Edit crew" }).click();
+    const edit = admin.getByRole("dialog", { name: "Edit crew" });
+    await edit.getByLabel("City").fill("Calgary");
+    await edit.getByLabel("Country").fill("Canada");
+    await edit.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(edit).toBeHidden();
+    await page.goto(link, { waitUntil: "networkidle" });
+    await expect(page.getByText("Calgary, Canada")).toBeVisible();
+    await expect(page.getByRole("list", { name: "Registered categories" })).toHaveText("Breaking");
+    await withdraw(admin);
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(page.getByRole("button", { name: "Register crew", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add member" })).toBeEnabled();
+    await expect(page.getByRole("list", { name: "Registered categories" })).toHaveCount(0);
+    await page.goto("/2027/crews", { waitUntil: "networkidle" });
+    await expect(listing).toHaveCount(0);
+  } finally {
+    await admin.close();
+  }
+});
+
+test("a manager registers six-member and ten-member crews and withdraws only the first crew", async ({
+  page,
+  request,
+}) => {
+  const id = randomUUID();
+  const email = `manager-${id}@example.test`;
+  const first = `Six ${id}`;
+  const second = `Ten ${id}`;
+  await startCrew({ page, request }, email, first);
+  const firstLink = await registerAndFollowEmail({ page, request }, email, first, 6, "Open Style");
+  await page.getByRole("link", { name: "Your crews" }).click();
+  await addCrew(page, second);
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: new RegExp(second) })
+    .click();
+  await expect(page.getByRole("heading", { name: second })).toBeVisible();
+  const secondLink = await registerAndFollowEmail({ page, request }, email, second, 10, "Breaking");
+
+  const firstListing = page.getByRole("heading", { name: first, level: 2 });
+  const secondListing = page.getByRole("heading", { name: second, level: 2 });
+  await page.goto("/2027/crews", { waitUntil: "networkidle" });
+  await expect(firstListing).toBeVisible();
+  await expect(secondListing).toBeVisible();
+
+  await page.goto(firstLink, { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { name: first })).toBeVisible();
+  await withdraw(page);
+  await page.waitForLoadState("networkidle");
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(page.getByText("6/10 members")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add member" })).toBeEnabled();
+  await expect(page.getByRole("list", { name: "Registered categories" })).toHaveCount(0);
+  await page.goto("/2027/crews", { waitUntil: "networkidle" });
+  await expect(secondListing).toBeVisible();
+  await expect(firstListing).toHaveCount(0);
+  await page.goto(secondLink, { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { name: second })).toBeVisible();
+  await expect(page.getByText("10/10 members")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Registered categories" })).toHaveText("Breaking");
+  const before = await inbox(request, email);
+  expect(before.map((message) => message.subject).sort()).toEqual(
+    [
+      "Your One for the City verification code",
+      `Crew registration confirmed for ${first}`,
+      `Crew registration confirmed for ${second}`,
+    ].sort(),
+  );
+
+  await test.step("Edit the withdrawn lineup and get a new confirmation for a different category", async () => {
+    await page.goto(firstLink, { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Edit Alex Dancer" }).click();
+    const edit = page.getByRole("dialog", { name: "Edit crew member" });
+    await edit.getByLabel("First name").fill("Cameron");
+    await edit.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(edit).toBeHidden();
+    await expect(page.getByText("Cameron Dancer", { exact: true })).toBeVisible();
+    await submitCrew(page, ["Breaking"]);
+    const newLink = await confirmationLink(
+      { page, request },
+      email,
+      first,
+      ["Breaking"],
+      before.map((message) => message.id),
+    );
+    expect(newLink).toBe(firstLink);
+    await page.goto(newLink, { waitUntil: "networkidle" });
+    await expect(page.getByText("Cameron Dancer", { exact: true })).toBeVisible();
+    await expect(page.getByRole("list", { name: "Registered categories" })).toHaveText("Breaking");
+    await page.goto("/2027/crews");
+    await expect(firstListing).toBeVisible();
+    await expect(secondListing).toBeVisible();
+  });
+});
+
+test("a second manager cannot read or change another manager's draft", async ({
+  page,
+  request,
+  browser,
+}) => {
+  const id = randomUUID();
+  await startCrew({ page, request }, `owner-${id}@example.test`, `Owner ${id}`);
+  const url = new URL(page.url());
+  const slug = url.pathname.split("/").at(-1)!;
+  const other = await browser.newPage();
+  try {
+    await startCrew({ page: other, request }, `other-${id}@example.test`, `Other ${id}`);
+    const endpoint = "/api/auth/get-managed-crew";
+    const read = await other.request.get(endpoint, { params: { slug } });
+    expect(read.status()).toBe(404);
+    const headers = { origin: url.origin };
+    const update = await other.request.post("/api/auth/update-managed-crew", {
+      headers,
+      data: { slug, name: `Changed ${id}` },
+    });
+    expect(update.status()).toBe(404);
+    const add = await other.request.post("/api/auth/add-crew-member", {
+      headers,
+      data: { slug, firstName: "Extra", lastName: "Dancer" },
+    });
+    expect(add.status()).toBe(404);
+    const owner = await page.request.get(endpoint, { params: { slug } });
+    await expect(owner).toBeOK();
+    expect(await owner.json()).toMatchObject({ crew: { name: `Owner ${id}` }, members: [] });
+  } finally {
+    await other.close();
+  }
 });

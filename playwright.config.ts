@@ -1,3 +1,7 @@
+import { randomUUID } from "node:crypto";
+import { rmSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { defineConfig } from "@playwright/test";
 
 const appPort = 5178;
@@ -5,7 +9,11 @@ const smtpPort = 1027;
 const maildevPort = 1082;
 const host = "127.0.0.1";
 const baseURL = `http://${host}:${appPort}`;
-const databasePath = ".cloudflare/e2e";
+// Keep manager accounts and rate-limit counters isolated between runs.
+const databasePath = `.cloudflare/e2e/${randomUUID()}`;
+const runDirectory = resolve(databasePath);
+process.once("exit", () => rmSync(runDirectory, { recursive: true, force: true }));
+
 const adminUsername = "staff_admin";
 const adminPassword = "playwright-local-admin-password";
 
@@ -29,6 +37,7 @@ export default defineConfig({
       ].join(" && "),
       env: {
         OFTC_E2E_URL: baseURL,
+        OFTC_E2E_DATABASE_PATH: databasePath,
         OFTC_E2E_SMTP_URL: `smtp://${host}:${smtpPort}`,
         OFTC_E2E_ADMIN_USERNAME: adminUsername,
         OFTC_E2E_ADMIN_PASSWORD: adminPassword,

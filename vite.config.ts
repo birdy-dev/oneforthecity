@@ -74,7 +74,12 @@ export default defineConfig(({ command, mode }) => {
         viteReact({ compiler: true }),
         cloudflare({
           viteEnvironment: { name: "ssr" },
-          ...(isE2E ? { persistState: { path: ".cloudflare/e2e" }, inspectorPort: false } : {}),
+          ...(isE2E
+            ? {
+                persistState: { path: process.env.OFTC_E2E_DATABASE_PATH ?? ".cloudflare/e2e" },
+                inspectorPort: false,
+              }
+            : {}),
         }),
         svgr(),
       ];

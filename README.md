@@ -41,7 +41,8 @@ pnpm test:e2e
 ```
 
 Playwright starts the app with `cf dev`, migrates a dedicated local D1 database
-under `.cloudflare/e2e`, and starts a separate MailDev inbox for the test.
+in a fresh subdirectory of `.cloudflare/e2e`, and starts a separate MailDev inbox.
+The test runner removes its database on exit so rate limits reset between runs.
 
 ## Deployments
 
