@@ -56,8 +56,9 @@ function CrewsPage() {
     <main className="flex-auto py-12 font-[Manrope_Variable,sans-serif] sm:py-20 [html:has(&)]:[scrollbar-gutter:stable]">
       <Container className="space-y-10">
         <header className="space-y-3 text-center">
-          <h1 className="text-[min(var(--text-7xl),calc((100vw-4rem)/9))] leading-tight font-semibold tracking-tighter whitespace-nowrap text-[#111111]">
-            CREWS REGISTERED
+          <h1 className="text-[min(var(--text-7xl),calc((100vw-4rem)/5.6))] leading-none font-semibold tracking-tighter whitespace-nowrap text-[#111111]">
+            <span className="block">CREWS</span>
+            <span className="block">REGISTERED</span>
           </h1>
           <p className="inline-flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full border border-slate-300 px-5 py-2 text-slate-700">
             <span className="font-bold tracking-wide text-blue-600">ONE FOR THE CITY VOL. 7</span>
@@ -76,6 +77,16 @@ function CrewsPage() {
             </a>
           </p>
         </header>
+        <div className="flex justify-center">
+          <ButtonLink
+            to="/onboard"
+            reloadDocument
+            size="lg"
+            className="min-h-14 rounded-xl border-0 bg-[#111111] px-14 text-lg font-semibold tracking-wide text-white uppercase hover:bg-[#111111]/85"
+          >
+            Register crew
+          </ButtonLink>
+        </div>
         {allCrews.length === 0 && (
           <p className="text-center text-lg text-slate-600">No crews registered yet.</p>
         )}
