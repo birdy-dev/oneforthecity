@@ -76,8 +76,7 @@ const crewDetailsInput = z.object({
   bio: z.string().max(500, "Use 500 characters or fewer.").trim().optional(),
   instagram: instagramInput.optional(),
 });
-const crewEdit = { slug: crewSlugInput, crewId: idInput, revision: z.int().nonnegative() };
-export const saveCrewInput = crewDetailsInput.extend(crewEdit);
+export const saveCrewInput = crewDetailsInput.extend({ slug: crewSlugInput });
 export const crewDetailsFormInput = crewDetailsInput.required();
 
 export const crewMemberFormInput = z.object({
@@ -91,5 +90,5 @@ export const addCrewMemberInput = crewMemberFormInput
   .partial({ alias: true, instagram: true })
   .extend({ slug: crewSlugInput, under16: crewMemberFormInput.shape.under16.default(false) });
 export const crewMemberIdInput = idInput;
-export const deleteCrewMemberInput = z.object({ ...crewEdit, id: crewMemberIdInput });
+export const deleteCrewMemberInput = z.object({ slug: crewSlugInput, id: crewMemberIdInput });
 export const updateCrewMemberInput = crewMemberFormInput.extend(deleteCrewMemberInput.shape);

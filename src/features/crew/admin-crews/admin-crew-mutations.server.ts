@@ -1,7 +1,6 @@
 import { APIError, isAPIError } from "better-auth/api";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import type { z } from "zod";
 
 import type {
@@ -25,19 +24,6 @@ import { crew, crewMember } from "@/src/lib/db/schema";
 
 type Statement = BatchItem<"sqlite">;
 type ManagerAssignment = z.output<typeof createAdminCrewInput>["manager"];
-
-// Drizzle's insert builder needs a table mapping for the writable view in migration 0004.
-export const crewEdit = sqliteTable("crew_edit", {
-  id: text("id").notNull(),
-  revision: integer("revision").notNull(),
-});
-
-export function changedCrew() {
-  return new APIError("CONFLICT", {
-    message:
-      "This crew changed while you were editing. Reopen the editor to see the latest version.",
-  });
-}
 
 /** Checks admin access, then turns rejected writes into a result the dialogs can show. */
 export async function runAdminCrewMutation<T>(mutate: (db: Db) => Promise<T>) {
@@ -66,12 +52,24 @@ export async function runAdminCrewMutation<T>(mutate: (db: Db) => Promise<T>) {
 }
 
 /** Runs the statements in one transaction: if any of them fails, none of them is saved. */
-async function writeTogether(db: Db, statements: Statement[]) {
+async function writeTogether(db: Db, id: string, statements: Statement[]) {
   try {
-    await writeCrewRegistration(db.batch(statements as [Statement, ...Statement[]]));
+    // Read the saved owner in the same batch so a deleted crew cannot report success.
+    const saved = db
+      .select({ email: user.email })
+      .from(crew)
+      .innerJoin(user, eq(user.id, crew.managerId))
+      .where(eq(crew.id, id));
+    statements.push(saved);
+    const results = await writeCrewRegistration(
+      db.batch(statements as [Statement, ...Statement[]]),
+    );
+    const [owner] = results.at(-1) as { email: string }[];
+    if (!owner) throw new APIError("NOT_FOUND");
+    return owner.email;
   } catch (error) {
-    if (isDatabaseRejection(error, "crew_missing")) throw new APIError("NOT_FOUND");
-    if (isDatabaseRejection(error, "crew_changed")) throw changedCrew();
+    if (isDatabaseRejection(error, "FOREIGN KEY constraint failed"))
+      throw new APIError("NOT_FOUND");
     if (isDatabaseRejection(error, "crew_full"))
       throw new APIError("CONFLICT", { message: crewFullMessage });
     if (isDatabaseRejection(error, "crew_manager_limit_reached")) {
@@ -91,12 +89,9 @@ async function writeTogether(db: Db, statements: Statement[]) {
   }
 }
 
-export async function resolveManager(db: Db, manager: ManagerAssignment) {
+export async function resolveManager(db: Db, manager: ManagerAssignment, crewId?: string) {
   if (manager.type === "existing") {
-    const [existing] = await db
-      .select({ id: user.id, email: user.email })
-      .from(user)
-      .where(eq(user.id, manager.id));
+    const [existing] = await db.select({ id: user.id }).from(user).where(eq(user.id, manager.id));
     if (!existing) {
       throw new APIError("CONFLICT", {
         message: "That manager no longer exists. Choose another manager.",
@@ -106,17 +101,16 @@ export async function resolveManager(db: Db, manager: ManagerAssignment) {
   }
 
   const id = createId();
-  const now = new Date();
-  const createAccount = db.insert(user).values({
-    id,
-    name: manager.name,
-    email: manager.email,
-    // Signing in still requires a code sent to this address.
-    emailVerified: true,
-    createdAt: now,
-    updatedAt: now,
-  });
-  return { id, email: manager.email, statements: [createAccount] };
+  const now = Date.now();
+  // On transfer, create the account only if the crew still exists when the batch runs.
+  const guard = crewId
+    ? sql`where exists (select 1 from ${crew} where ${crew.id} = ${crewId})`
+    : sql.empty();
+  const createAccount = db.insert(user).select(sql`
+    select ${id}, ${manager.name}, ${manager.email}, 1, 'crew_manager', null, ${now}, ${now}
+    ${guard}
+  `);
+  return { id, statements: [createAccount] };
 }
 
 export function toCrewDetails(
@@ -138,7 +132,7 @@ export async function writeLineup(
   statements: Statement[],
   id: string,
   input: Pick<z.output<typeof saveAdminCrewInput>, "name" | "members" | "categories">,
-  notify?: string,
+  notify: boolean,
 ) {
   const { name, members, categories } = input;
   if (members.length > maxCrewMembers) throw new APIError("CONFLICT", { message: crewFullMessage });
@@ -154,10 +148,10 @@ export async function writeLineup(
     );
   }
   if (categories.length) statements.push(submitCrew(db, eq(crew.id, id), categories));
-  await writeTogether(db, statements);
+  const email = await writeTogether(db, id, statements);
   if (notify && categories.length) {
     await sendRegistrationConfirmation({
-      to: notify,
+      to: email,
       crew: { id, name },
       categories,
       baseURL: process.env.BETTER_AUTH_URL,
@@ -174,7 +168,7 @@ export async function createAdminCrew(db: Db, input: z.output<typeof createAdmin
     [...owner.statements, db.insert(crew).values({ ...details, id, managerId: owner.id })],
     id,
     input,
-    owner.email,
+    true,
   );
   return { slug: details.slug };
 }

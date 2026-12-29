@@ -36,7 +36,6 @@ export const createAdminCrewInput = adminCrewFormInput.extend({
 });
 export const saveAdminCrewInput = adminCrewFormInput.extend({
   id: idInput,
-  revision: z.int().nonnegative(),
   // New members have no ID yet: the server assigns it.
   members: z.array(crewMemberFormInput.extend({ id: idInput.optional() })),
   removedMemberIds: z.array(idInput),

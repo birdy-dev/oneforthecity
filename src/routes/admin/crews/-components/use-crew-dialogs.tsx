@@ -108,7 +108,7 @@ export function useCrewDialogs({
             const registered = data.categories.length > 0 && !crew?.categories.length;
             const message = registered ? "registered" : crew ? "saved" : "added as a draft";
             const request = crew
-              ? saveAdminCrewFn({ data: { ...data, id: crew.id, revision: crew.revision } })
+              ? saveAdminCrewFn({ data: { ...data, id: crew.id } })
               : data.manager && createAdminCrewFn({ data: { ...data, manager: data.manager } });
             if (!request) return { ok: false, status: 400, message: "Choose a crew manager." };
             return complete(request, `${data.name} ${message}.`, ({ slug }) => onSaved(slug));

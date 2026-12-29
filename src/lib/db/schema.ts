@@ -102,7 +102,6 @@ export const crew = sqliteTable(
   "crew",
   {
     id: primaryId(),
-    revision: integer("revision").notNull().default(0),
     slug: text("slug").notNull().unique(),
     name: text("name").notNull(),
     city: text("city"),

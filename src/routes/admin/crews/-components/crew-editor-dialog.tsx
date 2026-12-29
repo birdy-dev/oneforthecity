@@ -35,7 +35,7 @@ const saveError = "Could not save the crew. Your changes are still here. Please 
 const newMemberPrefix = "new-";
 const noManager: ManagerChoice = { id: "", name: "", email: "" };
 
-type CrewEditorValues = Omit<z.input<typeof saveAdminCrewInput>, "id" | "revision">;
+type CrewEditorValues = Omit<z.input<typeof saveAdminCrewInput>, "id">;
 
 // Keep lineup changes local until the editor saves them with the crew details.
 export function CrewEditorDialog({

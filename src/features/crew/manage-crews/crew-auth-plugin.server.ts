@@ -27,7 +27,6 @@ import { createId } from "@/src/lib/db/id";
 import { crew, crewMember } from "@/src/lib/db/schema";
 
 const crewDetails = {
-  revision: crew.revision,
   slug: crew.slug,
   name: crew.name,
   city: crew.city,
@@ -59,21 +58,11 @@ export function crewAuthPlugin(db: Db) {
     return and(eq(crew.slug, slug), crewScope(managerId), eq(crew.status, "draft"));
   }
 
-  function managedDraftCrewMember(
-    { id, crewId, revision, slug }: z.output<typeof deleteCrewMemberInput>,
-    managerId: string,
-  ) {
+  function managedDraftCrewMember(id: string, slug: string, managerId: string) {
     const managedCrew = db
       .select({ slug: crew.slug })
       .from(crew)
-      .where(
-        and(
-          eq(crew.id, crewMember.crewId),
-          eq(crew.id, crewId),
-          eq(crew.revision, revision),
-          managedDraftCrew(slug, managerId),
-        ),
-      );
+      .where(and(eq(crew.id, crewMember.crewId), managedDraftCrew(slug, managerId)));
     return and(eq(crewMember.id, id), exists(managedCrew));
   }
 
@@ -98,14 +87,7 @@ export function crewAuthPlugin(db: Db) {
         message: crewFullMessage,
       });
     }
-    if (existing) throw changedCrew();
     throw new APIError("NOT_FOUND");
-  }
-
-  function changedCrew() {
-    return new APIError("CONFLICT", {
-      message: "This crew changed while you were editing. Refresh the page before editing again.",
-    });
   }
 
   return {
@@ -266,7 +248,7 @@ export function crewAuthPlugin(db: Db) {
           use: [formCsrfMiddleware, crewAccess],
         },
         async (ctx) => {
-          const { slug, firstName, lastName, alias, instagram, under16 } = ctx.body;
+          const { id, slug, firstName, lastName, alias, instagram, under16 } = ctx.body;
           const managerId = ctx.context.crewManagerId;
           const [member] = await writeCrewRegistration(
             db
@@ -278,7 +260,7 @@ export function crewAuthPlugin(db: Db) {
                 instagram: instagram || null,
                 under16,
               })
-              .where(managedDraftCrewMember(ctx.body, managerId))
+              .where(managedDraftCrewMember(id, slug, managerId))
               .returning({ id: crewMember.id }),
           );
           if (!member) return rejectCrewMemberMutation(slug, managerId, "update");
@@ -294,12 +276,12 @@ export function crewAuthPlugin(db: Db) {
           use: [formCsrfMiddleware, crewAccess],
         },
         async (ctx) => {
-          const { slug } = ctx.body;
+          const { slug, id } = ctx.body;
           const managerId = ctx.context.crewManagerId;
           const [member] = await writeCrewRegistration(
             db
               .delete(crewMember)
-              .where(managedDraftCrewMember(ctx.body, managerId))
+              .where(managedDraftCrewMember(id, slug, managerId))
               .returning({ id: crewMember.id }),
           );
           if (!member) return rejectCrewMemberMutation(slug, managerId, "delete");
@@ -344,13 +326,9 @@ export function crewAuthPlugin(db: Db) {
           use: [formCsrfMiddleware, crewAccess],
         },
         async (ctx) => {
-          const { slug, crewId, revision, name, city, country, instagram, bio } = ctx.body;
+          const { slug, name, city, country, instagram, bio } = ctx.body;
           const nextSlug = crewSlugForName(name);
-          const accessibleCrew = and(
-            eq(crew.id, crewId),
-            eq(crew.slug, slug),
-            crewScope(ctx.context.crewManagerId),
-          );
+          const accessibleCrew = and(eq(crew.slug, slug), crewScope(ctx.context.crewManagerId));
           const conflictingCrew = db
             .select({ slug: crew.slug })
             .from(crew)
@@ -365,15 +343,14 @@ export function crewAuthPlugin(db: Db) {
               instagram: instagram || null,
               bio: bio || null,
             })
-            .where(and(accessibleCrew, eq(crew.revision, revision), notExists(conflictingCrew)))
+            .where(and(accessibleCrew, notExists(conflictingCrew)))
             .returning(crewDetails);
           if (!updated) {
             const [existing] = await db
-              .select({ revision: crew.revision })
+              .select({ slug: crew.slug })
               .from(crew)
               .where(accessibleCrew);
             if (!existing) throw new APIError("NOT_FOUND");
-            if (existing.revision !== revision) throw changedCrew();
             throw new APIError("CONFLICT", { message: "That crew name is already taken." });
           }
           return ctx.json({ crew: updated });
