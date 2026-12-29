@@ -10,6 +10,8 @@ import { crewCodeInput, crewCodeResendCooldownSeconds } from "@/src/features/cre
 import { requestCrewCodeFn } from "@/src/features/crew/verify-manager-email/request-crew-code.fn";
 import { useAuthRequest } from "@/src/features/crew/verify-manager-email/use-auth-request";
 import { verifyCrewCodeFn } from "@/src/features/crew/verify-manager-email/verify-crew-code.fn";
+import { trackCrew } from "@/src/lib/analytics";
+import { crewEvents } from "@/src/lib/analytics-constants";
 import { authClient } from "@/src/lib/auth/auth-client";
 
 export function CrewCodeForm({
@@ -101,6 +103,7 @@ export function CrewCodeForm({
           return;
         }
         if (result.data.slug) {
+          if (registration) trackCrew(crewEvents.draftCreated);
           await navigate({ to: "/manager/crews/$slug", params: { slug: result.data.slug } });
           return;
         }

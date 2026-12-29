@@ -5,15 +5,18 @@ import {
   Scripts,
   useMatch,
   useMatches,
+  useRouter,
 } from "@tanstack/react-router";
 
 import "@/src/tailwind.css";
+import { useEffect } from "react";
 import { GoogleAnalytics } from "tanstack-router-ga4";
 
 import { logoImagePath } from "@/src/components/blocks/logo";
 import { NotFound } from "@/src/components/blocks/not-found/not-found";
 import { VolumeSevenHeader } from "@/src/components/blocks/volume-seven-header";
 import { Toaster } from "@/src/components/ui/sonner";
+import { trackPages } from "@/src/lib/analytics";
 
 const meta = {
   title: "One for the City",
@@ -32,6 +35,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   head: () => ({
     links: [{ rel: "icon", href: "/favicon.ico" }],
     meta: [
+      { name: "referrer", content: "same-origin" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "title", content: meta.title },
       { name: "description", content: meta.description },
@@ -62,6 +66,9 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 });
 
 function RootLayout() {
+  const router = useRouter();
+  useEffect(() => trackPages(router), [router]);
+
   const isCrewAuthPage = useMatch({ from: "/_manager-auth", shouldThrow: false });
   const isManagerPage = useMatch({ from: "/manager", shouldThrow: false });
   const isVolumeSevenPage = useMatches({

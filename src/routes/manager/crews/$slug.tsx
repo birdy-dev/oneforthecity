@@ -1,6 +1,6 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useForm } from "@tanstack/react-form";
-import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, redirect, useHydrated } from "@tanstack/react-router";
 import { ArrowLeft, BadgeCheck, MapPin, Pencil } from "lucide-react";
 import { useState } from "react";
 
@@ -33,6 +33,8 @@ import { reopenCrewFn } from "@/src/features/crew/manage-crews/reopen-crew.fn";
 import { saveCrewFn } from "@/src/features/crew/manage-crews/save-crew.fn";
 import { updateCrewMemberFn } from "@/src/features/crew/manage-crews/update-crew-member.fn";
 import { useManagerAction } from "@/src/features/crew/manage-crews/use-manager-action";
+import { trackCrew } from "@/src/lib/analytics";
+import { crewEvents } from "@/src/lib/analytics-constants";
 
 export const Route = createFileRoute("/manager/crews/$slug")({
   loader: async ({ params }) => {
@@ -160,12 +162,16 @@ function CrewPage() {
                 memberCount={members.length}
                 u16Eligible={members.length > 0 && members.every((member) => member.under16)}
                 action={async (categories) => {
+                  trackCrew(crewEvents.submissionAttempted);
                   const result = await runAction(
                     finalizeCrewFn({ data: { slug, categories } }),
                     "finalize your crew",
                     [409],
                   );
-                  if (result.ok) setShowConfirmation(true);
+                  if (result.ok) {
+                    trackCrew(crewEvents.registrationConfirmed);
+                    setShowConfirmation(true);
+                  }
                   return result;
                 }}
               />
@@ -205,6 +211,7 @@ function PublicCrewsButton() {
 }
 
 function EditCrewDialog({ crew }: { crew: ReturnType<typeof Route.useLoaderData>["crew"] }) {
+  const hydrated = useHydrated();
   const navigate = Route.useNavigate();
   const [open, setOpen] = useState(false);
   const [saveError, setSaveError] = useState<string>();
@@ -266,7 +273,7 @@ function EditCrewDialog({ crew }: { crew: ReturnType<typeof Route.useLoaderData>
         setOpen(nextOpen);
       }}
     >
-      <Dialog.Trigger render={<Button variant="ghost" size="sm" />}>
+      <Dialog.Trigger disabled={!hydrated} render={<Button variant="ghost" size="sm" />}>
         <Pencil size="1em" aria-hidden="true" />
         Edit
       </Dialog.Trigger>
