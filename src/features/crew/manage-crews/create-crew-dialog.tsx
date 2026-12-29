@@ -10,6 +10,8 @@ import { Field } from "@/src/features/crew/crew-fields";
 import { createCrewInput } from "@/src/features/crew/crew-validation";
 import { createCrewFn } from "@/src/features/crew/manage-crews/create-crew.fn";
 import { useManagerAction } from "@/src/features/crew/manage-crews/use-manager-action";
+import { trackCrew } from "@/src/lib/analytics";
+import { crewEvents } from "@/src/lib/analytics-constants";
 
 const errorMessage = "Could not add the crew. Please try again.";
 
@@ -25,8 +27,10 @@ export function CreateCrewDialog({ disabled }: { disabled: boolean }) {
       setError("");
       try {
         const result = await runAction(createCrewFn({ data: value }), "add a crew");
-        if (result.ok) setOpen(false);
-        else setError(result.message || errorMessage);
+        if (result.ok) {
+          trackCrew(crewEvents.draftCreated);
+          setOpen(false);
+        } else setError(result.message || errorMessage);
       } catch {
         setError(errorMessage);
       }

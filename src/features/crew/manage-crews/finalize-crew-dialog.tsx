@@ -1,4 +1,5 @@
 import { Dialog } from "@base-ui/react/dialog";
+import { useHydrated } from "@tanstack/react-router";
 import { Send } from "lucide-react";
 import { useState } from "react";
 
@@ -33,6 +34,7 @@ export function FinalizeCrewDialog({
   action: (categories: CrewCategory[]) => Promise<CrewActionResult>;
   defaultOpen?: boolean;
 }) {
+  const hydrated = useHydrated();
   const [open, setOpen] = useState(defaultOpen);
   const [selection, setSelection] = useState<CrewCategory[]>([]);
   const [submitting, setSubmitting] = useState(false);
@@ -72,7 +74,7 @@ export function FinalizeCrewDialog({
     >
       {!defaultOpen && sizeEligible && (
         <Dialog.Trigger
-          disabled={submitting}
+          disabled={!hydrated || submitting}
           render={<Button variant="outline" className="w-full" />}
         >
           {registerLabel}

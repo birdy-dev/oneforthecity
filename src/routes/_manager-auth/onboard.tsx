@@ -13,6 +13,8 @@ import {
 import { CrewCodeForm } from "@/src/features/crew/verify-manager-email/crew-code-form";
 import { requestCrewCodeFn } from "@/src/features/crew/verify-manager-email/request-crew-code.fn";
 import { useAuthRequest } from "@/src/features/crew/verify-manager-email/use-auth-request";
+import { trackCrew } from "@/src/lib/analytics";
+import { crewEvents } from "@/src/lib/analytics-constants";
 import { AuthTitle } from "@/src/routes/_manager-auth/-components/auth-title";
 
 export const Route = createFileRoute("/_manager-auth/onboard")({
@@ -46,9 +48,11 @@ function Onboard() {
 
         setError("");
         try {
+          trackCrew(crewEvents.signupAttempted);
           const result = await requestCrewCodeFn({ data: { email: address, purpose: "register" } });
           if (!isActive()) return;
           if (result.ok) {
+            trackCrew(crewEvents.codeRequested);
             setVerification({ email: address, registration });
           } else if (result.code === "CREW_ACCOUNT_EXISTS") {
             setRegisteredEmail(address);
