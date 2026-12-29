@@ -1,22 +1,18 @@
 import { APIError, isAPIError } from "better-auth/api";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import type { z } from "zod";
 
 import type {
-  copyAdminCrewInput,
   createAdminCrewInput,
-  registerAdminCrewInput,
   saveAdminCrewInput,
 } from "@/src/features/crew/admin-crews/admin-crew-validation";
 import { crewFullMessage, maxCrewMembers, maxManagedCrews } from "@/src/features/crew/crew-limits";
 import {
   isDatabaseRejection,
-  registerCrew,
   sendRegistrationConfirmation,
   submitCrew,
-  withdrawCrew,
   writeCrewRegistration,
 } from "@/src/features/crew/crew-registration.server";
 import { crewSlugForName } from "@/src/features/crew/crew-validation";
@@ -31,12 +27,12 @@ type Statement = BatchItem<"sqlite">;
 type ManagerAssignment = z.output<typeof createAdminCrewInput>["manager"];
 
 // Drizzle's insert builder needs a table mapping for the writable view in migration 0004.
-const crewEdit = sqliteTable("crew_edit", {
+export const crewEdit = sqliteTable("crew_edit", {
   id: text("id").notNull(),
   revision: integer("revision").notNull(),
 });
 
-function changedCrew() {
+export function changedCrew() {
   return new APIError("CONFLICT", {
     message:
       "This crew changed while you were editing. Reopen the editor to see the latest version.",
@@ -95,7 +91,7 @@ async function writeTogether(db: Db, statements: Statement[]) {
   }
 }
 
-async function resolveManager(db: Db, manager: ManagerAssignment) {
+export async function resolveManager(db: Db, manager: ManagerAssignment) {
   if (manager.type === "existing") {
     const [existing] = await db
       .select({ id: user.id, email: user.email })
@@ -123,7 +119,9 @@ async function resolveManager(db: Db, manager: ManagerAssignment) {
   return { id, email: manager.email, statements: [createAccount] };
 }
 
-function toCrewDetails(input: z.output<typeof createAdminCrewInput | typeof saveAdminCrewInput>) {
+export function toCrewDetails(
+  input: z.output<typeof createAdminCrewInput | typeof saveAdminCrewInput>,
+) {
   return {
     slug: crewSlugForName(input.name),
     name: input.name,
@@ -135,7 +133,7 @@ function toCrewDetails(input: z.output<typeof createAdminCrewInput | typeof save
 }
 
 /** Write members and registration together. Notify only on a new registration, after commit. */
-async function writeLineup(
+export async function writeLineup(
   db: Db,
   statements: Statement[],
   id: string,
@@ -179,112 +177,4 @@ export async function createAdminCrew(db: Db, input: z.output<typeof createAdmin
     owner.email,
   );
   return { slug: details.slug };
-}
-
-/** Copies the details and lineup into a separate draft. Registration is not copied. */
-export async function copyAdminCrew(
-  db: Db,
-  { id, name, manager }: z.output<typeof copyAdminCrewInput>,
-) {
-  const [[source], members] = await db.batch([
-    db.select().from(crew).where(eq(crew.id, id)),
-    db
-      .select()
-      .from(crewMember)
-      .where(eq(crewMember.crewId, id))
-      .orderBy(asc(sql`rowid`)),
-  ]);
-  if (!source) throw new APIError("NOT_FOUND");
-  return createAdminCrew(db, {
-    name,
-    manager,
-    categories: [],
-    city: source.city ?? "",
-    country: source.country ?? "",
-    instagram: source.instagram ?? "",
-    bio: source.bio ?? "",
-    members: members.map(({ firstName, lastName, alias, instagram, under16 }) => ({
-      firstName,
-      lastName,
-      alias: alias ?? "",
-      instagram: instagram ?? "",
-      under16,
-    })),
-  });
-}
-
-/** Saves the details, categories, manager and lineup together. */
-export async function saveAdminCrew(db: Db, input: z.output<typeof saveAdminCrewInput>) {
-  const { id, revision, categories, members, removedMemberIds } = input;
-  const [[existing], currentMembers] = await db.batch([
-    db
-      .select({
-        revision: crew.revision,
-        categories: crew.categories,
-        // Alias joined columns: D1 batch results are keyed by column name.
-        managerEmail: sql<string>`${user.email}`.as("manager_email"),
-      })
-      .from(crew)
-      .innerJoin(user, eq(crew.managerId, user.id))
-      .where(eq(crew.id, id)),
-    db.select({ id: crewMember.id }).from(crewMember).where(eq(crewMember.crewId, id)),
-  ]);
-  if (!existing) throw new APIError("NOT_FOUND");
-  if (existing.revision !== revision) throw changedCrew();
-  if (existing.categories.length > 0 && categories.length === 0) {
-    throw new APIError("BAD_REQUEST", {
-      message: "Select at least one category, or unregister the crew instead.",
-    });
-  }
-  const currentIds = new Set(currentMembers.map((member) => member.id));
-  const requestedIds = [...removedMemberIds, ...members.flatMap(({ id }) => (id ? [id] : []))];
-  if (
-    new Set(requestedIds).size !== requestedIds.length ||
-    requestedIds.some((id) => !currentIds.has(id))
-  ) {
-    throw new APIError("BAD_REQUEST", {
-      message: "Invalid lineup. Reopen the editor and try again.",
-    });
-  }
-
-  const details = toCrewDetails(input);
-  const owner = input.manager && (await resolveManager(db, input.manager));
-  const inCrew = eq(crewMember.crewId, id);
-  const statements: Statement[] = [
-    db.insert(crewEdit).values({ id, revision }),
-    ...(owner?.statements ?? []),
-    // Clear the categories first so the U16 triggers check the new lineup, not a partial one.
-    db
-      .update(crew)
-      .set({
-        ...details,
-        managerId: owner?.id,
-        categories: [],
-        status: "draft",
-      })
-      .where(eq(crew.id, id)),
-    ...removedMemberIds.map((memberId) =>
-      db.delete(crewMember).where(and(eq(crewMember.id, memberId), inCrew)),
-    ),
-  ];
-  const notify = existing.categories.length ? undefined : (owner?.email ?? existing.managerEmail);
-  await writeLineup(db, statements, id, input, notify);
-  return { slug: details.slug };
-}
-
-export async function deleteAdminCrew(db: Db, id: string) {
-  // Members are deleted with the crew by their foreign key.
-  const [deleted] = await db.delete(crew).where(eq(crew.id, id)).returning({ id: crew.id });
-  if (!deleted) throw new APIError("NOT_FOUND");
-}
-
-export async function registerAdminCrew(
-  db: Db,
-  { id, categories }: z.output<typeof registerAdminCrewInput>,
-) {
-  await registerCrew(db, eq(crew.id, id), categories);
-}
-
-export async function unregisterAdminCrew(db: Db, id: string) {
-  await withdrawCrew(db, eq(crew.id, id));
 }
