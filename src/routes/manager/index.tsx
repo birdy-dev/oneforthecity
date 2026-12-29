@@ -128,7 +128,7 @@ function ManagerPage() {
               trigger={
                 <Button variant="ghost" size="sm" className="-my-1">
                   <Plus size="1em" aria-hidden="true" />
-                  Add a crew
+                  Add crew
                 </Button>
               }
             />

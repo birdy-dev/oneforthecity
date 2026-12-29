@@ -11,7 +11,7 @@ import { Field } from "@/src/features/crew/crew-fields";
 import { createCrewInput } from "@/src/features/crew/crew-validation";
 
 export function CreateCrewDialog({
-  title = "Add a crew",
+  title = "Add crew",
   submitLabel = "Add crew",
   submittingLabel = "Adding crew…",
   errorMessage = "Could not add the crew. Please try again.",

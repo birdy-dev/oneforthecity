@@ -57,10 +57,10 @@ function AdminCrewsPage() {
           summary={<CategoryCounts crews={registered} />}
         />
         <CrewListCard
-          title="Crews in Draft"
+          title="Draft crews"
           crews={drafts}
           dialogs={dialogs}
-          emptyMessage="No crews in draft."
+          emptyMessage="No draft crews yet."
         />
       </Container>
       {dialog}
@@ -112,19 +112,7 @@ function CrewListCard({
             {crews.map((crew) => (
               <li key={crew.id} className="flex items-center gap-1">
                 <CrewRow crew={crew} />
-                {isRegistered(crew) && (
-                  // Phones have no room for this button, but the actions menu offers it too.
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    className="max-sm:hidden"
-                    aria-label={`Unregister ${crew.name}`}
-                    onClick={() => dialogs.unregister(crew)}
-                  >
-                    Unregister
-                  </Button>
-                )}
-                <CrewActionsMenu crew={crew} dialogs={dialogs} />
+                <CrewActionsMenu showRegistration crew={crew} dialogs={dialogs} />
               </li>
             ))}
           </ul>

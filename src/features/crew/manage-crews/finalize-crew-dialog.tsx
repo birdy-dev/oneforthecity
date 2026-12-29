@@ -19,7 +19,7 @@ import { CrewCategoryChoices, isCategoryEligible } from "@/src/features/crew/cre
 import { crewSizeRequirement, isCrewSizeEligible } from "@/src/features/crew/crew-limits";
 import { CrewSizePopover } from "@/src/features/crew/manage-crews/crew-size-popover";
 
-const registerLabel = "Register to battle";
+const registerLabel = "Register crew";
 const registerError = "Could not register the crew. Please try again.";
 
 export function FinalizeCrewDialog({
@@ -95,7 +95,7 @@ export function FinalizeCrewDialog({
       <DialogContent>
         <div className="space-y-1">
           <div className="flex items-center justify-between gap-3">
-            <DialogTitle>Register</DialogTitle>
+            <DialogTitle>{registerLabel}</DialogTitle>
             <output
               className={badgeStyles("muted", "bg-ui-muted px-2.5 py-1 text-inherit tabular-nums")}
             >
@@ -130,7 +130,7 @@ export function FinalizeCrewDialog({
               aria-busy={submitting}
             >
               <Send size="1em" aria-hidden="true" />
-              {submitting ? "Submitting…" : "Submit registration"}
+              {submitting ? "Registering…" : registerLabel}
             </Button>
           </DialogFooter>
         </form>

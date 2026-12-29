@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { copyAdminCrewFn } from "@/src/features/crew/admin-crews/copy-admin-crew.fn";
@@ -66,20 +66,26 @@ export function useCrewDialogs({
 }) {
   const navigate = useNavigate();
   // A new key gives each dialog fresh state while the last one can still animate out.
-  const [current, setCurrent] = useState<{ key: number; dialog?: CrewDialog }>({ key: 0 });
+  const [current, setCurrent] = useState<{ key: number; dialog: CrewDialog }>();
+
+  const pending = useRef(0);
 
   function show(dialog: CrewDialog) {
-    setCurrent(({ key }) => ({ key: key + 1, dialog }));
+    pending.current++;
+    setCurrent({ key: pending.current, dialog });
   }
 
   // Edits start from the saved crew, not from what the page loaded earlier.
   async function showDetails(type: "edit" | "register", crew: CrewSummary) {
+    const request = ++pending.current;
     try {
       const details = await getAdminCrewFn({ data: crew.slug });
+      if (request !== pending.current) return;
       if (details?.crew.id === crew.id) show({ type, ...details });
       else toast.error(`${crew.name} no longer exists. Refresh the page.`);
     } catch {
-      toast.error(`Could not load ${crew.name}. Please try again.`);
+      if (request === pending.current)
+        toast.error(`Could not load ${crew.name}. Please try again.`);
     }
   }
 
@@ -92,8 +98,9 @@ export function useCrewDialogs({
     remove: (crew) => show({ type: "delete", crew }),
   };
 
-  function renderDialog({ key, dialog }: typeof current) {
-    if (!dialog) return null;
+  function renderDialog() {
+    if (!current) return null;
+    const { key, dialog } = current;
 
     if (dialog.type === "create" || dialog.type === "edit") {
       const details = dialog.type === "edit" ? dialog : undefined;
@@ -128,7 +135,7 @@ export function useCrewDialogs({
           action={(data) =>
             complete(
               copyAdminCrewFn({ data: { ...data, id } }),
-              `Copied as ${data.name}.`,
+              `Duplicated as ${data.name}.`,
               ({ slug }) => navigate({ to: "/admin/crews/$slug", params: { slug } }),
             )
           }
@@ -160,15 +167,13 @@ export function useCrewDialogs({
         action={() =>
           dialog.type === "delete"
             ? complete(deleteAdminCrewFn({ data: { id } }), `${name} deleted.`, onDeleted)
-            : complete(
-                unregisterAdminCrewFn({ data: { id } }),
-                `${name} moved to Crews in Draft.`,
-                () => onSaved(slug),
+            : complete(unregisterAdminCrewFn({ data: { id } }), `${name} returned to draft.`, () =>
+                onSaved(slug),
               )
         }
       />
     );
   }
 
-  return { dialogs, dialog: renderDialog(current) };
+  return { dialogs, dialog: renderDialog() };
 }

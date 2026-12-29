@@ -128,15 +128,19 @@ function AdminCrewPage() {
           </CardHeader>
           <CardFooter className="space-y-2">
             {!registered ? (
-              <Button variant="outline" className="w-full" onClick={() => dialogs.register(crew)}>
-                Register to battle
+              <Button className="w-full" onClick={() => dialogs.register(crew)}>
+                Register crew
               </Button>
             ) : (
               <Button variant="ghost" className="w-full" onClick={() => dialogs.unregister(crew)}>
                 Withdraw registration
               </Button>
             )}
-            <Button variant="destructive" className="w-full" onClick={() => dialogs.remove(crew)}>
+            <Button
+              variant="destructiveGhost"
+              className="w-full"
+              onClick={() => dialogs.remove(crew)}
+            >
               <Trash2 size="1em" aria-hidden="true" />
               Delete crew
             </Button>

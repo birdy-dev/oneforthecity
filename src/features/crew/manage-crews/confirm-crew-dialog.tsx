@@ -27,9 +27,22 @@ export function ConfirmCrewDialog({
   defaultOpen?: boolean;
 }) {
   const deleting = intent === "delete";
-  const failure = deleting
-    ? "Could not delete the crew. Please try again."
-    : "Could not withdraw the registration. Please try again.";
+  const { title, description, label, busyLabel, failure } = deleting
+    ? {
+        title: `Delete ${name}?`,
+        description:
+          "This permanently deletes the crew and its entire lineup. You cannot undo this action.",
+        label: "Permanently delete crew",
+        busyLabel: "Deleting…",
+        failure: "Could not delete the crew. Please try again.",
+      }
+    : {
+        title: "Withdraw registration?",
+        description: `${name} will leave all battle categories and return to draft. You can register again with the same lineup.`,
+        label: "Withdraw registration",
+        busyLabel: "Withdrawing…",
+        failure: "Could not withdraw the registration. Please try again.",
+      };
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(defaultOpen);
   const [pending, setPending] = useState(false);
@@ -79,14 +92,8 @@ export function ConfirmCrewDialog({
         ))}
       <DialogContent initialFocus={cancelRef}>
         <div className="space-y-2">
-          <DialogTitle className="wrap-break-word">
-            {deleting ? `Delete ${name}?` : "Withdraw registration?"}
-          </DialogTitle>
-          <DialogDescription className="wrap-break-word">
-            {deleting
-              ? "This permanently deletes the crew and all of its members. This action cannot be undone."
-              : `${name} will give up its entries in all registered categories and return to draft. Its details and lineup are kept, so it can register again.`}
-          </DialogDescription>
+          <DialogTitle className="wrap-break-word">{title}</DialogTitle>
+          <DialogDescription className="wrap-break-word">{description}</DialogDescription>
         </div>
         <FormError message={error} />
         <DialogFooter>
@@ -98,13 +105,7 @@ export function ConfirmCrewDialog({
             onClick={() => void confirm()}
           >
             {!deleting && <LockOpen size="1em" aria-hidden="true" />}
-            {deleting
-              ? pending
-                ? "Deleting…"
-                : "Permanently delete crew"
-              : pending
-                ? "Withdrawing…"
-                : "Withdraw registration"}
+            {pending ? busyLabel : label}
           </Button>
         </DialogFooter>
       </DialogContent>
