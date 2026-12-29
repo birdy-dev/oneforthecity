@@ -17,6 +17,16 @@ review the `engines.node` compatibility range, and commit `package.json` and
 Cloudflare Workers runs the deployed app; this Node.js version is for local
 development and build tools.
 
+## Database migrations
+
+`drizzle/0000_store.sql` is the baseline through `0003_crew_categories.sql`.
+Keep its filename so existing preview and production databases skip it.
+Keep their migration history intact and start new migrations at `0004`.
+
+If a local database applied the old `0000_store.sql` but stopped before
+`0003_crew_categories.sql`, finish migrating it on the previous revision
+before switching, or reset it if the data is disposable.
+
 ## Reset local database
 
 Delete `.cloudflare/state/v3/d1` then run `pnpm db:migrate:local`.
