@@ -87,14 +87,17 @@ function SignInEmail() {
                 </Button>
               )}
             </form.Subscribe>
-            <ButtonLink
-              className="w-full py-2 text-center"
-              variant="ghost"
-              to="/onboard"
-              disabled={busy}
-            >
-              No account? Register as crew manager
-            </ButtonLink>
+            <p className="text-center text-sm">
+              No account?{" "}
+              <ButtonLink
+                className="min-h-11 underline-offset-2"
+                variant="link"
+                to="/onboard"
+                disabled={busy}
+              >
+                Register as a crew manager
+              </ButtonLink>
+            </p>
           </div>
         </fieldset>
       </form>
