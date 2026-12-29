@@ -18,7 +18,6 @@ import { useCrewDialogs } from "@/src/routes/admin/crews/-components/use-crew-di
 
 export const Route = createFileRoute("/admin/crews/")({
   loader: {
-    // Wait for current data instead of showing the list from before a change.
     staleReloadMode: "blocking",
     handler: async () => {
       const [crews, managers] = await Promise.all([listAdminCrewsFn(), listCrewManagersFn()]);

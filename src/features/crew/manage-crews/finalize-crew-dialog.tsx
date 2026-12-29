@@ -31,7 +31,6 @@ export function FinalizeCrewDialog({
   memberCount: number;
   u16Eligible: boolean;
   action: (categories: CrewCategory[]) => Promise<CrewActionResult>;
-  /** Opens right away and shows no trigger, for dialogs opened from a menu. */
   defaultOpen?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);

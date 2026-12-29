@@ -32,7 +32,7 @@ export type CrewDialogs = {
   remove: (crew: CrewSummary) => void;
 };
 
-async function complete<T>(
+async function saveAndRefresh<T>(
   request: Promise<{ ok: true; data: T } | Extract<CrewActionResult, { ok: false }>>,
   message: string,
   refresh: (data: T) => Promise<void>,
@@ -43,51 +43,45 @@ async function complete<T>(
   try {
     await refresh(result.data);
   } catch {
-    // The write already committed. Retrying it could create a duplicate.
     toast.error("Changes saved. Reload the page to see them.");
   }
   return result;
 }
 
-/** Opens the admin crew dialogs and saves their changes. Render `dialog` on the page. */
 export function useCrewDialogs({
   managers,
   onSaved,
   onDeleted,
 }: {
   managers: CrewManager[];
-  /** Refreshes the page after a crew changed. A new name also changes the slug. */
   onSaved: (slug: string) => Promise<void>;
   onDeleted: () => Promise<void>;
 }) {
-  // A new key gives each dialog fresh state while the last one can still animate out.
   const [current, setCurrent] = useState<{ key: number; dialog: CrewDialog }>();
 
-  const pending = useRef(0);
+  const latestDialogId = useRef(0);
 
   function show(dialog: CrewDialog) {
-    pending.current++;
-    setCurrent({ key: pending.current, dialog });
+    setCurrent({ key: ++latestDialogId.current, dialog });
   }
 
-  // Edits start from the saved crew, not from what the page loaded earlier.
-  async function showDetails(type: "edit" | "register", crew: CrewSummary) {
-    const request = ++pending.current;
+  async function openWithLatestCrew(type: "edit" | "register", crew: CrewSummary) {
+    const key = ++latestDialogId.current;
     try {
       const details = await getAdminCrewFn({ data: crew.slug });
-      if (request !== pending.current) return;
-      if (details?.crew.id === crew.id) show({ type, ...details });
+      if (key !== latestDialogId.current) return;
+      if (details?.crew.id === crew.id) setCurrent({ key, dialog: { type, ...details } });
       else toast.error(`${crew.name} no longer exists. Refresh the page.`);
     } catch {
-      if (request === pending.current)
+      if (key === latestDialogId.current)
         toast.error(`Could not load ${crew.name}. Please try again.`);
     }
   }
 
   const dialogs: CrewDialogs = {
     create: () => show({ type: "create" }),
-    edit: (crew) => void showDetails("edit", crew),
-    register: (crew) => void showDetails("register", crew),
+    edit: (crew) => void openWithLatestCrew("edit", crew),
+    register: (crew) => void openWithLatestCrew("register", crew),
     unregister: (crew) => show({ type: "unregister", crew }),
     remove: (crew) => show({ type: "delete", crew }),
   };
@@ -112,7 +106,7 @@ export function useCrewDialogs({
               ? saveAdminCrewFn({ data: { ...data, id: crew.id } })
               : data.manager && createAdminCrewFn({ data: { ...data, manager: data.manager } });
             if (!request) return { ok: false, status: 400, message: "Choose a crew manager." };
-            return complete(request, `${data.name} ${message}.`, ({ slug }) => onSaved(slug));
+            return saveAndRefresh(request, `${data.name} ${message}.`, ({ slug }) => onSaved(slug));
           }}
         />
       );
@@ -129,8 +123,10 @@ export function useCrewDialogs({
           memberCount={members.length}
           u16Eligible={members.length > 0 && members.every((member) => member.under16)}
           action={(categories) =>
-            complete(registerAdminCrewFn({ data: { id, categories } }), `${name} registered.`, () =>
-              onSaved(slug),
+            saveAndRefresh(
+              registerAdminCrewFn({ data: { id, categories } }),
+              `${name} registered.`,
+              () => onSaved(slug),
             )
           }
         />
@@ -144,9 +140,11 @@ export function useCrewDialogs({
         intent={dialog.type}
         action={() =>
           dialog.type === "delete"
-            ? complete(deleteAdminCrewFn({ data: { id } }), `${name} deleted.`, onDeleted)
-            : complete(unregisterAdminCrewFn({ data: { id } }), `${name} returned to draft.`, () =>
-                onSaved(slug),
+            ? saveAndRefresh(deleteAdminCrewFn({ data: { id } }), `${name} deleted.`, onDeleted)
+            : saveAndRefresh(
+                unregisterAdminCrewFn({ data: { id } }),
+                `${name} returned to draft.`,
+                () => onSaved(slug),
               )
         }
       />

@@ -33,11 +33,10 @@ import { isRegistered } from "@/src/routes/admin/crews/-components/admin-crew";
 import { ManagerField, useManagerChoice } from "@/src/routes/admin/crews/-components/manager-field";
 
 const saveError = "Could not save the crew. Your changes are still here. Please try again.";
-const newMemberPrefix = "new-";
+const temporaryMemberIdPrefix = "new-";
 
 type CrewEditorValues = Omit<z.input<typeof saveAdminCrewInput>, "id">;
 
-// Keep lineup changes local until the editor saves them with the crew details.
 export function CrewEditorDialog({
   crew,
   members: savedMembers = [],
@@ -48,8 +47,8 @@ export function CrewEditorDialog({
   action: (values: CrewEditorValues) => Promise<CrewActionResult>;
 }) {
   const editor = useRef<HTMLDivElement>(null);
-  const [discard, setDiscard] = useState(false);
-  const newMemberCount = useRef(0);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const nextMemberId = useRef(0);
   const [open, setOpen] = useState(true);
   const [error, setError] = useState("");
   const [registering, setRegistering] = useState(false);
@@ -69,14 +68,12 @@ export function CrewEditorDialog({
     );
   }
 
-  // A lineup change clears the last error, since it may have been about the crew's size.
-  const memberActions: CrewMemberActions = {
+  const localMemberActions: CrewMemberActions = {
     save: async (values, id) => {
       const { alias, instagram, ...details } = crewMemberFormInput.parse(values);
       const member = {
         ...details,
-        // The server replaces this temporary key with a real ID.
-        id: id ?? `${newMemberPrefix}${++newMemberCount.current}`,
+        id: id ?? `${temporaryMemberIdPrefix}${++nextMemberId.current}`,
         alias: alias || null,
         instagram: instagram || null,
       };
@@ -111,11 +108,10 @@ export function CrewEditorDialog({
       try {
         const result = await action({
           ...value,
-          // Categories belong to a registration, so a draft is saved without them.
           categories: registered || meta.register ? value.categories : [],
           members: members.map(({ id, alias, instagram, ...member }) => ({
             ...member,
-            id: id.startsWith(newMemberPrefix) ? undefined : id,
+            id: id.startsWith(temporaryMemberIdPrefix) ? undefined : id,
             alias: alias ?? "",
             instagram: instagram ?? "",
           })),
@@ -160,7 +156,6 @@ export function CrewEditorDialog({
   return (
     <Dialog.Root
       open={open}
-      // A click outside shouldn't throw away a whole edited lineup.
       disablePointerDismissal
       onOpenChange={(nextOpen, event) => {
         if (form.state.isSubmitting) {
@@ -169,7 +164,7 @@ export function CrewEditorDialog({
         }
         if (!nextOpen && (form.state.isDirty || lineupChanged || (assigning && manager.dirty))) {
           event.cancel();
-          setDiscard(true);
+          setConfirmDiscard(true);
           return;
         }
         setOpen(nextOpen);
@@ -242,7 +237,7 @@ export function CrewEditorDialog({
                 />
               )}
             </div>
-            <CrewLineup members={members} actions={memberActions} />
+            <CrewLineup members={members} actions={localMemberActions} />
             <section aria-label="Battle categories" className="space-y-3">
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
@@ -294,7 +289,7 @@ export function CrewEditorDialog({
             )}
           </DialogFooter>
         </div>
-        <Dialog.Root open={discard} onOpenChange={setDiscard}>
+        <Dialog.Root open={confirmDiscard} onOpenChange={setConfirmDiscard}>
           <DialogContent>
             <DialogTitle>Discard changes?</DialogTitle>
             <DialogDescription>
@@ -305,7 +300,7 @@ export function CrewEditorDialog({
               <Button
                 variant="destructive"
                 onClick={() => {
-                  setDiscard(false);
+                  setConfirmDiscard(false);
                   setOpen(false);
                 }}
               >

@@ -14,7 +14,6 @@ import type { Db } from "@/src/lib/db/db.server";
 import { crew, crewMember } from "@/src/lib/db/schema";
 import { sendEmail } from "@/src/lib/email/email.server";
 
-/** Reports whether D1 rejected a write because of the named trigger or constraint. */
 export function isDatabaseRejection(error: unknown, name: string) {
   if (!(error instanceof Error)) return false;
   return (
@@ -23,7 +22,7 @@ export function isDatabaseRejection(error: unknown, name: string) {
   );
 }
 
-export async function writeCrewRegistration<T>(query: PromiseLike<T>) {
+export async function withU16EligibilityCheck<T>(query: PromiseLike<T>) {
   try {
     return await query;
   } catch (error) {
@@ -45,7 +44,7 @@ export async function registerCrew(
 ) {
   if (!scope) throw new APIError("NOT_FOUND");
   const memberCount = db.$count(crewMember, eq(crewMember.crewId, crew.id));
-  const [registered] = await writeCrewRegistration(
+  const [registered] = await withU16EligibilityCheck(
     db
       .update(crew)
       .set({ categories, status: "submitted" })
@@ -59,7 +58,6 @@ export async function registerCrew(
       .returning({
         id: crew.id,
         name: crew.name,
-        // Read the recipient with the write, before another admin can transfer the crew.
         email: sql<string>`(select ${user.email} from ${user} where ${user.id} = ${crew.managerId})`,
       }),
   );
@@ -93,7 +91,6 @@ export async function registerCrew(
   });
 }
 
-/** Withdraws the crew in `scope` and clears its categories so it can register again. */
 export async function withdrawCrew(db: Db, scope: SQL | undefined) {
   if (!scope) throw new APIError("NOT_FOUND");
   const [withdrawn] = await db
@@ -106,7 +103,6 @@ export async function withdrawCrew(db: Db, scope: SQL | undefined) {
   if (!existing) throw new APIError("NOT_FOUND");
 }
 
-/** Emails the manager. A delivery failure is logged because the crew is already registered. */
 export async function sendRegistrationConfirmation({
   to,
   crew: { id, name },

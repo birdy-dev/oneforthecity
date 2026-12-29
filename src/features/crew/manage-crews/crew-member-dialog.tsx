@@ -16,7 +16,6 @@ import type { crewMember } from "@/src/lib/db/schema";
 export type CrewMember = Omit<typeof crewMember.$inferSelect, "crewId">;
 
 export type CrewMemberActions = {
-  /** Adds a member when `id` is missing. */
   save: (values: z.input<typeof crewMemberFormInput>, id?: string) => Promise<CrewActionResult>;
   remove: (id: string) => Promise<CrewActionResult>;
 };

@@ -138,7 +138,6 @@ export function CrewManagerEmailField({
   const changeProps = {
     variant: "ghost",
     size: "sm",
-    // Centered with margins: the pressed style of `Button` replaces any translate.
     className: "absolute inset-y-0 end-1 my-auto h-8 gap-1",
     "aria-label": changeLabel,
     disabled,

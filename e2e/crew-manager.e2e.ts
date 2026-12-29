@@ -98,7 +98,6 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
   });
 
   await test.step("Add ten crew members", async () => {
-    // Saving the profile reloads the page, so wait until its buttons respond.
     await page.waitForLoadState("networkidle");
     for (const firstName of firstNames) {
       await page.getByRole("button", { name: "Add member", exact: true }).click();
@@ -210,7 +209,6 @@ test("a new crew manager registers a ten-member crew for Open Style and Breaking
       .getByRole("main")
       .getByRole("link", { name: new RegExp(crewName) })
       .click();
-    // The manager page has its own Edit button.
     await expect(page.getByRole("heading", { name: crewName })).toBeVisible();
     await page.getByRole("button", { name: "Edit", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Edit crew details" });

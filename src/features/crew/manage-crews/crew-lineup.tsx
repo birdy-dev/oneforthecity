@@ -21,7 +21,6 @@ export function CrewLineup({
   lockedHint,
 }: {
   members: CrewMember[];
-  /** Leave out to show a lineup that can't be edited. */
   actions?: CrewMemberActions;
   lockedHint?: ReactNode;
 }) {

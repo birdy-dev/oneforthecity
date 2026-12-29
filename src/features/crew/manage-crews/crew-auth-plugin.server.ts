@@ -7,7 +7,7 @@ import {
   isDatabaseRejection,
   registerCrew,
   withdrawCrew,
-  writeCrewRegistration,
+  withU16EligibilityCheck,
 } from "@/src/features/crew/crew-registration.server";
 import {
   addCrewMemberInput,
@@ -216,7 +216,7 @@ export function crewAuthPlugin(db: Db) {
         async (ctx) => {
           const { slug, firstName, lastName, alias, instagram, under16 } = ctx.body;
           const managerId = ctx.context.crewManagerId;
-          const [member] = await writeCrewRegistration(
+          const [member] = await withU16EligibilityCheck(
             db
               .insert(crewMember)
               .select(
@@ -250,7 +250,7 @@ export function crewAuthPlugin(db: Db) {
         async (ctx) => {
           const { id, slug, firstName, lastName, alias, instagram, under16 } = ctx.body;
           const managerId = ctx.context.crewManagerId;
-          const [member] = await writeCrewRegistration(
+          const [member] = await withU16EligibilityCheck(
             db
               .update(crewMember)
               .set({
@@ -278,7 +278,7 @@ export function crewAuthPlugin(db: Db) {
         async (ctx) => {
           const { slug, id } = ctx.body;
           const managerId = ctx.context.crewManagerId;
-          const [member] = await writeCrewRegistration(
+          const [member] = await withU16EligibilityCheck(
             db
               .delete(crewMember)
               .where(managedDraftCrewMember(id, slug, managerId))

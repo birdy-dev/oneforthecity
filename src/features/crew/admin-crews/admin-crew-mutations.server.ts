@@ -17,7 +17,7 @@ import {
 import {
   isDatabaseRejection,
   sendRegistrationConfirmation,
-  writeCrewRegistration,
+  withU16EligibilityCheck,
 } from "@/src/features/crew/crew-registration.server";
 import { crewSlugForName } from "@/src/features/crew/crew-validation";
 import { requireAdminAuth } from "@/src/lib/auth/admin-auth.server";
@@ -30,7 +30,6 @@ import { crew, crewMember } from "@/src/lib/db/schema";
 type Statement = BatchItem<"sqlite">;
 type ManagerAssignment = z.output<typeof createAdminCrewInput>["manager"];
 
-/** Checks admin access, then turns rejected writes into a result the dialogs can show. */
 export async function runAdminCrewMutation<T>(mutate: (db: Db) => Promise<T>) {
   try {
     requireAdminAuth();
@@ -56,8 +55,7 @@ export async function runAdminCrewMutation<T>(mutate: (db: Db) => Promise<T>) {
   }
 }
 
-/** Runs the statements in one transaction: if any of them fails, none of them is saved. */
-async function writeTogether(
+async function commitCrewBatch(
   db: Db,
   id: string,
   account: Statement | undefined,
@@ -65,15 +63,14 @@ async function writeTogether(
   lineup: Statement[],
 ) {
   try {
-    // Read the saved owner in the same batch so a deleted crew cannot report success.
-    const saved = db
+    const savedManager = db
       .select({ email: user.email })
       .from(crew)
       .innerJoin(user, eq(user.id, crew.managerId))
       .where(eq(crew.id, id));
     const [owner] = account
-      ? (await writeCrewRegistration(db.batch([account, writeCrew, saved, ...lineup])))[2]
-      : (await writeCrewRegistration(db.batch([writeCrew, saved, ...lineup])))[1];
+      ? (await withU16EligibilityCheck(db.batch([account, writeCrew, savedManager, ...lineup])))[2]
+      : (await withU16EligibilityCheck(db.batch([writeCrew, savedManager, ...lineup])))[1];
     if (!owner) throw new APIError("NOT_FOUND");
     return owner.email;
   } catch (error) {
@@ -110,7 +107,6 @@ export async function resolveManager(db: Db, manager: ManagerAssignment, crewId?
   const id = createId();
   const now = new Date();
   const insert = db.insert(user);
-  // On transfer the conditional insert prevents an orphaned account if the crew was deleted.
   const account = crewId
     ? insert.select(
         db
@@ -151,31 +147,30 @@ export function toCrewDetails(
   };
 }
 
-/** Write members and registration together. Notify only on a new registration, after commit. */
-export async function writeLineup(
+export async function saveCrewAndLineup(
   db: Db,
   id: string,
   input: Pick<z.output<typeof saveAdminCrewInput>, "name" | "members" | "categories">,
   {
     account,
     writeCrew,
-    notify,
+    wasRegistered = false,
     currentMemberCount = 0,
     removedMemberIds = [],
   }: {
     account?: Statement;
     writeCrew: Statement;
-    notify: boolean;
+    wasRegistered?: boolean;
     currentMemberCount?: number;
     removedMemberIds?: string[];
   },
 ) {
   const { name, members, categories } = input;
-  // Existing members omitted from the editor stay on the crew unless explicitly removed.
-  const additions = members.filter((member) => !member.id).length;
-  const finalCount = currentMemberCount - removedMemberIds.length + additions;
-  if (finalCount > maxCrewMembers) throw new APIError("CONFLICT", { message: crewFullMessage });
-  if (categories.length && !isCrewSizeEligible(finalCount)) {
+  const addedMemberCount = members.filter((member) => !member.id).length;
+  const finalMemberCount = currentMemberCount - removedMemberIds.length + addedMemberCount;
+  if (finalMemberCount > maxCrewMembers)
+    throw new APIError("CONFLICT", { message: crewFullMessage });
+  if (categories.length && !isCrewSizeEligible(finalMemberCount)) {
     throw new APIError("CONFLICT", { message: crewSizeRequirement });
   }
 
@@ -198,8 +193,8 @@ export async function writeLineup(
       db.update(crew).set({ categories, status: "submitted" }).where(eq(crew.id, id)),
     );
   }
-  const email = await writeTogether(db, id, account, writeCrew, statements);
-  if (notify && categories.length) {
+  const email = await commitCrewBatch(db, id, account, writeCrew, statements);
+  if (!wasRegistered && categories.length) {
     await sendRegistrationConfirmation({
       to: email,
       crew: { id, name },

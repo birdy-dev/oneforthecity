@@ -2,7 +2,6 @@ import { useRouter } from "@tanstack/react-router";
 
 import type { CrewActionResult } from "@/src/features/crew/crew-action";
 
-/** Runs a manager's save, then refreshes the page or explains an expired session. */
 export function useManagerAction() {
   const router = useRouter();
 

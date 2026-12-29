@@ -6,7 +6,7 @@ import {
   runAdminCrewMutation,
   resolveManager,
   toCrewDetails,
-  writeLineup,
+  saveCrewAndLineup,
 } from "@/src/features/crew/admin-crews/admin-crew-mutations.server";
 import { saveAdminCrewInput } from "@/src/features/crew/admin-crews/admin-crew-validation";
 import { crew, crewMember } from "@/src/lib/db/schema";
@@ -21,7 +21,8 @@ export const saveAdminCrewFn = createServerFn({ method: "POST" })
         db.select({ id: crewMember.id }).from(crewMember).where(eq(crewMember.crewId, id)),
       ]);
       if (!existing) throw new APIError("NOT_FOUND");
-      if (existing.categories.length > 0 && categories.length === 0) {
+      const wasRegistered = existing.categories.length > 0;
+      if (wasRegistered && categories.length === 0) {
         throw new APIError("BAD_REQUEST", {
           message: "Select at least one category, or withdraw the registration instead.",
         });
@@ -39,9 +40,8 @@ export const saveAdminCrewFn = createServerFn({ method: "POST" })
 
       const details = toCrewDetails(input);
       const owner = input.manager && (await resolveManager(db, input.manager, id));
-      await writeLineup(db, id, input, {
+      await saveCrewAndLineup(db, id, input, {
         account: owner?.account,
-        // Check U16 eligibility only after the full lineup has been updated.
         writeCrew: db
           .update(crew)
           .set({
@@ -53,7 +53,7 @@ export const saveAdminCrewFn = createServerFn({ method: "POST" })
           .where(eq(crew.id, id)),
         currentMemberCount: currentMembers.length,
         removedMemberIds,
-        notify: existing.categories.length === 0,
+        wasRegistered,
       });
       return { slug: details.slug };
     }),

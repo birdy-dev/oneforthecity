@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import {
   resolveManager,
   toCrewDetails,
-  writeLineup,
+  saveCrewAndLineup,
   runAdminCrewMutation,
 } from "@/src/features/crew/admin-crews/admin-crew-mutations.server";
 import { createAdminCrewInput } from "@/src/features/crew/admin-crews/admin-crew-validation";
@@ -17,10 +17,9 @@ export const createAdminCrewFn = createServerFn({ method: "POST" })
       const id = createId();
       const details = toCrewDetails(input);
       const owner = await resolveManager(db, input.manager);
-      await writeLineup(db, id, input, {
+      await saveCrewAndLineup(db, id, input, {
         account: owner.account,
         writeCrew: db.insert(crew).values({ ...details, id, managerId: owner.id }),
-        notify: true,
       });
       return { slug: details.slug };
     }),

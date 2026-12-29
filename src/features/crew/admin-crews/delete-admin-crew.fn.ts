@@ -10,7 +10,6 @@ export const deleteAdminCrewFn = createServerFn({ method: "POST" })
   .validator(adminCrewIdInput)
   .handler(({ data: { id } }) =>
     runAdminCrewMutation(async (db) => {
-      // Members are deleted with the crew by their foreign key.
       const [deleted] = await db.delete(crew).where(eq(crew.id, id)).returning({ id: crew.id });
       if (!deleted) throw new APIError("NOT_FOUND");
     }),
