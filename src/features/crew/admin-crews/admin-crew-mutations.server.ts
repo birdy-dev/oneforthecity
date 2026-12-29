@@ -1,6 +1,7 @@
 import { APIError, isAPIError } from "better-auth/api";
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
+import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import type { z } from "zod";
 
 import type {
@@ -35,8 +36,18 @@ import { crew, crewMember } from "@/src/lib/db/schema";
 type Statement = BatchItem<"sqlite">;
 type ManagerAssignment = z.output<typeof createAdminCrewInput>["manager"];
 
-const registrationChanged =
-  "This crew's registration changed while you were editing. Close the editor and open it again to see the latest version.";
+// Drizzle's insert builder needs a table mapping for the writable view in migration 0004.
+const crewEdit = sqliteTable("crew_edit", {
+  id: text("id").notNull(),
+  revision: integer("revision").notNull(),
+});
+
+function changedCrew() {
+  return new APIError("CONFLICT", {
+    message:
+      "This crew changed while you were editing. Reopen the editor to see the latest version.",
+  });
+}
 
 /** Checks admin access, then turns rejected writes into a result the dialogs can show. */
 export async function runAdminCrewMutation<T>(mutate: (db: Db) => Promise<T>) {
@@ -69,6 +80,13 @@ async function writeTogether(db: Db, statements: Statement[]) {
   try {
     await writeCrewRegistration(db.batch(statements as [Statement, ...Statement[]]));
   } catch (error) {
+    if (isDatabaseRejection(error, "crew_missing")) throw new APIError("NOT_FOUND");
+    if (isDatabaseRejection(error, "crew_changed")) throw changedCrew();
+    if (isDatabaseRejection(error, "crew_full"))
+      throw new APIError("CONFLICT", { message: crewFullMessage });
+    if (isDatabaseRejection(error, "crew_status_check")) {
+      throw new APIError("CONFLICT", { message: crewSizeRequirement });
+    }
     if (isDatabaseRejection(error, "crew_manager_limit_reached")) {
       throw new APIError("CONFLICT", {
         message: `That manager already has ${maxManagedCrews} crews. Choose another manager.`,
@@ -160,12 +178,7 @@ export async function createAdminCrew(db: Db, input: z.output<typeof createAdmin
   ];
   if (categories.length > 0) statements.push(submitCrew(db, id, categories));
 
-  try {
-    await writeTogether(db, statements);
-  } catch (error) {
-    if (!isDatabaseRejection(error, "crew_status_check")) throw error;
-    throw new APIError("CONFLICT", { message: crewSizeRequirement });
-  }
+  await writeTogether(db, statements);
   if (categories.length > 0) {
     await sendRegistrationConfirmation({
       to: owner.email,
@@ -210,11 +223,11 @@ export async function copyAdminCrew(
 
 /** Saves the details, categories, manager and lineup together. */
 export async function saveAdminCrew(db: Db, input: z.output<typeof saveAdminCrewInput>) {
-  const { id, name, categories, members, removedMemberIds } = input;
+  const { id, revision, name, categories, members, removedMemberIds } = input;
   const [[existing], currentMembers] = await db.batch([
     db
       .select({
-        status: crew.status,
+        revision: crew.revision,
         categories: crew.categories,
         // Alias joined columns: D1 batch results are keyed by column name.
         managerEmail: sql<string>`${user.email}`.as("manager_email"),
@@ -225,9 +238,7 @@ export async function saveAdminCrew(db: Db, input: z.output<typeof saveAdminCrew
     db.select({ id: crewMember.id }).from(crewMember).where(eq(crewMember.crewId, id)),
   ]);
   if (!existing) throw new APIError("NOT_FOUND");
-  if (existing.status !== input.status) {
-    throw new APIError("CONFLICT", { message: registrationChanged });
-  }
+  if (existing.revision !== revision) throw changedCrew();
   if (existing.categories.length > 0 && categories.length === 0) {
     throw new APIError("BAD_REQUEST", {
       message: "Select at least one category, or unregister the crew instead.",
@@ -241,28 +252,20 @@ export async function saveAdminCrew(db: Db, input: z.output<typeof saveAdminCrew
     });
   }
 
-  const added = members.filter((member) => !member.id).length;
-  // Without additions, a crew from before the limit can still be edited and trimmed.
-  if (added > 0) {
-    const kept = [...currentIds].filter((memberId) => !removedMemberIds.includes(memberId));
-    rejectFullCrew(kept.length + added);
-  }
-
   const details = toCrewDetails(input);
-  const status = categories.length > 0 ? "submitted" : input.status;
   const owner = input.manager && (await resolveManager(db, input.manager));
   const inCrew = eq(crewMember.crewId, id);
   const statements: Statement[] = [
+    db.insert(crewEdit).values({ id, revision }),
     ...(owner?.statements ?? []),
     // Clear the categories first so the U16 triggers check the new lineup, not a partial one.
-    // `crew_status_check` rejects 'changed' and rolls everything back.
     db
       .update(crew)
       .set({
         ...details,
         managerId: owner?.id,
         categories: [],
-        status: sql`CASE WHEN ${crew.status} = ${input.status} THEN 'draft' ELSE 'changed' END`,
+        status: "draft",
       })
       .where(eq(crew.id, id)),
     ...removedMemberIds.map((memberId) =>
@@ -278,19 +281,8 @@ export async function saveAdminCrew(db: Db, input: z.output<typeof saveAdminCrew
         : db.insert(crewMember).values({ ...values, crewId: id });
     }),
   ];
-  if (status === "submitted") {
-    statements.push(submitCrew(db, id, categories));
-  }
-
-  try {
-    await writeTogether(db, statements);
-  } catch (error) {
-    if (!isDatabaseRejection(error, "crew_status_check")) throw error;
-    const [current] = await db.select({ status: crew.status }).from(crew).where(eq(crew.id, id));
-    throw new APIError("CONFLICT", {
-      message: current?.status === input.status ? crewSizeRequirement : registrationChanged,
-    });
-  }
+  if (categories.length > 0) statements.push(submitCrew(db, id, categories));
+  await writeTogether(db, statements);
 
   if (existing.categories.length === 0 && categories.length > 0) {
     await sendRegistrationConfirmation({

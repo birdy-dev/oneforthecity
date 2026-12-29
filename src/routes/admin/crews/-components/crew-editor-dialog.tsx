@@ -35,7 +35,7 @@ const saveError = "Could not save the crew. Your changes are still here. Please 
 const newMemberPrefix = "new-";
 const noManager: ManagerChoice = { id: "", name: "", email: "" };
 
-type CrewEditorValues = Omit<z.input<typeof saveAdminCrewInput>, "id" | "status">;
+type CrewEditorValues = Omit<z.input<typeof saveAdminCrewInput>, "id" | "revision">;
 
 // Adds a crew when `crew` is missing. Nothing is saved until the form is submitted: lineup edits stay in the dialog and the server
 // saves them together with the details. Give the dialog a new key to load a different crew.

@@ -36,11 +36,9 @@ export const createAdminCrewInput = adminCrewFormInput.extend({
 });
 export const saveAdminCrewInput = adminCrewFormInput.extend({
   id: idInput,
-  // The status the editor loaded, so a save can't undo a change the manager made meanwhile.
-  status: z.enum(["draft", "submitted"]),
+  revision: z.int().nonnegative(),
   // New members have no ID yet: the server assigns it.
   members: z.array(crewMemberFormInput.extend({ id: idInput.optional() })),
-  // Removals are explicit, so members the manager added meanwhile are kept.
   removedMemberIds: z.array(idInput),
   // Omitted when the crew keeps its manager.
   manager: managerAssignmentInput.optional(),

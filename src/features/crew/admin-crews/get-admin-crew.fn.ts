@@ -18,6 +18,7 @@ export const getAdminCrewFn = createServerFn({ method: "GET" })
       db
         .select({
           id: crew.id,
+          revision: crew.revision,
           slug: crew.slug,
           name: crew.name,
           city: crew.city,

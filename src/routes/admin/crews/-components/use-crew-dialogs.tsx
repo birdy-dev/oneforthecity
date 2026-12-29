@@ -61,7 +61,7 @@ export function useCrewDialogs({
   async function showDetails(type: "edit" | "register", crew: CrewSummary) {
     try {
       const details = await getAdminCrewFn({ data: crew.slug });
-      if (details) show({ type, ...details });
+      if (details?.crew.id === crew.id) show({ type, ...details });
       else toast.error(`${crew.name} no longer exists. Refresh the page.`);
     } catch {
       toast.error(`Could not load ${crew.name}. Please try again.`);
@@ -126,8 +126,8 @@ export function useCrewDialogs({
           members={dialog.members}
           managers={managers}
           action={async (data) => {
-            const { id, status } = dialog.crew;
-            const result = await saveAdminCrewFn({ data: { ...data, id, status } });
+            const { id, revision } = dialog.crew;
+            const result = await saveAdminCrewFn({ data: { ...data, id, revision } });
             if (!result.ok) return result;
             const registered = data.categories.length > 0 && dialog.crew.categories.length === 0;
             if (!registered) toast.success(`${data.name} saved.`);

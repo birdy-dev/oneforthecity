@@ -53,6 +53,7 @@ export const Route = createFileRoute("/manager/crews/$slug")({
 function CrewPage() {
   const { crew, members } = Route.useLoaderData();
   const { slug } = crew;
+  const edit = { slug, crewId: crew.id, revision: crew.revision };
   const runAction = useManagerAction();
   const [showConfirmation, setShowConfirmation] = useState(false);
   const location = [crew.city?.trim(), crew.country?.trim()].filter(Boolean).join(", ");
@@ -111,7 +112,7 @@ function CrewPage() {
                   save: (values, id) =>
                     id
                       ? runAction(
-                          updateCrewMemberFn({ data: { ...values, slug, id } }),
+                          updateCrewMemberFn({ data: { ...values, ...edit, id } }),
                           "save the crew member",
                         )
                       : runAction(
@@ -119,7 +120,10 @@ function CrewPage() {
                           "add the crew member",
                         ),
                   remove: (id) =>
-                    runAction(deleteCrewMemberFn({ data: { slug, id } }), "delete a crew member"),
+                    runAction(
+                      deleteCrewMemberFn({ data: { ...edit, id } }),
+                      "delete a crew member",
+                    ),
                 }
           }
         />
@@ -230,7 +234,9 @@ function EditCrewDialog({ crew }: { crew: ReturnType<typeof Route.useLoaderData>
     validators: { onSubmit: crewDetailsFormInput },
     onSubmit: async ({ value }) => {
       try {
-        const result = await saveCrewFn({ data: { ...value, slug: crew.slug } });
+        const result = await saveCrewFn({
+          data: { ...value, slug: crew.slug, crewId: crew.id, revision: crew.revision },
+        });
         if (!result.ok) {
           setSaveError(
             result.status === 401
