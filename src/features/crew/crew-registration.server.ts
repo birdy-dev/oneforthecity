@@ -4,14 +4,10 @@ import type { SQL } from "drizzle-orm";
 
 import type { CrewCategory } from "@/src/features/crew/crew-categories";
 import { u16CrewEligibilityMessage } from "@/src/features/crew/crew-categories";
-import {
-  crewSizeRequirement,
-  maxCrewMembers,
-  minCrewMembers,
-} from "@/src/features/crew/crew-limits";
+import { crewSizeRequirement } from "@/src/features/crew/crew-limits";
 import { user } from "@/src/lib/db/auth-schema";
 import type { Db } from "@/src/lib/db/db.server";
-import { crew, crewMember } from "@/src/lib/db/schema";
+import { crew } from "@/src/lib/db/schema";
 import { sendEmail } from "@/src/lib/email/email.server";
 
 /** Reports whether D1 rejected a write because of the named trigger or constraint. */
@@ -27,7 +23,7 @@ export async function writeCrewRegistration<T>(query: PromiseLike<T>) {
   try {
     return await query;
   } catch (error) {
-    if (isDatabaseRejection(error, "crew_status_check")) {
+    if (isDatabaseRejection(error, "crew_registration_size")) {
       throw new APIError("CONFLICT", { message: crewSizeRequirement });
     }
     if (isDatabaseRejection(error, "crew_u16_ineligible")) {
@@ -43,14 +39,9 @@ export async function writeCrewRegistration<T>(query: PromiseLike<T>) {
 /** Check the persisted lineup at write time, including edits earlier in the same batch. */
 export function submitCrew(db: Db, scope: SQL | undefined, categories: CrewCategory[]) {
   if (!scope) throw new APIError("NOT_FOUND");
-  const memberCount = db.$count(crewMember, eq(crewMember.crewId, crew.id));
   return db
     .update(crew)
-    .set({
-      categories,
-      // The status constraint aborts the entire batch for an ineligible lineup.
-      status: sql`CASE WHEN ${memberCount} BETWEEN ${minCrewMembers} AND ${maxCrewMembers} THEN 'submitted' ELSE 'ineligible' END`,
-    })
+    .set({ categories, status: "submitted" })
     .where(and(scope, sql`json_array_length(${crew.categories}) = 0`));
 }
 

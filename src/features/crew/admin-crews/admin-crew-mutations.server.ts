@@ -52,7 +52,13 @@ export async function runAdminCrewMutation<T>(mutate: (db: Db) => Promise<T>) {
 }
 
 /** Runs the statements in one transaction: if any of them fails, none of them is saved. */
-async function writeTogether(db: Db, id: string, statements: Statement[]) {
+async function writeTogether(
+  db: Db,
+  id: string,
+  account: Statement | undefined,
+  writeCrew: Statement,
+  lineup: Statement[],
+) {
   try {
     // Read the saved owner in the same batch so a deleted crew cannot report success.
     const saved = db
@@ -60,11 +66,9 @@ async function writeTogether(db: Db, id: string, statements: Statement[]) {
       .from(crew)
       .innerJoin(user, eq(user.id, crew.managerId))
       .where(eq(crew.id, id));
-    statements.push(saved);
-    const results = await writeCrewRegistration(
-      db.batch(statements as [Statement, ...Statement[]]),
-    );
-    const [owner] = results.at(-1) as { email: string }[];
+    const [owner] = account
+      ? (await writeCrewRegistration(db.batch([account, writeCrew, saved, ...lineup])))[2]
+      : (await writeCrewRegistration(db.batch([writeCrew, saved, ...lineup])))[1];
     if (!owner) throw new APIError("NOT_FOUND");
     return owner.email;
   } catch (error) {
@@ -97,20 +101,38 @@ export async function resolveManager(db: Db, manager: ManagerAssignment, crewId?
         message: "That manager no longer exists. Choose another manager.",
       });
     }
-    return { ...existing, statements: [] };
+    return { id: existing.id, account: undefined };
   }
 
   const id = createId();
-  const now = Date.now();
-  // On transfer, create the account only if the crew still exists when the batch runs.
-  const guard = crewId
-    ? sql`where exists (select 1 from ${crew} where ${crew.id} = ${crewId})`
-    : sql.empty();
-  const createAccount = db.insert(user).select(sql`
-    select ${id}, ${manager.name}, ${manager.email}, 1, 'crew_manager', null, ${now}, ${now}
-    ${guard}
-  `);
-  return { id, statements: [createAccount] };
+  const now = new Date();
+  const insert = db.insert(user);
+  // On transfer the conditional insert prevents an orphaned account if the crew was deleted.
+  const account = crewId
+    ? insert.select(
+        db
+          .select({
+            id: sql`${id}`.as("id"),
+            name: sql`${manager.name}`.as("name"),
+            email: sql`${manager.email}`.as("email"),
+            emailVerified: sql`1`.as("email_verified"),
+            role: sql`'crew_manager'`.as("role"),
+            image: sql`null`.as("image"),
+            createdAt: sql`${now.getTime()}`.as("created_at"),
+            updatedAt: sql`${now.getTime()}`.as("updated_at"),
+          })
+          .from(crew)
+          .where(eq(crew.id, crewId)),
+      )
+    : insert.values({
+        id,
+        name: manager.name,
+        email: manager.email,
+        emailVerified: true,
+        createdAt: now,
+        updatedAt: now,
+      });
+  return { id, account };
 }
 
 export function toCrewDetails(
@@ -129,13 +151,20 @@ export function toCrewDetails(
 /** Write members and registration together. Notify only on a new registration, after commit. */
 export async function writeLineup(
   db: Db,
-  statements: Statement[],
   id: string,
   input: Pick<z.output<typeof saveAdminCrewInput>, "name" | "members" | "categories">,
-  notify: boolean,
+  {
+    account,
+    writeCrew,
+    notify,
+    removedMemberIds = [],
+  }: { account?: Statement; writeCrew: Statement; notify: boolean; removedMemberIds?: string[] },
 ) {
   const { name, members, categories } = input;
   if (members.length > maxCrewMembers) throw new APIError("CONFLICT", { message: crewFullMessage });
+  const statements: Statement[] = removedMemberIds.map((memberId) =>
+    db.delete(crewMember).where(and(eq(crewMember.id, memberId), eq(crewMember.crewId, id))),
+  );
   for (const { id: memberId, alias, instagram, ...member } of members) {
     const values = { ...member, alias: alias || null, instagram: instagram || null };
     statements.push(
@@ -148,7 +177,7 @@ export async function writeLineup(
     );
   }
   if (categories.length) statements.push(submitCrew(db, eq(crew.id, id), categories));
-  const email = await writeTogether(db, id, statements);
+  const email = await writeTogether(db, id, account, writeCrew, statements);
   if (notify && categories.length) {
     await sendRegistrationConfirmation({
       to: email,
@@ -163,12 +192,10 @@ export async function createAdminCrew(db: Db, input: z.output<typeof createAdmin
   const id = createId();
   const details = toCrewDetails(input);
   const owner = await resolveManager(db, input.manager);
-  await writeLineup(
-    db,
-    [...owner.statements, db.insert(crew).values({ ...details, id, managerId: owner.id })],
-    id,
-    input,
-    true,
-  );
+  await writeLineup(db, id, input, {
+    account: owner.account,
+    writeCrew: db.insert(crew).values({ ...details, id, managerId: owner.id }),
+    notify: true,
+  });
   return { slug: details.slug };
 }

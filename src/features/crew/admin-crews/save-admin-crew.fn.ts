@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { APIError } from "better-auth/api";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 import {
   runAdminCrewMutation,
@@ -23,7 +23,7 @@ export const saveAdminCrewFn = createServerFn({ method: "POST" })
       if (!existing) throw new APIError("NOT_FOUND");
       if (existing.categories.length > 0 && categories.length === 0) {
         throw new APIError("BAD_REQUEST", {
-          message: "Select at least one category, or unregister the crew instead.",
+          message: "Select at least one category, or withdraw the registration instead.",
         });
       }
       const currentIds = new Set(currentMembers.map((member) => member.id));
@@ -39,11 +39,10 @@ export const saveAdminCrewFn = createServerFn({ method: "POST" })
 
       const details = toCrewDetails(input);
       const owner = input.manager && (await resolveManager(db, input.manager, id));
-      const inCrew = eq(crewMember.crewId, id);
-      const statements = [
-        ...(owner?.statements ?? []),
-        // Clear the categories first so the U16 triggers check the new lineup, not a partial one.
-        db
+      await writeLineup(db, id, input, {
+        account: owner?.account,
+        // Check U16 eligibility only after the full lineup has been updated.
+        writeCrew: db
           .update(crew)
           .set({
             ...details,
@@ -52,11 +51,9 @@ export const saveAdminCrewFn = createServerFn({ method: "POST" })
             status: "draft",
           })
           .where(eq(crew.id, id)),
-        ...removedMemberIds.map((memberId) =>
-          db.delete(crewMember).where(and(eq(crewMember.id, memberId), inCrew)),
-        ),
-      ];
-      await writeLineup(db, statements, id, input, existing.categories.length === 0);
+        removedMemberIds,
+        notify: existing.categories.length === 0,
+      });
       return { slug: details.slug };
     }),
   );
