@@ -1,7 +1,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useForm } from "@tanstack/react-form";
 import { createFileRoute, Link, notFound, redirect } from "@tanstack/react-router";
-import { ArrowLeft, BadgeCheck, MapPin, Pencil, Trash2 } from "lucide-react";
+import { ArrowLeft, BadgeCheck, MapPin, Pencil } from "lucide-react";
 import { useState } from "react";
 
 import { Card, CardBody, CardFooter, CardHeader } from "@/src/components/blocks/card";
@@ -22,14 +22,13 @@ import { CrewCategoryList } from "@/src/features/crew/crew-category-list";
 import { CrewBioField, Field } from "@/src/features/crew/crew-fields";
 import { crewDetailsFormInput, crewNameInput } from "@/src/features/crew/crew-validation";
 import { addCrewMemberFn } from "@/src/features/crew/manage-crews/add-crew-member.fn";
+import { ConfirmCrewDialog } from "@/src/features/crew/manage-crews/confirm-crew-dialog";
 import { CrewLineup } from "@/src/features/crew/manage-crews/crew-lineup";
-import { DeleteCrewDialog } from "@/src/features/crew/manage-crews/delete-crew-dialog";
 import { deleteCrewMemberFn } from "@/src/features/crew/manage-crews/delete-crew-member.fn";
 import { deleteCrewFn } from "@/src/features/crew/manage-crews/delete-crew.fn";
 import { FinalizeCrewDialog } from "@/src/features/crew/manage-crews/finalize-crew-dialog";
 import { finalizeCrewFn } from "@/src/features/crew/manage-crews/finalize-crew.fn";
 import { getCrewFn } from "@/src/features/crew/manage-crews/get-crew.fn";
-import { ReopenCrewDialog } from "@/src/features/crew/manage-crews/reopen-crew-dialog";
 import { reopenCrewFn } from "@/src/features/crew/manage-crews/reopen-crew.fn";
 import { saveCrewFn } from "@/src/features/crew/manage-crews/save-crew.fn";
 import { updateCrewMemberFn } from "@/src/features/crew/manage-crews/update-crew-member.fn";
@@ -151,9 +150,10 @@ function CrewPage() {
           )}
           <CardFooter>
             {submitted ? (
-              <ReopenCrewDialog
+              <ConfirmCrewDialog
                 key={slug}
-                description="Your crew will give up its entries in all registered categories. To compete, edit your lineup as needed, choose your categories, and submit your registration again."
+                intent="unregister"
+                name={crew.name}
                 action={() =>
                   runAction(reopenCrewFn({ data: { slug } }), "withdraw your registration")
                 }
@@ -323,16 +323,11 @@ function EditCrewDialog({ crew }: { crew: ReturnType<typeof Route.useLoaderData>
             {(isSubmitting) => (
               <DialogFooter>
                 {crew.managedCrewCount > 1 && (
-                  <DeleteCrewDialog
+                  <ConfirmCrewDialog
+                    intent="delete"
                     name={crew.name}
                     action={deleteCrew}
                     disabled={isSubmitting}
-                    trigger={
-                      <Button variant="destructiveGhost" className="mr-auto">
-                        <Trash2 size="1em" aria-hidden="true" />
-                        Delete crew
-                      </Button>
-                    }
                   />
                 )}
                 <div className="ml-auto flex gap-2">

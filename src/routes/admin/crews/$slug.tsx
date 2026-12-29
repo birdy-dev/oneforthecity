@@ -123,11 +123,11 @@ function AdminCrewPage() {
                 Registered
               </span>
             ) : (
-              <Badge>{crew.status === "submitted" ? "Finalized, no categories" : "Draft"}</Badge>
+              <Badge>Draft</Badge>
             )}
           </CardHeader>
           <CardFooter className="space-y-2">
-            {crew.status === "draft" ? (
+            {!registered ? (
               <Button variant="outline" className="w-full" onClick={() => dialogs.register(crew)}>
                 Register to battle
               </Button>

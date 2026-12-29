@@ -71,7 +71,6 @@ export function CreateCrewDialog({
       <DialogContent initialFocus={() => formRef.current?.querySelector("input") ?? false}>
         <DialogTitle>{title}</DialogTitle>
         <form
-          className="space-y-5"
           noValidate
           ref={formRef}
           onSubmit={(event) => {
@@ -80,19 +79,21 @@ export function CreateCrewDialog({
             void form.handleSubmit();
           }}
         >
-          <form.Field name="name">
-            {(field) => <Field field={field} label="Crew name" maxLength={100} />}
-          </form.Field>
-          {children}
-          <FormError message={error} />
           <form.Subscribe selector={(state) => state.isSubmitting}>
             {(isSubmitting) => (
-              <DialogFooter className="flex-nowrap">
-                <DialogCancel disabled={isSubmitting} />
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? submittingLabel : submitLabel}
-                </Button>
-              </DialogFooter>
+              <fieldset className="min-w-0 space-y-5" disabled={isSubmitting}>
+                <form.Field name="name">
+                  {(field) => <Field field={field} label="Crew name" maxLength={100} />}
+                </form.Field>
+                {children}
+                <FormError message={error} />
+                <DialogFooter className="flex-nowrap">
+                  <DialogCancel disabled={isSubmitting} />
+                  <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting ? submittingLabel : submitLabel}
+                  </Button>
+                </DialogFooter>
+              </fieldset>
             )}
           </form.Subscribe>
         </form>

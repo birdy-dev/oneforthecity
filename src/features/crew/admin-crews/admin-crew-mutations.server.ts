@@ -10,18 +10,12 @@ import type {
   registerAdminCrewInput,
   saveAdminCrewInput,
 } from "@/src/features/crew/admin-crews/admin-crew-validation";
-import type { CrewCategory } from "@/src/features/crew/crew-categories";
-import {
-  crewFullMessage,
-  crewSizeRequirement,
-  maxCrewMembers,
-  maxManagedCrews,
-  minCrewMembers,
-} from "@/src/features/crew/crew-limits";
+import { crewFullMessage, maxCrewMembers, maxManagedCrews } from "@/src/features/crew/crew-limits";
 import {
   isDatabaseRejection,
   registerCrew,
   sendRegistrationConfirmation,
+  submitCrew,
   withdrawCrew,
   writeCrewRegistration,
 } from "@/src/features/crew/crew-registration.server";
@@ -84,9 +78,6 @@ async function writeTogether(db: Db, statements: Statement[]) {
     if (isDatabaseRejection(error, "crew_changed")) throw changedCrew();
     if (isDatabaseRejection(error, "crew_full"))
       throw new APIError("CONFLICT", { message: crewFullMessage });
-    if (isDatabaseRejection(error, "crew_status_check")) {
-      throw new APIError("CONFLICT", { message: crewSizeRequirement });
-    }
     if (isDatabaseRejection(error, "crew_manager_limit_reached")) {
       throw new APIError("CONFLICT", {
         message: `That manager already has ${maxManagedCrews} crews. Choose another manager.`,
@@ -143,50 +134,50 @@ function toCrewDetails(input: z.output<typeof createAdminCrewInput | typeof save
   };
 }
 
-function rejectFullCrew(memberCount: number) {
-  if (memberCount > maxCrewMembers) throw new APIError("CONFLICT", { message: crewFullMessage });
-}
-
-/** Registers a crew after its lineup was written in the same transaction. */
-function submitCrew(db: Db, id: string, categories: CrewCategory[]) {
-  const memberCount = db.$count(crewMember, eq(crewMember.crewId, crew.id));
-  return db
-    .update(crew)
-    .set({
-      categories,
-      // `crew_status_check` rejects 'ineligible' and rolls everything back.
-      status: sql`CASE WHEN ${memberCount} BETWEEN ${minCrewMembers} AND ${maxCrewMembers} THEN 'submitted' ELSE 'ineligible' END`,
-    })
-    .where(eq(crew.id, id));
-}
-
-/** Creates the crew with its lineup, and registers it when it has categories. */
-export async function createAdminCrew(db: Db, input: z.output<typeof createAdminCrewInput>) {
-  const { name, categories, members } = input;
-  rejectFullCrew(members.length);
-  const id = createId();
-  const details = toCrewDetails(input);
-  const owner = await resolveManager(db, input.manager);
-  const statements: Statement[] = [
-    ...owner.statements,
-    db.insert(crew).values({ ...details, id, managerId: owner.id }),
-    ...members.map(({ alias, instagram, ...member }) =>
-      db
-        .insert(crewMember)
-        .values({ ...member, alias: alias || null, instagram: instagram || null, crewId: id }),
-    ),
-  ];
-  if (categories.length > 0) statements.push(submitCrew(db, id, categories));
-
+/** Write members and registration together. Notify only on a new registration, after commit. */
+async function writeLineup(
+  db: Db,
+  statements: Statement[],
+  id: string,
+  input: Pick<z.output<typeof saveAdminCrewInput>, "name" | "members" | "categories">,
+  notify?: string,
+) {
+  const { name, members, categories } = input;
+  if (members.length > maxCrewMembers) throw new APIError("CONFLICT", { message: crewFullMessage });
+  for (const { id: memberId, alias, instagram, ...member } of members) {
+    const values = { ...member, alias: alias || null, instagram: instagram || null };
+    statements.push(
+      memberId
+        ? db
+            .update(crewMember)
+            .set(values)
+            .where(and(eq(crewMember.id, memberId), eq(crewMember.crewId, id)))
+        : db.insert(crewMember).values({ ...values, crewId: id }),
+    );
+  }
+  if (categories.length) statements.push(submitCrew(db, eq(crew.id, id), categories));
   await writeTogether(db, statements);
-  if (categories.length > 0) {
+  if (notify && categories.length) {
     await sendRegistrationConfirmation({
-      to: owner.email,
+      to: notify,
       crew: { id, name },
       categories,
       baseURL: process.env.BETTER_AUTH_URL,
     });
   }
+}
+
+export async function createAdminCrew(db: Db, input: z.output<typeof createAdminCrewInput>) {
+  const id = createId();
+  const details = toCrewDetails(input);
+  const owner = await resolveManager(db, input.manager);
+  await writeLineup(
+    db,
+    [...owner.statements, db.insert(crew).values({ ...details, id, managerId: owner.id })],
+    id,
+    input,
+    owner.email,
+  );
   return { slug: details.slug };
 }
 
@@ -204,26 +195,27 @@ export async function copyAdminCrew(
       .orderBy(asc(sql`rowid`)),
   ]);
   if (!source) throw new APIError("NOT_FOUND");
-  rejectFullCrew(members.length);
-
-  const { city, country, instagram, bio } = source;
-  const slug = crewSlugForName(name);
-  const crewId = createId();
-  const owner = await resolveManager(db, manager);
-  const statements: Statement[] = [
-    ...owner.statements,
-    db
-      .insert(crew)
-      .values({ id: crewId, slug, name, city, country, instagram, bio, managerId: owner.id }),
-    ...members.map((member) => db.insert(crewMember).values({ ...member, id: createId(), crewId })),
-  ];
-  await writeTogether(db, statements);
-  return { slug };
+  return createAdminCrew(db, {
+    name,
+    manager,
+    categories: [],
+    city: source.city ?? "",
+    country: source.country ?? "",
+    instagram: source.instagram ?? "",
+    bio: source.bio ?? "",
+    members: members.map(({ firstName, lastName, alias, instagram, under16 }) => ({
+      firstName,
+      lastName,
+      alias: alias ?? "",
+      instagram: instagram ?? "",
+      under16,
+    })),
+  });
 }
 
 /** Saves the details, categories, manager and lineup together. */
 export async function saveAdminCrew(db: Db, input: z.output<typeof saveAdminCrewInput>) {
-  const { id, revision, name, categories, members, removedMemberIds } = input;
+  const { id, revision, categories, members, removedMemberIds } = input;
   const [[existing], currentMembers] = await db.batch([
     db
       .select({
@@ -245,10 +237,13 @@ export async function saveAdminCrew(db: Db, input: z.output<typeof saveAdminCrew
     });
   }
   const currentIds = new Set(currentMembers.map((member) => member.id));
-  if (members.some((member) => member.id && !currentIds.has(member.id))) {
-    throw new APIError("CONFLICT", {
-      message:
-        "A member you edited was removed from this crew. Close the editor and open it again to see the latest lineup.",
+  const requestedIds = [...removedMemberIds, ...members.flatMap(({ id }) => (id ? [id] : []))];
+  if (
+    new Set(requestedIds).size !== requestedIds.length ||
+    requestedIds.some((id) => !currentIds.has(id))
+  ) {
+    throw new APIError("BAD_REQUEST", {
+      message: "Invalid lineup. Reopen the editor and try again.",
     });
   }
 
@@ -271,27 +266,9 @@ export async function saveAdminCrew(db: Db, input: z.output<typeof saveAdminCrew
     ...removedMemberIds.map((memberId) =>
       db.delete(crewMember).where(and(eq(crewMember.id, memberId), inCrew)),
     ),
-    ...members.map(({ id: memberId, alias, instagram: handle, ...member }) => {
-      const values = { ...member, alias: alias || null, instagram: handle || null };
-      return memberId
-        ? db
-            .update(crewMember)
-            .set(values)
-            .where(and(eq(crewMember.id, memberId), inCrew))
-        : db.insert(crewMember).values({ ...values, crewId: id });
-    }),
   ];
-  if (categories.length > 0) statements.push(submitCrew(db, id, categories));
-  await writeTogether(db, statements);
-
-  if (existing.categories.length === 0 && categories.length > 0) {
-    await sendRegistrationConfirmation({
-      to: owner?.email ?? existing.managerEmail,
-      crew: { id, name },
-      categories,
-      baseURL: process.env.BETTER_AUTH_URL,
-    });
-  }
+  const notify = existing.categories.length ? undefined : (owner?.email ?? existing.managerEmail);
+  await writeLineup(db, statements, id, input, notify);
   return { slug: details.slug };
 }
 
@@ -305,20 +282,7 @@ export async function registerAdminCrew(
   db: Db,
   { id, categories }: z.output<typeof registerAdminCrewInput>,
 ) {
-  const { registered } = await registerCrew(db, eq(crew.id, id), categories);
-  if (!registered) return;
-  const [manager] = await db
-    .select({ email: user.email })
-    .from(user)
-    .innerJoin(crew, eq(crew.managerId, user.id))
-    .where(eq(crew.id, id));
-  if (!manager) return;
-  await sendRegistrationConfirmation({
-    to: manager.email,
-    crew: registered,
-    categories,
-    baseURL: process.env.BETTER_AUTH_URL,
-  });
+  await registerCrew(db, eq(crew.id, id), categories);
 }
 
 export async function unregisterAdminCrew(db: Db, id: string) {

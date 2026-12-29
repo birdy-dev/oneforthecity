@@ -9,9 +9,9 @@ import { getAdminCrewFn } from "@/src/features/crew/admin-crews/get-admin-crew.f
 import { registerAdminCrewFn } from "@/src/features/crew/admin-crews/register-admin-crew.fn";
 import { saveAdminCrewFn } from "@/src/features/crew/admin-crews/save-admin-crew.fn";
 import { unregisterAdminCrewFn } from "@/src/features/crew/admin-crews/unregister-admin-crew.fn";
-import { DeleteCrewDialog } from "@/src/features/crew/manage-crews/delete-crew-dialog";
+import type { CrewActionResult } from "@/src/features/crew/crew-action";
+import { ConfirmCrewDialog } from "@/src/features/crew/manage-crews/confirm-crew-dialog";
 import { FinalizeCrewDialog } from "@/src/features/crew/manage-crews/finalize-crew-dialog";
-import { ReopenCrewDialog } from "@/src/features/crew/manage-crews/reopen-crew-dialog";
 import type {
   AdminCrew,
   AdminCrewDetails,
@@ -19,13 +19,11 @@ import type {
 } from "@/src/routes/admin/crews/-components/admin-crew";
 import { CopyCrewDialog } from "@/src/routes/admin/crews/-components/copy-crew-dialog";
 import { CrewEditorDialog } from "@/src/routes/admin/crews/-components/crew-editor-dialog";
-import { RegistrationCompleteDialog } from "@/src/routes/admin/crews/-components/registration-complete-dialog";
 
 type CrewSummary = Pick<AdminCrew, "id" | "slug" | "name" | "managerId">;
 
 type CrewDialog =
   | { type: "create" }
-  | { type: "registered" }
   | { type: "copy" | "unregister" | "delete"; crew: CrewSummary }
   | ({ type: "edit" | "register" } & AdminCrewDetails);
 
@@ -37,6 +35,23 @@ export type CrewDialogs = {
   unregister: (crew: CrewSummary) => void;
   remove: (crew: CrewSummary) => void;
 };
+
+async function complete<T>(
+  request: Promise<{ ok: true; data: T } | Extract<CrewActionResult, { ok: false }>>,
+  message: string,
+  refresh: (data: T) => Promise<void>,
+) {
+  const result = await request;
+  if (!result.ok) return result;
+  toast.success(message);
+  try {
+    await refresh(result.data);
+  } catch {
+    // The write already committed. Retrying it could create a duplicate.
+    toast.error("Changes saved. Reload the page to see them.");
+  }
+  return result;
+}
 
 /** Opens the admin crew dialogs and saves their changes. Render `dialog` on the page. */
 export function useCrewDialogs({
@@ -80,61 +95,43 @@ export function useCrewDialogs({
   function renderDialog({ key, dialog }: typeof current) {
     if (!dialog) return null;
 
-    if (dialog.type === "create") {
+    if (dialog.type === "create" || dialog.type === "edit") {
+      const details = dialog.type === "edit" ? dialog : undefined;
+      const crew = details?.crew;
       return (
         <CrewEditorDialog
           key={key}
+          crew={crew}
+          members={details?.members}
           managers={managers}
-          action={async ({ manager, ...values }) => {
-            if (!manager) return { ok: false, status: 400, message: "Choose a crew manager." };
-            const result = await createAdminCrewFn({ data: { ...values, manager } });
-            if (!result.ok) return result;
-            const registered = values.categories.length > 0;
-            if (!registered) toast.success(`${values.name} added as a draft.`);
-            await onSaved(result.data.slug);
-            if (registered) show({ type: "registered" });
-            return result;
+          action={async (data) => {
+            const registered = data.categories.length > 0 && !crew?.categories.length;
+            const message = registered ? "registered" : crew ? "saved" : "added as a draft";
+            const request = crew
+              ? saveAdminCrewFn({ data: { ...data, id: crew.id, revision: crew.revision } })
+              : data.manager && createAdminCrewFn({ data: { ...data, manager: data.manager } });
+            if (!request) return { ok: false, status: 400, message: "Choose a crew manager." };
+            return complete(request, `${data.name} ${message}.`, ({ slug }) => onSaved(slug));
           }}
         />
       );
     }
 
-    if (dialog.type === "registered") return <RegistrationCompleteDialog key={key} />;
-
     const { crew } = dialog;
+    const { id, name, slug } = crew;
     if (dialog.type === "copy") {
       return (
         <CopyCrewDialog
           key={key}
           source={crew}
           managers={managers}
-          action={async (data) => {
-            const result = await copyAdminCrewFn({ data: { ...data, id: crew.id } });
-            if (!result.ok) return result;
-            toast.success(`Copied as ${data.name}.`);
-            await navigate({ to: "/admin/crews/$slug", params: { slug: result.data.slug } });
-            return result;
-          }}
-        />
-      );
-    }
-    if (dialog.type === "edit") {
-      return (
-        <CrewEditorDialog
-          key={key}
-          crew={dialog.crew}
-          members={dialog.members}
-          managers={managers}
-          action={async (data) => {
-            const { id, revision } = dialog.crew;
-            const result = await saveAdminCrewFn({ data: { ...data, id, revision } });
-            if (!result.ok) return result;
-            const registered = data.categories.length > 0 && dialog.crew.categories.length === 0;
-            if (!registered) toast.success(`${data.name} saved.`);
-            await onSaved(result.data.slug);
-            if (registered) show({ type: "registered" });
-            return result;
-          }}
+          action={(data) =>
+            complete(
+              copyAdminCrewFn({ data: { ...data, id } }),
+              `Copied as ${data.name}.`,
+              ({ slug }) => navigate({ to: "/admin/crews/$slug", params: { slug } }),
+            )
+          }
         />
       );
     }
@@ -146,44 +143,29 @@ export function useCrewDialogs({
           defaultOpen
           memberCount={members.length}
           u16Eligible={members.length > 0 && members.every((member) => member.under16)}
-          action={async (categories) => {
-            const result = await registerAdminCrewFn({ data: { id: crew.id, categories } });
-            if (!result.ok) return result;
-            await onSaved(crew.slug);
-            show({ type: "registered" });
-            return result;
-          }}
-        />
-      );
-    }
-    if (dialog.type === "unregister") {
-      return (
-        <ReopenCrewDialog
-          key={key}
-          defaultOpen
-          description={`${crew.name} will give up its entries in all registered categories and move to Crews in Draft. Its details and lineup are kept, so it can register again.`}
-          action={async () => {
-            const result = await unregisterAdminCrewFn({ data: { id: crew.id } });
-            if (!result.ok) return result;
-            toast.success(`${crew.name} moved to Crews in Draft.`);
-            await onSaved(crew.slug);
-            return result;
-          }}
+          action={(categories) =>
+            complete(registerAdminCrewFn({ data: { id, categories } }), `${name} registered.`, () =>
+              onSaved(slug),
+            )
+          }
         />
       );
     }
     return (
-      <DeleteCrewDialog
+      <ConfirmCrewDialog
         key={key}
         defaultOpen
-        name={crew.name}
-        action={async () => {
-          const result = await deleteAdminCrewFn({ data: { id: crew.id } });
-          if (!result.ok) return result;
-          toast.success(`${crew.name} deleted.`);
-          await onDeleted();
-          return result;
-        }}
+        name={name}
+        intent={dialog.type}
+        action={() =>
+          dialog.type === "delete"
+            ? complete(deleteAdminCrewFn({ data: { id } }), `${name} deleted.`, onDeleted)
+            : complete(
+                unregisterAdminCrewFn({ data: { id } }),
+                `${name} moved to Crews in Draft.`,
+                () => onSaved(slug),
+              )
+        }
       />
     );
   }

@@ -37,8 +37,7 @@ const noManager: ManagerChoice = { id: "", name: "", email: "" };
 
 type CrewEditorValues = Omit<z.input<typeof saveAdminCrewInput>, "id" | "revision">;
 
-// Adds a crew when `crew` is missing. Nothing is saved until the form is submitted: lineup edits stay in the dialog and the server
-// saves them together with the details. Give the dialog a new key to load a different crew.
+// Keep lineup changes local until the editor saves them with the crew details.
 export function CrewEditorDialog({
   crew,
   members: savedMembers = [],
@@ -58,7 +57,7 @@ export function CrewEditorDialog({
   const [newManager, setNewManager] = useState<ManagerChoice | undefined>(
     crew ? undefined : noManager,
   );
-  const finalized = crew?.status === "submitted";
+  const registered = crew && isRegistered(crew);
 
   // A lineup change clears the last error, since it may have been about the crew's size.
   const memberActions: CrewMemberActions = {
@@ -108,7 +107,7 @@ export function CrewEditorDialog({
         const result = await action({
           ...value,
           // Categories belong to a registration, so a draft is saved without them.
-          categories: finalized || meta.register ? value.categories : [],
+          categories: registered || meta.register ? value.categories : [],
           members: members.map(({ id, alias, instagram, ...member }) => ({
             ...member,
             id: id.startsWith(newMemberPrefix) ? undefined : id,
@@ -226,7 +225,7 @@ export function CrewEditorDialog({
                       <div className="space-y-1">
                         <h3 className="text-sm font-medium text-slate-800">Battle categories</h3>
                         <p className="text-sm text-slate-600">
-                          {crew && isRegistered(crew)
+                          {registered
                             ? "To withdraw this crew, use Unregister instead."
                             : "Categories are only saved when you register the crew. Its manager then gets a confirmation email."}
                         </p>
@@ -252,13 +251,13 @@ export function CrewEditorDialog({
                 <Button
                   type="submit"
                   form={formId}
-                  variant={finalized ? "primary" : "outline"}
+                  variant={registered ? "primary" : "outline"}
                   disabled={isSubmitting}
                   aria-busy={isSubmitting && !registering}
                 >
-                  {isSubmitting && !registering ? "Saving…" : finalized ? "Save" : "Save draft"}
+                  {isSubmitting && !registering ? "Saving…" : registered ? "Save" : "Save draft"}
                 </Button>
-                {!finalized && (
+                {!registered && (
                   <form.Subscribe selector={(state) => state.values.categories.length > 0}>
                     {(hasCategories) => (
                       <Button

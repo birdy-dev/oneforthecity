@@ -6,7 +6,6 @@ import { crewFullMessage, maxCrewMembers, maxManagedCrews } from "@/src/features
 import {
   isDatabaseRejection,
   registerCrew,
-  sendRegistrationConfirmation,
   withdrawCrew,
   writeCrewRegistration,
 } from "@/src/features/crew/crew-registration.server";
@@ -318,16 +317,8 @@ export function crewAuthPlugin(db: Db) {
         async (ctx) => {
           const { slug, categories } = ctx.body;
           const scope = and(eq(crew.slug, slug), crewScope(ctx.context.crewManagerId));
-          const { status, registered } = await registerCrew(db, scope, categories);
-          if (registered) {
-            await sendRegistrationConfirmation({
-              to: ctx.context.crewManager.email,
-              crew: registered,
-              categories,
-              baseURL: ctx.context.baseURL,
-            });
-          }
-          return ctx.json({ status });
+          await registerCrew(db, scope, categories, ctx.context.baseURL);
+          return ctx.json({ status: "submitted" as const });
         },
       ),
       reopenCrew: createAuthEndpoint(

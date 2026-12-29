@@ -2,8 +2,8 @@ import { useId } from "react";
 
 import { Label } from "@/src/components/ui/label";
 import { Select } from "@/src/components/ui/select";
-import { TextInput } from "@/src/components/ui/text-input";
 import type { ManagerAssignment } from "@/src/features/crew/admin-crews/admin-crew-validation";
+import { InputField } from "@/src/features/crew/crew-fields";
 import { maxManagedCrews } from "@/src/features/crew/crew-limits";
 import type { CrewManager } from "@/src/routes/admin/crews/-components/admin-crew";
 
@@ -20,17 +20,15 @@ export function ManagerField({
   managers,
   value,
   onChange,
-  disabled,
 }: {
   managers: CrewManager[];
   value: ManagerChoice;
   onChange: (value: ManagerChoice) => void;
-  disabled?: boolean;
 }) {
   const id = useId();
 
   return (
-    <fieldset className="min-w-0 space-y-4" disabled={disabled}>
+    <div className="space-y-4">
       <div className="space-y-1">
         <Label htmlFor={id} className="block text-sm font-medium text-slate-800">
           Crew manager
@@ -62,13 +60,15 @@ export function ManagerField({
       {value.id === newManager && (
         <>
           <div className="grid gap-4 sm:grid-cols-2">
-            <ManagerInput
+            <InputField
+              autoComplete="off"
               label="Manager name"
               maxLength={100}
               value={value.name}
               onValueChange={(name) => onChange({ ...value, name })}
             />
-            <ManagerInput
+            <InputField
+              autoComplete="off"
               label="Manager email"
               type="email"
               maxLength={254}
@@ -77,42 +77,10 @@ export function ManagerField({
             />
           </div>
           <p className="text-sm text-slate-600">
-            The manager can sign in with a code sent to this email. They are not notified
-            automatically.
+            The manager can sign in with a code sent to this email.
           </p>
         </>
       )}
-    </fieldset>
-  );
-}
-
-function ManagerInput({
-  label,
-  onValueChange,
-  ...props
-}: {
-  label: string;
-  type?: "email";
-  maxLength: number;
-  value: string;
-  onValueChange: (value: string) => void;
-}) {
-  const id = useId();
-  return (
-    <div className="space-y-1">
-      <Label htmlFor={id} className="block text-sm font-medium text-slate-800">
-        {label}
-        <span aria-hidden="true" className="ml-1 text-ui-destructive">
-          *
-        </span>
-      </Label>
-      <TextInput
-        {...props}
-        id={id}
-        required
-        autoComplete="off"
-        onChange={(event) => onValueChange(event.target.value)}
-      />
     </div>
   );
 }

@@ -137,7 +137,7 @@ function CrewListCard({
 }
 
 function CrewRow({ crew }: { crew: AdminCrew }) {
-  const { slug, name, status, categories, managerName, memberCount } = crew;
+  const { slug, name, categories, managerName, memberCount } = crew;
   const location = [crew.city?.trim(), crew.country?.trim()].filter(Boolean).join(", ");
 
   return (
@@ -152,9 +152,6 @@ function CrewRow({ crew }: { crew: AdminCrew }) {
           {categories.map((category) => (
             <Badge key={category}>{crewCategoryLabels[category]}</Badge>
           ))}
-          {status === "submitted" && categories.length === 0 && (
-            <Badge variant="ghost">Finalized, no categories</Badge>
-          )}
         </span>
         <span className="block text-xs wrap-break-word text-slate-600">
           {[managerName, location].filter(Boolean).join(" · ")}

@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { Copy, EllipsisVertical, Pencil, Send, Undo2 } from "lucide-react";
 
 import { Button } from "@/src/components/ui/button";
-import type { AdminCrew } from "@/src/routes/admin/crews/-components/admin-crew";
+import { isRegistered, type AdminCrew } from "@/src/routes/admin/crews/-components/admin-crew";
 import type { CrewDialogs } from "@/src/routes/admin/crews/-components/use-crew-dialogs";
 
 const menuItemStyles =
@@ -13,7 +13,7 @@ export function CrewActionsMenu({
   crew,
   dialogs,
 }: {
-  crew: Pick<AdminCrew, "id" | "slug" | "name" | "managerId" | "status">;
+  crew: Pick<AdminCrew, "id" | "slug" | "name" | "managerId" | "status" | "categories">;
   dialogs: CrewDialogs;
 }) {
   return (
@@ -35,7 +35,7 @@ export function CrewActionsMenu({
               <Copy size={14} aria-hidden="true" />
               Copy
             </Menu.Item>
-            {crew.status === "draft" ? (
+            {!isRegistered(crew) ? (
               <Menu.Item className={menuItemStyles} onClick={() => dialogs.register(crew)}>
                 <Send size={14} aria-hidden="true" />
                 Register
