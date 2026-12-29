@@ -51,6 +51,7 @@ export const saveAdminCrewFn = createServerFn({ method: "POST" })
             status: "draft",
           })
           .where(eq(crew.id, id)),
+        currentMemberCount: currentMembers.length,
         removedMemberIds,
         notify: existing.categories.length === 0,
       });

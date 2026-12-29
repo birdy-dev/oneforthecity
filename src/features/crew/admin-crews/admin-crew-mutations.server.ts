@@ -7,11 +7,16 @@ import type {
   createAdminCrewInput,
   saveAdminCrewInput,
 } from "@/src/features/crew/admin-crews/admin-crew-validation";
-import { crewFullMessage, maxCrewMembers, maxManagedCrews } from "@/src/features/crew/crew-limits";
+import {
+  crewFullMessage,
+  crewSizeRequirement,
+  isCrewSizeEligible,
+  maxCrewMembers,
+  maxManagedCrews,
+} from "@/src/features/crew/crew-limits";
 import {
   isDatabaseRejection,
   sendRegistrationConfirmation,
-  submitCrew,
   writeCrewRegistration,
 } from "@/src/features/crew/crew-registration.server";
 import { crewSlugForName } from "@/src/features/crew/crew-validation";
@@ -74,8 +79,6 @@ async function writeTogether(
   } catch (error) {
     if (isDatabaseRejection(error, "FOREIGN KEY constraint failed"))
       throw new APIError("NOT_FOUND");
-    if (isDatabaseRejection(error, "crew_full"))
-      throw new APIError("CONFLICT", { message: crewFullMessage });
     if (isDatabaseRejection(error, "crew_manager_limit_reached")) {
       throw new APIError("CONFLICT", {
         message: `That manager already has ${maxManagedCrews} crews. Choose another manager.`,
@@ -157,11 +160,25 @@ export async function writeLineup(
     account,
     writeCrew,
     notify,
+    currentMemberCount = 0,
     removedMemberIds = [],
-  }: { account?: Statement; writeCrew: Statement; notify: boolean; removedMemberIds?: string[] },
+  }: {
+    account?: Statement;
+    writeCrew: Statement;
+    notify: boolean;
+    currentMemberCount?: number;
+    removedMemberIds?: string[];
+  },
 ) {
   const { name, members, categories } = input;
-  if (members.length > maxCrewMembers) throw new APIError("CONFLICT", { message: crewFullMessage });
+  // Existing members omitted from the editor stay on the crew unless explicitly removed.
+  const additions = members.filter((member) => !member.id).length;
+  const finalCount = currentMemberCount - removedMemberIds.length + additions;
+  if (finalCount > maxCrewMembers) throw new APIError("CONFLICT", { message: crewFullMessage });
+  if (categories.length && !isCrewSizeEligible(finalCount)) {
+    throw new APIError("CONFLICT", { message: crewSizeRequirement });
+  }
+
   const statements: Statement[] = removedMemberIds.map((memberId) =>
     db.delete(crewMember).where(and(eq(crewMember.id, memberId), eq(crewMember.crewId, id))),
   );
@@ -176,7 +193,11 @@ export async function writeLineup(
         : db.insert(crewMember).values({ ...values, crewId: id }),
     );
   }
-  if (categories.length) statements.push(submitCrew(db, eq(crew.id, id), categories));
+  if (categories.length) {
+    statements.push(
+      db.update(crew).set({ categories, status: "submitted" }).where(eq(crew.id, id)),
+    );
+  }
   const email = await writeTogether(db, id, account, writeCrew, statements);
   if (notify && categories.length) {
     await sendRegistrationConfirmation({
