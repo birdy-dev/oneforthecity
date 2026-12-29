@@ -1,49 +1,30 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useForm } from "@tanstack/react-form";
-import type { ReactElement, ReactNode } from "react";
+import { Plus } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { Button } from "@/src/components/ui/button";
 import { DialogCancel, DialogContent, DialogFooter, DialogTitle } from "@/src/components/ui/dialog";
 import { FormError } from "@/src/components/ui/form-error";
-import type { CrewActionResult } from "@/src/features/crew/crew-action";
 import { Field } from "@/src/features/crew/crew-fields";
 import { createCrewInput } from "@/src/features/crew/crew-validation";
+import { createCrewFn } from "@/src/features/crew/manage-crews/create-crew.fn";
+import { useManagerAction } from "@/src/features/crew/manage-crews/use-manager-action";
 
-export function CreateCrewDialog({
-  title = "Add crew",
-  submitLabel = "Add crew",
-  submittingLabel = "Adding crew…",
-  errorMessage = "Could not add the crew. Please try again.",
-  defaultName = "",
-  action,
-  trigger,
-  disabled,
-  defaultOpen = false,
-  children,
-}: {
-  title?: string;
-  submitLabel?: string;
-  submittingLabel?: string;
-  errorMessage?: string;
-  defaultName?: string;
-  action: (values: { name: string }) => Promise<CrewActionResult>;
-  trigger?: ReactElement;
-  disabled?: boolean;
-  defaultOpen?: boolean;
-  /** Fields shown after the crew name. */
-  children?: ReactNode;
-}) {
+const errorMessage = "Could not add the crew. Please try again.";
+
+export function CreateCrewDialog({ disabled }: { disabled: boolean }) {
+  const runAction = useManagerAction();
   const formRef = useRef<HTMLFormElement>(null);
-  const [open, setOpen] = useState(defaultOpen);
+  const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const form = useForm({
-    defaultValues: { name: defaultName },
+    defaultValues: { name: "" },
     validators: { onSubmit: createCrewInput },
     onSubmit: async ({ value }) => {
       setError("");
       try {
-        const result = await action(value);
+        const result = await runAction(createCrewFn({ data: value }), "add a crew");
         if (result.ok) setOpen(false);
         else setError(result.message || errorMessage);
       } catch {
@@ -67,9 +48,15 @@ export function CreateCrewDialog({
         setOpen(nextOpen);
       }}
     >
-      {trigger && <Dialog.Trigger disabled={disabled} render={trigger} />}
+      <Dialog.Trigger
+        disabled={disabled}
+        render={<Button variant="ghost" size="sm" className="-my-1" />}
+      >
+        <Plus size="1em" aria-hidden="true" />
+        Add crew
+      </Dialog.Trigger>
       <DialogContent initialFocus={() => formRef.current?.querySelector("input") ?? false}>
-        <DialogTitle>{title}</DialogTitle>
+        <DialogTitle>Add crew</DialogTitle>
         <form
           noValidate
           ref={formRef}
@@ -85,12 +72,11 @@ export function CreateCrewDialog({
                 <form.Field name="name">
                   {(field) => <Field field={field} label="Crew name" maxLength={100} />}
                 </form.Field>
-                {children}
                 <FormError message={error} />
                 <DialogFooter className="flex-nowrap">
                   <DialogCancel disabled={isSubmitting} />
                   <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? submittingLabel : submitLabel}
+                    {isSubmitting ? "Adding crew…" : "Add crew"}
                   </Button>
                 </DialogFooter>
               </fieldset>

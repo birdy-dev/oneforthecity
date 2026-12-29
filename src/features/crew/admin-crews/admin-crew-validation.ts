@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import {
-  createCrewInput,
   crewCategoriesInput,
   crewDetailsFormInput,
   crewMemberFormInput,
@@ -18,13 +17,8 @@ export const managerAssignmentInput = z.discriminatedUnion("type", [
   }),
   z.object({ type: z.literal("new"), name: managerNameInput, email: managerEmailInput }),
 ]);
-export type ManagerAssignment = z.input<typeof managerAssignmentInput>;
 
 export const adminCrewIdInput = z.object({ id: idInput });
-export const copyAdminCrewInput = createCrewInput.extend({
-  id: idInput,
-  manager: managerAssignmentInput,
-});
 export const registerAdminCrewInput = adminCrewIdInput.extend({
   categories: registeredCategoriesInput,
 });

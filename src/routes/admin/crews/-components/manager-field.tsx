@@ -9,8 +9,8 @@ import type { CrewManager } from "@/src/routes/admin/crews/-components/admin-cre
 
 const newManager = "new";
 
-export function useManagerChoice(initialId = "") {
-  const [id, setId] = useState(initialId);
+export function useManagerChoice() {
+  const [id, setId] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [attempted, setAttempted] = useState(false);
@@ -29,7 +29,7 @@ export function useManagerChoice(initialId = "") {
 
   return {
     validate,
-    dirty: id !== initialId || Boolean(name || email),
+    dirty: Boolean(id || name || email),
     fields: { id, name, email, setId, setName, setEmail, error },
   };
 }

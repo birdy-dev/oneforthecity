@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound, useRouter } from "@tanstack/react-router";
-import { ArrowLeft, BadgeCheck, Mail, MapPin, Trash2 } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Mail, MapPin, Pencil, Trash2 } from "lucide-react";
 
 import { Card, CardBody, CardFooter, CardHeader } from "@/src/components/blocks/card";
 import { Container } from "@/src/components/blocks/container";
@@ -12,7 +12,6 @@ import { CrewCategoryList } from "@/src/features/crew/crew-category-list";
 import { crewSlugInput } from "@/src/features/crew/crew-validation";
 import { CrewLineup } from "@/src/features/crew/manage-crews/crew-lineup";
 import { isRegistered } from "@/src/routes/admin/crews/-components/admin-crew";
-import { CrewActionsMenu } from "@/src/routes/admin/crews/-components/crew-actions-menu";
 import { useCrewDialogs } from "@/src/routes/admin/crews/-components/use-crew-dialogs";
 
 export const Route = createFileRoute("/admin/crews/$slug")({
@@ -65,7 +64,15 @@ function AdminCrewPage() {
             <h1 className="min-w-0 font-display text-[1.75rem] leading-tight font-semibold tracking-tight wrap-break-word sm:text-[1.875rem]">
               {crew.name}
             </h1>
-            <CrewActionsMenu crew={crew} dialogs={dialogs} />
+            <Button
+              variant="outline"
+              size="sm"
+              className="shrink-0"
+              onClick={() => dialogs.edit(crew)}
+            >
+              <Pencil size={14} aria-hidden="true" />
+              Edit crew
+            </Button>
           </CardHeader>
           <CardBody className="space-y-3">
             {(location || crew.instagram) && (

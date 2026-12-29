@@ -1,6 +1,6 @@
 import { Menu } from "@base-ui/react/menu";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { BadgeCheck, ChevronRight, EllipsisVertical, Plus } from "lucide-react";
+import { BadgeCheck, ChevronRight, EllipsisVertical } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -13,9 +13,7 @@ import { crewCategoryLabels } from "@/src/features/crew/crew-categories";
 import { maxManagedCrews } from "@/src/features/crew/crew-limits";
 import { CrewMemberCount } from "@/src/features/crew/crew-member-count";
 import { CreateCrewDialog } from "@/src/features/crew/manage-crews/create-crew-dialog";
-import { createCrewFn } from "@/src/features/crew/manage-crews/create-crew.fn";
 import { listCrewFn } from "@/src/features/crew/manage-crews/list-crew.fn";
-import { useManagerAction } from "@/src/features/crew/manage-crews/use-manager-action";
 import { authClient } from "@/src/lib/auth/auth-client";
 import { EditManagerNameDialog } from "@/src/routes/manager/-components/edit-manager-name-dialog";
 
@@ -41,7 +39,6 @@ function ManagerPage() {
   const canCreateCrew = crews.length < maxManagedCrews;
   const navigate = Route.useNavigate();
   const [signingOut, setSigningOut] = useState(false);
-  const runAction = useManagerAction();
 
   async function signOut() {
     setSigningOut(true);
@@ -122,16 +119,7 @@ function ManagerPage() {
                 You can manage up to {maxManagedCrews} crews
               </HelpPopover>
             </div>
-            <CreateCrewDialog
-              disabled={!canCreateCrew}
-              action={(data) => runAction(createCrewFn({ data }), "add a crew")}
-              trigger={
-                <Button variant="ghost" size="sm" className="-my-1">
-                  <Plus size="1em" aria-hidden="true" />
-                  Add crew
-                </Button>
-              }
-            />
+            <CreateCrewDialog disabled={!canCreateCrew} />
           </CardHeader>
           <CardBody className={crews.length ? "py-2" : undefined}>
             {crews.length ? (

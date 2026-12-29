@@ -112,7 +112,7 @@ function CrewListCard({
             {crews.map((crew) => (
               <li key={crew.id} className="flex items-center gap-1">
                 <CrewRow crew={crew} />
-                <CrewActionsMenu showRegistration crew={crew} dialogs={dialogs} />
+                <CrewActionsMenu crew={crew} dialogs={dialogs} />
               </li>
             ))}
           </ul>

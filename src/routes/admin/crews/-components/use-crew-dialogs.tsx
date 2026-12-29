@@ -1,8 +1,6 @@
-import { useNavigate } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { copyAdminCrewFn } from "@/src/features/crew/admin-crews/copy-admin-crew.fn";
 import { createAdminCrewFn } from "@/src/features/crew/admin-crews/create-admin-crew.fn";
 import { deleteAdminCrewFn } from "@/src/features/crew/admin-crews/delete-admin-crew.fn";
 import { getAdminCrewFn } from "@/src/features/crew/admin-crews/get-admin-crew.fn";
@@ -17,19 +15,17 @@ import type {
   AdminCrewDetails,
   CrewManager,
 } from "@/src/routes/admin/crews/-components/admin-crew";
-import { CopyCrewDialog } from "@/src/routes/admin/crews/-components/copy-crew-dialog";
 import { CrewEditorDialog } from "@/src/routes/admin/crews/-components/crew-editor-dialog";
 
-type CrewSummary = Pick<AdminCrew, "id" | "slug" | "name" | "managerId">;
+type CrewSummary = Pick<AdminCrew, "id" | "slug" | "name">;
 
 type CrewDialog =
   | { type: "create" }
-  | { type: "copy" | "unregister" | "delete"; crew: CrewSummary }
+  | { type: "unregister" | "delete"; crew: CrewSummary }
   | ({ type: "edit" | "register" } & AdminCrewDetails);
 
 export type CrewDialogs = {
   create: () => void;
-  copy: (crew: CrewSummary) => void;
   edit: (crew: CrewSummary) => void;
   register: (crew: CrewSummary) => void;
   unregister: (crew: CrewSummary) => void;
@@ -64,7 +60,6 @@ export function useCrewDialogs({
   onSaved: (slug: string) => Promise<void>;
   onDeleted: () => Promise<void>;
 }) {
-  const navigate = useNavigate();
   // A new key gives each dialog fresh state while the last one can still animate out.
   const [current, setCurrent] = useState<{ key: number; dialog: CrewDialog }>();
 
@@ -91,7 +86,6 @@ export function useCrewDialogs({
 
   const dialogs: CrewDialogs = {
     create: () => show({ type: "create" }),
-    copy: (crew) => show({ type: "copy", crew }),
     edit: (crew) => void showDetails("edit", crew),
     register: (crew) => void showDetails("register", crew),
     unregister: (crew) => show({ type: "unregister", crew }),
@@ -126,22 +120,6 @@ export function useCrewDialogs({
 
     const { crew } = dialog;
     const { id, name, slug } = crew;
-    if (dialog.type === "copy") {
-      return (
-        <CopyCrewDialog
-          key={key}
-          source={crew}
-          managers={managers}
-          action={(data) =>
-            complete(
-              copyAdminCrewFn({ data: { ...data, id } }),
-              `Duplicated as ${data.name}.`,
-              ({ slug }) => navigate({ to: "/admin/crews/$slug", params: { slug } }),
-            )
-          }
-        />
-      );
-    }
     if (dialog.type === "register") {
       const { members } = dialog;
       return (

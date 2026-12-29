@@ -187,15 +187,3 @@ export async function writeLineup(
     });
   }
 }
-
-export async function createAdminCrew(db: Db, input: z.output<typeof createAdminCrewInput>) {
-  const id = createId();
-  const details = toCrewDetails(input);
-  const owner = await resolveManager(db, input.manager);
-  await writeLineup(db, id, input, {
-    account: owner.account,
-    writeCrew: db.insert(crew).values({ ...details, id, managerId: owner.id }),
-    notify: true,
-  });
-  return { slug: details.slug };
-}
