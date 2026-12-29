@@ -31,6 +31,7 @@ import {
   saveAdminCrewInput,
 } from "@/src/features/crew/admin-crews/admin-crew-validation";
 import type { CrewCategory } from "@/src/features/crew/crew-categories";
+import { registerVerifiedCrew } from "@/src/features/crew/verify-manager-email/crew-verification-plugin.server";
 
 const drizzleDir = new URL("../../../../drizzle/", import.meta.url);
 const migrations = readdirSync(drizzleDir)
@@ -314,6 +315,31 @@ describe("admin crew mutations", () => {
       await save(id, { status: "submitted", members: toInput(members), categories: [] }),
     ).toMatchObject({ ok: false, status: 400 });
   });
+
+  it.each([0, 5])(
+    "protects a crew with %i members from duplicate public registration",
+    async (count) => {
+      sqlite.prepare("UPDATE user SET email_verified = 0 WHERE id = ?").run(managerId);
+      await addCrew({
+        name: "River City",
+        manager: existing(managerId),
+        members: newMembers(count),
+        categories: count ? ["breaking"] : [],
+      });
+      const original = getCrew("river-city");
+      const members = getMembers(original.id);
+
+      await expect(
+        registerVerifiedCrew(state.db, "new@example.test", {
+          name: "River City",
+          managerName: "New Manager",
+        }),
+      ).rejects.toMatchObject({ statusCode: 409, body: { code: "CREW_NAME_TAKEN" } });
+      expect(getCrew("river-city")).toEqual(original);
+      expect(getMembers(original.id)).toEqual(members);
+      expect(sqlite.prepare("SELECT count(*) AS n FROM user").get()).toEqual({ n: 2 });
+    },
+  );
 
   it("rejects a taken crew name", async () => {
     const { id } = await createCrew();

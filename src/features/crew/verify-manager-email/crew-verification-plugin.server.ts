@@ -1,6 +1,6 @@
 import { APIError, createAuthEndpoint, formCsrfMiddleware } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
-import { and, eq, exists, isNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import type { z } from "zod";
 
 import {
@@ -30,17 +30,12 @@ const crewAccountExists = {
   message: "This email already has a crew manager account. Sign in to continue.",
 };
 
-async function registerVerifiedCrew(db: Db, email: string, registration: Registration) {
+export async function registerVerifiedCrew(db: Db, email: string, registration: Registration) {
   const id = createId();
   const slug = crewSlugForName(registration.name);
   const now = new Date();
-  const legacyOwner = db
-    .select({ id: user.id })
-    .from(user)
-    .where(and(eq(user.id, crew.managerId), eq(user.emailVerified, false)));
 
   try {
-    // The account, any superseded legacy placeholder, and the new crew change together.
     await db.batch([
       db.insert(user).values({
         id,
@@ -50,18 +45,6 @@ async function registerVerifiedCrew(db: Db, email: string, registration: Registr
         createdAt: now,
         updatedAt: now,
       }),
-      db
-        .delete(crew)
-        .where(
-          and(
-            eq(crew.slug, slug),
-            isNull(crew.city),
-            isNull(crew.country),
-            isNull(crew.instagram),
-            isNull(crew.bio),
-            exists(legacyOwner),
-          ),
-        ),
       db.insert(crew).values({ slug, name: registration.name, managerId: id }),
     ]);
     return slug;

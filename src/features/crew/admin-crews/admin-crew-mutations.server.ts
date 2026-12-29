@@ -106,8 +106,7 @@ async function resolveManager(db: Db, manager: ManagerAssignment) {
     id,
     name: manager.name,
     email: manager.email,
-    // Signing in still requires a code sent to this address. An unverified owner would mark the
-    // crew as a legacy placeholder, which public registration may replace.
+    // Signing in still requires a code sent to this address.
     emailVerified: true,
     createdAt: now,
     updatedAt: now,
