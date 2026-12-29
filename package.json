@@ -14,7 +14,7 @@
     "db:migrate:remote": "pnpm db:migrate",
     "test": "vp test run",
     "test:e2e": "playwright test",
-    "lint": "vp lint .",
+    "lint": "vp lint . --deny-warnings --type-check",
     "knip": "knip",
     "fmt": "vp fmt",
     "drizzle": "drizzle-kit",
