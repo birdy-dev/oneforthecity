@@ -30,7 +30,7 @@ const crewAccountExists = {
   message: "This email already has a crew manager account. Sign in to continue.",
 };
 
-export async function registerVerifiedCrew(db: Db, email: string, registration: Registration) {
+async function registerVerifiedCrew(db: Db, email: string, registration: Registration) {
   const id = createId();
   const slug = crewSlugForName(registration.name);
   const now = new Date();
