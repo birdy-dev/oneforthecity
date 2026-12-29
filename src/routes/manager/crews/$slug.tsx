@@ -18,6 +18,7 @@ import { FormError } from "@/src/components/ui/form-error";
 import { normalizeInstagramHandle } from "@/src/components/ui/instagram/instagram-handle";
 import { InstagramLink } from "@/src/components/ui/instagram/instagram-link";
 import type { CrewActionResult } from "@/src/features/crew/crew-action";
+import { crewCategories, crewCategoryLabels } from "@/src/features/crew/crew-categories";
 import { CrewCategoryList } from "@/src/features/crew/crew-category-list";
 import { CrewBioField, Field } from "@/src/features/crew/crew-fields";
 import { crewDetailsFormInput, crewNameInput } from "@/src/features/crew/crew-validation";
@@ -33,6 +34,11 @@ import { reopenCrewFn } from "@/src/features/crew/manage-crews/reopen-crew.fn";
 import { saveCrewFn } from "@/src/features/crew/manage-crews/save-crew.fn";
 import { updateCrewMemberFn } from "@/src/features/crew/manage-crews/update-crew-member.fn";
 import { useManagerAction } from "@/src/features/crew/manage-crews/use-manager-action";
+
+// Plain text so the choices don't look clickable before the crew registers.
+const battleCategoryChoices = new Intl.ListFormat("en", { type: "conjunction" }).format(
+  crewCategories.map((category) => crewCategoryLabels[category]),
+);
 
 export const Route = createFileRoute("/manager/crews/$slug")({
   loader: async ({ params }) => {
@@ -135,13 +141,14 @@ function CrewPage() {
             </div>
             {!submitted && (
               <p className="text-sm text-slate-600">
-                To register for Vol. 7, finalize your crew lineup and choose your battle categories.
+                To register for Vol. 7, finalize your crew lineup and choose from the battle
+                categories: {battleCategoryChoices}.
               </p>
             )}
           </CardHeader>
-          {(!submitted || registered) && (
+          {registered && (
             <CardBody>
-              <CrewCategoryList registeredCategories={registered ? crew.categories : undefined} />
+              <CrewCategoryList registeredCategories={crew.categories} />
             </CardBody>
           )}
           <CardFooter>
