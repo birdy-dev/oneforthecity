@@ -72,6 +72,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           ADMIN_USERNAME: ${{ secrets.ADMIN_USERNAME }}
           ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
+          BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
+          BETTER_AUTH_URL: ${{ vars.BETTER_AUTH_URL }}
         run: |
           latest_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.id')
           if [[ "$latest_id" != "$RELEASE_ID" ]]; then
@@ -87,11 +89,21 @@ jobs:
             exit 1
           fi
 
+          if [[ -z "$BETTER_AUTH_SECRET" || -z "$BETTER_AUTH_URL" ]]; then
+            echo "::error::Set the BETTER_AUTH_SECRET secret and BETTER_AUTH_URL variable in the GitHub production environment."
+            exit 1
+          fi
+
           secrets_dir=$(mktemp -d "$RUNNER_TEMP/oneforthecity-production-secrets.XXXXXX")
           secrets_file="$secrets_dir/secrets.json"
           trap 'rm -f "$secrets_file"; rmdir "$secrets_dir"' EXIT
-          jq -n '{ADMIN_USERNAME: env.ADMIN_USERNAME, ADMIN_PASSWORD: env.ADMIN_PASSWORD}' > "$secrets_file"
-          unset ADMIN_USERNAME ADMIN_PASSWORD
+          jq -n '{
+            ADMIN_USERNAME: env.ADMIN_USERNAME,
+            ADMIN_PASSWORD: env.ADMIN_PASSWORD,
+            BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET,
+            BETTER_AUTH_URL: env.BETTER_AUTH_URL
+          }' > "$secrets_file"
+          unset ADMIN_USERNAME ADMIN_PASSWORD BETTER_AUTH_SECRET BETTER_AUTH_URL
 
           pnpm db:migrate:remote
           pnpm exec cf deploy --prebuilt --no-provision --secrets-file "$secrets_file"

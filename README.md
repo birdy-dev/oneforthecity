@@ -55,11 +55,14 @@ The test runner removes its database on exit so rate limits reset between runs.
 
 ### Production
 
+- In the GitHub **production** environment, set the `ADMIN_USERNAME`,
+  `ADMIN_PASSWORD`, and `BETTER_AUTH_SECRET` secrets and the `BETTER_AUTH_URL`
+  variable (`https://oneforthecity.com`). Each release sends all four to the Worker.
 - Publish a GitHub release marked **Latest** from `main` using a stable SemVer tag.
 - The production token needs Workers deploy and D1 migration access. The
   workflow applies pending migrations before deploying the Worker.
-- Run `pnpm prod:secrets` to upload production Worker secrets from
-  `.env.cf-secrets`.
+- Run `pnpm prod:secrets` to upload other production Worker secrets, such as
+  `SMTP_URL`, from `.env.cf-secrets`.
 - Check **Actions > Deploy production**.
 
 If a migration fails, the workflow stops before deploying the Worker. D1 rolls
