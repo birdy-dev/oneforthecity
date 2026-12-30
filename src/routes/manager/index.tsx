@@ -1,6 +1,5 @@
-import { Menu } from "@base-ui/react/menu";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { BadgeCheck, ChevronRight, EllipsisVertical } from "lucide-react";
+import { BadgeCheck, ChevronRight } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -63,27 +62,14 @@ function ManagerPage() {
             <h1 className="text-sm font-medium text-slate-900">Manager account</h1>
             <div className="-my-1 ml-auto flex items-center gap-1">
               <EditManagerNameDialog name={manager.name} disabled={signingOut} />
-              <Menu.Root>
-                <Menu.Trigger
-                  aria-label="Manager account actions"
-                  disabled={signingOut}
-                  render={<Button variant="ghost" size="icon" className="size-8" />}
-                >
-                  <EllipsisVertical size={16} aria-hidden="true" />
-                </Menu.Trigger>
-                <Menu.Portal>
-                  <Menu.Positioner align="end" sideOffset={4} className="z-40">
-                    <Menu.Popup className="min-w-32 rounded-md border border-slate-200 bg-ui-background p-1 text-ui-foreground shadow-md outline-none">
-                      <Menu.Item
-                        onClick={() => void signOut()}
-                        className="cursor-pointer rounded-sm px-3 py-2 text-sm outline-none data-highlighted:bg-ui-muted"
-                      >
-                        Sign out
-                      </Menu.Item>
-                    </Menu.Popup>
-                  </Menu.Positioner>
-                </Menu.Portal>
-              </Menu.Root>
+              <Button
+                variant="ghost"
+                size="sm"
+                disabled={signingOut}
+                onClick={() => void signOut()}
+              >
+                Sign out
+              </Button>
             </div>
           </CardHeader>
           <CardBody>
