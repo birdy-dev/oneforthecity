@@ -108,9 +108,7 @@ function CrewPage() {
         <CrewLineup
           key={slug}
           members={members}
-          lockedHint={
-            submitted ? "To edit your lineup, withdraw your registration first." : undefined
-          }
+          status={crew.status}
           actions={
             submitted
               ? undefined

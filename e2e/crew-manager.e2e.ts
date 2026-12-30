@@ -418,6 +418,12 @@ test("a manager registers six-member and ten-member crews and withdraws only the
   const first = `Six ${id}`;
   const second = `Ten ${id}`;
   await startCrew({ page, request }, email, first);
+  const draft = page.getByRole("button", { name: "Draft", exact: true });
+  await draft.click();
+  await expect(
+    page.getByText("register your crew to lock your lineup", { exact: true }),
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
   const firstLink = await registerAndFollowEmail({ page, request }, email, first, 6, "Open Style");
   await page.getByRole("link", { name: "Your crews" }).click();
   await addCrew(page, second);
@@ -436,7 +442,10 @@ test("a manager registers six-member and ten-member crews and withdraws only the
 
   await page.goto(firstLink, { waitUntil: "networkidle" });
   await expect(page.getByRole("heading", { name: first })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Lineup locked" })).toBeVisible();
+  await expect(draft).toHaveCount(0);
   await withdraw(page);
+  await expect(draft).toBeVisible();
   await page.waitForLoadState("networkidle");
   await page.reload({ waitUntil: "networkidle" });
   await expect(page.getByText("6/10 members")).toBeVisible();

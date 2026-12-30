@@ -1,6 +1,5 @@
 import { cn } from "cn";
-import { Check, ChevronRight, Info, Lock, Plus } from "lucide-react";
-import type { ReactNode } from "react";
+import { Check, ChevronRight, Info, Lock, LockOpen, Plus } from "lucide-react";
 
 import { Card, CardBody, CardHeader } from "@/src/components/blocks/card";
 import { Badge, badgeStyles } from "@/src/components/ui/badge";
@@ -18,12 +17,15 @@ import { CrewSizePopover } from "@/src/features/crew/manage-crews/crew-size-popo
 export function CrewLineup({
   members,
   actions,
-  lockedHint,
+  status,
 }: {
   members: CrewMember[];
   actions?: CrewMemberActions;
-  lockedHint?: ReactNode;
+  status?: "draft" | "submitted";
 }) {
+  const locked = status === "submitted";
+  const StatusIcon = locked ? Lock : LockOpen;
+
   return (
     <Card>
       <CardHeader className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
@@ -31,17 +33,23 @@ export function CrewLineup({
           <h2 className="text-sm font-medium text-slate-900">Crew lineup</h2>
           {members.length > 0 && <MemberCountBadge count={members.length} />}
         </div>
-        {lockedHint && (
+        {status && (
           <HelpPopover
-            label="Editing a locked lineup"
+            label={locked ? "Editing a locked lineup" : "Locking a draft lineup"}
             trigger={
-              <Button variant="ghost" size="sm" className={badgeStyles("ghost", "min-h-6")}>
-                <Lock size="1em" aria-hidden="true" />
-                Lineup locked
+              <Button
+                variant="ghost"
+                size="sm"
+                className={badgeStyles("ghost", "ml-auto min-h-6 sm:order-last sm:ml-0")}
+              >
+                <StatusIcon size="1em" aria-hidden="true" />
+                {locked ? "Lineup locked" : "Draft"}
               </Button>
             }
           >
-            {lockedHint}
+            {locked
+              ? "To edit your lineup, withdraw your registration first."
+              : "register your crew to lock your lineup"}
           </HelpPopover>
         )}
         {actions && (
@@ -51,7 +59,7 @@ export function CrewLineup({
               <Button
                 variant="ghost"
                 size="sm"
-                className="-my-1"
+                className="-my-1 ml-auto"
                 disabled={members.length >= maxCrewMembers}
               >
                 <Plus size="1em" aria-hidden="true" />
