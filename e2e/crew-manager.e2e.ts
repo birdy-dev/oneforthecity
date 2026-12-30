@@ -421,7 +421,7 @@ test("a manager registers six-member and ten-member crews and withdraws only the
   const draft = page.getByRole("button", { name: "Draft", exact: true });
   await draft.click();
   await expect(
-    page.getByText("register your crew to lock your lineup", { exact: true }),
+    page.getByText("You can edit your lineup until you register your crew.", { exact: true }),
   ).toBeVisible();
   await page.keyboard.press("Escape");
   const firstLink = await registerAndFollowEmail({ page, request }, email, first, 6, "Open Style");

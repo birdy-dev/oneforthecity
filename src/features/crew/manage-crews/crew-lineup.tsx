@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { Check, ChevronRight, Info, Lock, LockOpen, Plus } from "lucide-react";
+import { Check, ChevronRight, Info, Lock, Plus } from "lucide-react";
 
 import { Card, CardBody, CardHeader } from "@/src/components/blocks/card";
 import { Badge, badgeStyles } from "@/src/components/ui/badge";
@@ -23,33 +23,46 @@ export function CrewLineup({
   actions?: CrewMemberActions;
   status?: "draft" | "submitted";
 }) {
-  const locked = status === "submitted";
-  const StatusIcon = locked ? Lock : LockOpen;
-
   return (
     <Card>
-      <CardHeader className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+      <CardHeader className="flex items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <h2 className="text-sm font-medium text-slate-900">Crew lineup</h2>
+          <div className="flex min-h-6 items-center gap-2">
+            <h2 className="text-sm font-medium text-slate-900">Crew lineup</h2>
+            {status === "draft" && (
+              <HelpPopover
+                label="Locking a draft lineup"
+                trigger={
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className={badgeStyles(
+                      "muted",
+                      "min-h-6 gap-1.5 bg-amber-50 text-amber-900 hover:bg-amber-100",
+                    )}
+                  >
+                    <span className="size-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+                    Draft
+                  </Button>
+                }
+              >
+                You can edit your lineup until you register your crew.
+              </HelpPopover>
+            )}
+          </div>
           {members.length > 0 && <MemberCountBadge count={members.length} />}
         </div>
-        {status && (
+        {status === "submitted" && (
           <HelpPopover
-            label={locked ? "Editing a locked lineup" : "Locking a draft lineup"}
+            label="Editing a locked lineup"
             trigger={
-              <Button
-                variant="ghost"
-                size="sm"
-                className={badgeStyles("ghost", "ml-auto min-h-6 sm:order-last sm:ml-0")}
-              >
-                <StatusIcon size="1em" aria-hidden="true" />
-                {locked ? "Lineup locked" : "Draft"}
+              <Button variant="ghost" size="sm" className={badgeStyles("ghost", "min-h-6")}>
+                <Lock size="1em" aria-hidden="true" />
+                Lineup locked
               </Button>
             }
           >
-            {locked
-              ? "To edit your lineup, withdraw your registration first."
-              : "register your crew to lock your lineup"}
+            To edit your lineup, withdraw your registration first.
           </HelpPopover>
         )}
         {actions && (
@@ -59,7 +72,7 @@ export function CrewLineup({
               <Button
                 variant="ghost"
                 size="sm"
-                className="-my-1 ml-auto"
+                className="-my-1 -mr-2 px-2 max-[360px]:gap-1"
                 disabled={members.length >= maxCrewMembers}
               >
                 <Plus size="1em" aria-hidden="true" />
