@@ -26,7 +26,21 @@ function currentPage() {
     return "crew";
 }
 
-function initialize(posthog: PostHog) {
+function productionReplay() {
+  return import.meta.env.PROD && location.origin === "https://oneforthecity.com";
+}
+
+async function loadSdk() {
+  const { default: posthog } = await import("posthog-js/dist/module.slim.no-external");
+  // The slim SDK needs the replay extension for remote config and a separate rrweb bundle.
+  const extensionClasses = productionReplay()
+    ? (await import("posthog-js/dist/extension-bundles")).SessionReplayExtensions
+    : undefined;
+
+  return { posthog, extensionClasses };
+}
+
+function initialize({ posthog, extensionClasses }: Awaited<ReturnType<typeof loadSdk>>) {
   return posthog.init(posthogProjectToken, {
     persistence: "memory",
     person_profiles: "never",
@@ -34,11 +48,29 @@ function initialize(posthog: PostHog) {
     capture_pageview: false,
     save_referrer: false,
     save_campaign_params: false,
-    advanced_disable_flags: true,
+    extensionClasses,
+    advanced_disable_flags: !extensionClasses,
+    advanced_disable_feature_flags: true,
+    capture_performance: false,
+    enable_recording_console_log: false,
+    session_recording: {
+      maskAllInputs: true,
+      blockSelector: "script, [data-sonner-toaster], [data-private]",
+      recordHeaders: false,
+      recordBody: false,
+      maskCapturedNetworkRequestFn(request) {
+        const page = currentPage();
+        return page && page !== "crew" ? { ...request, name: location.origin + page } : null;
+      },
+    },
+    // Start only after a public route has rendered and the recorder is ready.
     disable_session_recording: true,
     before_send(event) {
       const page = currentPage();
       if (!event || !page) return null;
+      // Replay batches carry their own session IDs and encoded rrweb payload.
+      if (event.event === "$snapshot")
+        return recordingPage === page && page !== "crew" ? event : null;
       const pageview = event.event === "$pageview";
       if (
         pageview ? page === "crew" : !Object.values(crewEvents).some((name) => name === event.event)
@@ -68,6 +100,7 @@ function initialize(posthog: PostHog) {
 }
 
 let client: PostHog | undefined;
+let recordingPage: string | undefined;
 let captureCrew: ((name: CrewEvent) => void) | undefined;
 
 export function trackCrew(name: CrewEvent) {
@@ -84,40 +117,66 @@ export function trackPages(router: AnyRouter) {
   // Keep only milestone names across SPA navigation while the SDK loads.
   const pending: CrewEvent[] = [];
   let current: string | undefined;
-  let loading = false;
+
   captureCrew = (name) => {
     if (current !== "crew" || currentPage() !== "crew") return;
     if (client) client.capture(name, {}, { send_instantly: true });
     else pending.push(name);
   };
 
-  const visit = async () => {
-    const page = router.state.matches.at(-1)?.status === "success" ? currentPage() : undefined;
-    if (page === current) return;
-    current = page;
-    if (!page || loading) return;
-
+  const stopReplay = () => {
+    if (!recordingPage) return;
+    recordingPage = undefined;
     try {
-      if (!client) {
-        loading = true;
-        const { default: posthog } = await import("posthog-js/dist/module.slim.no-external");
-        if (!current || currentPage() !== current) return;
-        client ??= initialize(posthog);
-      }
-      if (current !== "crew") client.capture("$pageview");
-      for (const name of pending.splice(0)) client.capture(name, {}, { send_instantly: true });
+      client?.stopSessionRecording();
     } catch {
-      // A blocked SDK must not affect the app.
-    } finally {
-      loading = false;
+      // A blocked recorder must not interrupt navigation.
     }
   };
 
+  const beforeNavigate = () => {
+    current = undefined;
+    stopReplay();
+  };
+
+  let lastPage: string | undefined;
+  const visit = async () => {
+    current = router.state.matches.at(-1)?.status === "success" ? currentPage() : undefined;
+    if (recordingPage && recordingPage !== current) stopReplay();
+    if (!current) {
+      lastPage = undefined;
+      return;
+    }
+
+    try {
+      if (!client) {
+        const sdk = await loadSdk();
+        if (!current || currentPage() !== current) return;
+        client ??= initialize(sdk);
+      }
+      if (current !== "crew" && current !== lastPage) client.capture("$pageview");
+      lastPage = current;
+      for (const name of pending.splice(0)) client.capture(name, {}, { send_instantly: true });
+
+      if (productionReplay() && current !== "crew" && !recordingPage) {
+        await import("posthog-js/dist/posthog-recorder");
+        if (recordingPage || !current || currentPage() !== current || !publicPages.has(current))
+          return;
+        recordingPage = current;
+        client.startSessionRecording();
+      }
+    } catch {
+      // A blocked SDK must not affect the app.
+    }
+  };
+
+  const unsubscribeBefore = router.subscribe("onBeforeNavigate", beforeNavigate);
   const unsubscribe = router.subscribe("onResolved", visit);
   void visit();
   return () => {
+    unsubscribeBefore();
     unsubscribe();
-    current = undefined;
+    beforeNavigate();
     captureCrew = undefined;
   };
 }
