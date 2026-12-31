@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
@@ -178,7 +179,8 @@ async function choosePhoto(page: Page, button: string, color: string) {
 test("crew photos follow registration and member photos stay private", async ({
   page,
   request,
-}) => {
+  browser,
+}, info) => {
   const id = randomUUID();
   const name = `Photos ${id}`;
   await startCrew({ page, request }, `photos-${id}@example.test`, name);
@@ -235,16 +237,35 @@ test("crew photos follow registration and member photos stay private", async ({
   expect((await request.get(memberSource)).status()).toBe(404);
   const full = new URL(memberSource, page.url());
   full.searchParams.set("size", "full");
-  const dimensions = await page.evaluate(async (url) => {
-    const image = new Image();
-    image.src = url;
-    await image.decode();
-    return [image.naturalWidth, image.naturalHeight];
-  }, full.href);
-  expect(dimensions).toEqual([2160, 2160]);
   expect((await request.get(full.href)).status()).toBe(404);
 
+  const { adminUsername: username, adminPassword: password } = info.config.metadata;
+  const admin = await browser.newPage({ httpCredentials: { username, password } });
+  try {
+    const slug = new URL(page.url()).pathname.split("/").at(-1);
+    await admin.goto(`/admin/crews/${slug}`, { waitUntil: "networkidle" });
+    for (const [subject, response] of [
+      [name, master],
+      ["Alex Dancer", await page.request.get(full.href)],
+    ] as const) {
+      await admin.getByRole("button", { name: `View photo of ${subject}` }).click();
+      const preview = admin.getByRole("dialog", { name: subject });
+      await expect(preview.getByRole("img")).toHaveJSProperty("naturalWidth", 2160);
+      const downloading = admin.waitForEvent("download");
+      await preview.getByRole("link", { name: "Download full resolution" }).click();
+      const download = await downloading;
+      expect(download.suggestedFilename()).toBe(`${subject}.webp`);
+      expect((await readFile(await download.path())).equals(await response.body())).toBe(true);
+      await preview.getByRole("button", { name: "Close" }).click();
+    }
+  } finally {
+    await admin.close();
+  }
+
   await page.getByRole("button", { name: "Manage crew photo" }).click();
+  const preview = page.getByRole("dialog", { name: "Crew photo" });
+  await expect(preview.getByRole("img")).toHaveJSProperty("naturalWidth", 2160);
+  await expect(preview.getByRole("link")).toHaveCount(0);
   await choosePhoto(page, "Replace photo", "red");
   await crop.getByRole("checkbox").check();
   await save.click();
@@ -261,6 +282,9 @@ test("crew photos follow registration and member photos stay private", async ({
   await withdraw(page);
   expect((await request.get(replacement)).status()).toBe(404);
   await page.getByRole("button", { name: "Manage photo for Alex Dancer" }).click();
+  const memberPreview = page.getByRole("dialog", { name: "Member photo" });
+  await expect(memberPreview.getByRole("img")).toHaveJSProperty("naturalWidth", 2160);
+  await expect(memberPreview.getByRole("link")).toHaveCount(0);
   await page.getByRole("button", { name: "Remove photo" }).click();
   await page.getByRole("button", { name: "Confirm removal" }).click();
   await expect(page.getByRole("button", { name: "Add photo for Alex Dancer" })).toBeVisible();
