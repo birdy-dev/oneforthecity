@@ -38,20 +38,20 @@ async function managerId(request: Request) {
     : null;
 }
 
-async function allowUpload(db: Db, manager: string) {
+async function allowUpload(db: Db, key: string, limit: number, windowMs: number) {
   // Reuse one counter per manager across crews, including failed transformations.
   const now = Date.now();
-  const expired = lt(rateLimit.lastRequest, now - 60_000);
+  const expired = lt(rateLimit.lastRequest, now - windowMs);
   const [attempt] = await db
     .insert(rateLimit)
-    .values({ key: `crew-photo:${manager}`, count: 1, lastRequest: now })
+    .values({ key, count: 1, lastRequest: now })
     .onConflictDoUpdate({
       target: rateLimit.key,
       set: {
         count: sql`CASE WHEN ${expired} THEN 1 ELSE ${rateLimit.count}+1 END`,
         lastRequest: sql`CASE WHEN ${expired} THEN ${now} ELSE ${rateLimit.lastRequest} END`,
       },
-      setWhere: or(expired, lt(rateLimit.count, 10)),
+      setWhere: or(expired, lt(rateLimit.count, limit)),
     })
     .returning({ count: rateLimit.count });
   return Boolean(attempt);
@@ -105,8 +105,10 @@ async function changePhoto(db: Db, request: Request, { crewId, memberId }: Photo
   if (!slot) return missingPhoto();
   let photo: ArrayBuffer | null = null;
   if (request.method === "PUT") {
-    if (!(await allowUpload(db, manager)))
+    if (!(await allowUpload(db, `crew-photo:${manager}`, 10, 60_000)))
       return errorResponse("Too many uploads. Try again in a minute.", 429);
+    if (!(await allowUpload(db, `crew-photo-day:${manager}`, 100, 86_400_000)))
+      return errorResponse("Daily photo upload limit reached. Try again tomorrow.", 429);
     photo = await preparePhoto(request);
   }
 

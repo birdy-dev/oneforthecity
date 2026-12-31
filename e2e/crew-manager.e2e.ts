@@ -185,7 +185,15 @@ test("crew photos follow registration and member photos stay private", async ({
   await addMembers(page, 5);
   await page.setViewportSize({ width: 390, height: 844 });
 
-  const crop = await choosePhoto(page, "Select crew photo", "teal");
+  // A PNG header is enough to reject the dimensions before decoding any pixels.
+  const header = Buffer.from("89504e470d0a1a0a0000000d494844520000000000000000", "hex");
+  header.writeUInt32BE(10000, 16);
+  header.writeUInt32BE(5001, 20);
+  const picker = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Select crew photo" }).click();
+  await (await picker).setFiles({ name: "large.png", mimeType: "image/png", buffer: header });
+  await expect(page.getByText("Choose a photo of 50 megapixels or less.")).toBeVisible();
+  const crop = await choosePhoto(page, "Choose another photo", "teal");
   const save = crop.getByRole("button", { name: "Save photo" });
   await expect(crop).toBeVisible();
   await expect(save).toBeDisabled();

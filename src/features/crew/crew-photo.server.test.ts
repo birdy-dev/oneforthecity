@@ -95,7 +95,7 @@ it("checks method, origin, manager ownership and member scope before processing"
 });
 
 it("rejects oversized, wrong-format, wrong-size and incompressible photos", async () => {
-  expect((await photo("PUT", { crewId }, { "Content-Length": "20000001" })).status).toBe(413);
+  expect((await photo("PUT", { crewId }, { "Content-Length": "8000001" })).status).toBe(413);
   expect((await photo("PUT", { crewId }, { "Content-Type": "image/svg+xml" })).status).toBe(415);
   images.info.mockResolvedValueOnce({ width: 2160, height: 2159, format: "image/jpeg" });
   expect((await photo("PUT")).status).toBe(422);
@@ -119,6 +119,23 @@ it("allows 10 photo uploads per minute across a manager's crews and members", as
   expect(bucket.put).toHaveBeenCalledTimes(10);
   db.update(rateLimit)
     .set({ lastRequest: Date.now() - 61_000 })
+    .run();
+  expect((await photo("PUT")).status).toBe(200);
+});
+
+it("allows the 100th daily attempt and resets the daily limit after 24 hours", async () => {
+  const db = drizzle(sqlite);
+  const key = `crew-photo-day:${managerId}`;
+  db.insert(rateLimit).values({ key, count: 99, lastRequest: Date.now() }).run();
+  expect((await photo("PUT")).status).toBe(200);
+  const blocked = await photo("PUT", { crewId, memberId });
+  expect(blocked.status).toBe(429);
+  expect(await blocked.text()).toContain("Daily photo upload limit");
+  expect(images.info).toHaveBeenCalledTimes(1);
+  expect(bucket.put).toHaveBeenCalledTimes(1);
+  db.update(rateLimit)
+    .set({ lastRequest: Date.now() - 86_401_000 })
+    .where(eq(rateLimit.key, key))
     .run();
   expect((await photo("PUT")).status).toBe(200);
 });

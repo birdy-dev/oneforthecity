@@ -84,7 +84,10 @@ permissions on each read. Only a registered crew's group photo is public.
 
 Each crew has one `{crewId}/crew.webp` key and each member has one
 `{crewId}/members/{memberId}.webp` key. Replacement overwrites the key.
-The original stays on the device. The Worker stores a 2160 x 2160 WebP
+The original stays on the device. The picker accepts up to 20 MB and 50
+megapixels. The Worker accepts cropped JPEGs up to 8 MB. Each manager has
+10 attempts per minute and 100 per 24 hours across all crews and members,
+including failed image validation. The Worker stores a 2160 x 2160 WebP
 of at most 2 MB and generates smaller display images on request.
 Monitor the account's transformation allowance, including uploads and
 replacements. Deleting a lineup entry or crew queues R2 cleanup in D1.

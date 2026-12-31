@@ -13,7 +13,11 @@ import {
   DialogTitle,
 } from "@/src/components/ui/dialog";
 import { FormError } from "@/src/components/ui/form-error";
-import { maxCrewPhotoBytes } from "@/src/features/crew/crew-photo-limits";
+import {
+  maxSourcePhotoBytes,
+  maxSourcePhotoPixels,
+  maxUploadBytes,
+} from "@/src/features/crew/crew-photo-limits";
 import { PhotoCropEditor } from "@/src/features/crew/manage-crews/photo-crop-editor";
 
 type PhotoProps = {
@@ -68,6 +72,8 @@ function EditablePhoto({
 }) {
   const router = useRouter();
   const hydrated = useHydrated();
+  const selection = useRef(0);
+  const [checking, setChecking] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -87,6 +93,8 @@ function EditablePhoto({
       : "Select crew photo";
 
   function close() {
+    selection.current++;
+    setChecking(false);
     setOpen(false);
     setSource(undefined);
     setConfirmRemoval(false);
@@ -101,6 +109,10 @@ function EditablePhoto({
       if (encode) {
         try {
           body = await encode();
+          if (body.size > maxUploadBytes) {
+            setError("Cropped photo exceeds 8 MB. Try another photo.");
+            return;
+          }
         } catch {
           setError("Could not prepare the photo. Try a different photo.");
           return;
@@ -133,20 +145,40 @@ function EditablePhoto({
       accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
       ref={picker}
       aria-label={`Choose photo for ${name}`}
-      onChange={(event) => {
+      onChange={async (event) => {
         const file = event.target.files?.[0];
         event.target.value = "";
         if (!file) return;
+        const current = ++selection.current;
         setOpen(true);
+        setChecking(false);
         setError("");
-        if (file.size > maxCrewPhotoBytes) {
+        if (file.size > maxSourcePhotoBytes) {
           setSource(undefined);
           setError("Choose a photo of 20 MB or less.");
         } else if (!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type)) {
           setSource(undefined);
           setError("Choose a JPEG, PNG, WebP or HEIC photo.");
         } else {
-          setSource(URL.createObjectURL(file));
+          setChecking(true);
+          try {
+            // Check encoded dimensions before the cropper decodes the full image.
+            const { imageSize } = await import("image-size");
+            const { width, height } = imageSize(new Uint8Array(await file.arrayBuffer()));
+            if (current !== selection.current) return;
+            if (width * height > maxSourcePhotoPixels) {
+              setSource(undefined);
+              setError("Choose a photo of 50 megapixels or less.");
+              return;
+            }
+            setSource(URL.createObjectURL(file));
+          } catch {
+            if (current !== selection.current) return;
+            setSource(undefined);
+            setError("Could not read this photo. Try exporting it as a JPEG.");
+          } finally {
+            if (current === selection.current) setChecking(false);
+          }
         }
       }}
     />
@@ -213,7 +245,9 @@ function EditablePhoto({
             </DialogDescription>
           </div>
           <FormError message={error} />
-          {source ? (
+          {checking ? (
+            <output>Checking photo…</output>
+          ) : source ? (
             <PhotoCropEditor
               key={source}
               source={source}

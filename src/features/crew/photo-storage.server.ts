@@ -1,7 +1,7 @@
 import type { Blob as WorkerBlob, ImagesBinding, R2Bucket } from "@cloudflare/workers-types";
 import { env } from "cloudflare:workers";
 
-import { crewPhotoSize, maxCrewPhotoBytes } from "@/src/features/crew/crew-photo-limits";
+import { crewPhotoSize, maxUploadBytes } from "@/src/features/crew/crew-photo-limits";
 
 const maxStoredBytes = 2_000_000;
 
@@ -37,8 +37,8 @@ export async function preparePhoto(request: Request) {
   if (!Number.isSafeInteger(length) || length < 1) {
     throw new PhotoInputError("Missing photo size. Please select the photo again.", 411);
   }
-  if (length > maxCrewPhotoBytes) {
-    throw new PhotoInputError("Choose a photo up to 20 MB.", 413);
+  if (length > maxUploadBytes) {
+    throw new PhotoInputError("Cropped photo exceeds 8 MB. Try another photo.", 413);
   }
   const photo = (await request.blob()) as unknown as WorkerBlob;
   const signature = new Uint8Array(await photo.slice(0, 3).arrayBuffer());
