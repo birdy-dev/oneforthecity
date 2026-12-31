@@ -104,13 +104,19 @@ it("rejects oversized, wrong-format, wrong-size and incompressible photos", asyn
   expect(bucket.put).not.toHaveBeenCalled();
 });
 
-it("throttles transformation attempts per manager and resets after a minute", async () => {
+it("allows 10 photo uploads per minute across a manager's crews and members", async () => {
   const db = drizzle(sqlite);
-  db.insert(rateLimit)
-    .values({ key: `crew-photo:${managerId}`, count: 30, lastRequest: Date.now() })
+  const otherCrewId = createId();
+  db.insert(crew)
+    .values({ id: otherCrewId, managerId, name: "North", slug: "north", status: "submitted" })
     .run();
-  expect((await photo("PUT")).status).toBe(429);
-  expect(images.info).not.toHaveBeenCalled();
+  for (let i = 0; i < 9; i++) {
+    expect((await photo("PUT")).status).toBe(200);
+  }
+  expect((await photo("PUT", { crewId, memberId })).status).toBe(200);
+  expect((await photo("PUT", { crewId: otherCrewId })).status).toBe(429);
+  expect(images.info).toHaveBeenCalledTimes(10);
+  expect(bucket.put).toHaveBeenCalledTimes(10);
   db.update(rateLimit)
     .set({ lastRequest: Date.now() - 61_000 })
     .run();

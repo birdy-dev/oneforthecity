@@ -51,7 +51,7 @@ async function allowUpload(db: Db, manager: string) {
         count: sql`CASE WHEN ${expired} THEN 1 ELSE ${rateLimit.count}+1 END`,
         lastRequest: sql`CASE WHEN ${expired} THEN ${now} ELSE ${rateLimit.lastRequest} END`,
       },
-      setWhere: or(expired, lt(rateLimit.count, 30)),
+      setWhere: or(expired, lt(rateLimit.count, 10)),
     })
     .returning({ count: rateLimit.count });
   return Boolean(attempt);
