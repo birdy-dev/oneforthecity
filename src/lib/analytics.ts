@@ -65,7 +65,8 @@ function initialize({ posthog, extensionClasses }: Awaited<ReturnType<typeof loa
     enable_recording_console_log: false,
     session_recording: {
       maskAllInputs: true,
-      blockSelector: "script, [data-sonner-toaster], [data-private]",
+      // Leave blockSelector to the dashboard. Private UI uses the SDK's ph-no-capture class.
+      slimDOMOptions: { script: true },
       recordHeaders: false,
       recordBody: false,
       maskCapturedNetworkRequestFn(request) {

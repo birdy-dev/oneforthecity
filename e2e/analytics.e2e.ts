@@ -48,7 +48,9 @@ async function visit(page: Page, blockExtension = false) {
       if (request.isNavigationRequest()) {
         return route.fulfill({
           contentType: "text/html",
-          body: `<main></main><header data-private>account-name</header><input value="initial-secret">
+          body: `<main></main><header class="ph-no-capture">account-name</header><input value="initial-secret">
+                 <aside class="dashboard-only">dashboard-secret</aside><p>public-label</p>
+                 <script type="application/json" data-state="script-secret">"serialized-secret"</script>
                  <script type="module" src="/replay.js"></script>`,
         });
       }
@@ -61,7 +63,11 @@ async function visit(page: Page, blockExtension = false) {
       return route.fulfill({
         headers,
         json: {
-          sessionRecording: { endpoint: "/s/", minimumDurationMilliseconds: 0 },
+          sessionRecording: {
+            endpoint: "/s/",
+            minimumDurationMilliseconds: 0,
+            masking: { blockSelector: ".dashboard-only", maskAllInputs: false },
+          },
           hasFeatureFlags: false,
         },
       });
@@ -83,11 +89,27 @@ test("a short public visit flushes before private navigation and replay resumes 
 }) => {
   const { events, snapshots } = await visit(page);
   await page.waitForFunction(() => window.replayTest.recording());
+  await page.evaluate(() => {
+    document.querySelector("header")!.textContent = "manager-secret";
+    document.body.insertAdjacentHTML(
+      "beforeend",
+      `
+      <div class="ph-no-capture"><a href="/manager/crews/private-slug">crew-secret</a></div>
+      <ol data-sonner-toaster class="ph-no-capture"><li>toast-secret</li></ol>
+      <script type="application/json" data-state="dynamic-secret">"private-name"</script>
+      <aside class="dashboard-only">dynamic-dashboard-secret</aside>
+      <span>public-update</span>`,
+    );
+  });
   await page.fill("input", "typed-secret");
   expect(snapshots()).toHaveLength(0);
   await page.evaluate(() => window.replayTest.enterManager(false));
   expect(await page.evaluate(() => window.replayTest.recording())).toBe(false);
   await expect.poll(() => JSON.stringify(snapshots())).toContain("/2027");
+  const payload = JSON.stringify(snapshots());
+  expect(payload).toContain("public-label");
+  expect(payload).toContain("public-update");
+  expect(payload).not.toContain("replay.js");
   expect(snapshots()[0].properties.$session_id).toBe(events[0].properties.$session_id);
   await page.evaluate(() => window.replayTest.returnToPublic());
   await page.waitForFunction(() => window.replayTest.recording());
