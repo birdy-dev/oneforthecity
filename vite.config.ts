@@ -84,7 +84,6 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     ...baseConfig,
-    define: { "import.meta.env.OFTC_E2E": JSON.stringify(isE2E) },
     ...(isE2E ? { envDir: false } : {}),
     plugins: lazyPlugins(() => {
       if (process.env.VITEST === "true") return [];

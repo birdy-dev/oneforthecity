@@ -22,7 +22,12 @@ export default defineConfig({
   testMatch: "**/*.e2e.ts",
   timeout: 60_000,
   metadata: { adminUsername, adminPassword },
-  use: { baseURL, trace: "retain-on-failure" },
+  use: {
+    baseURL,
+    trace: "retain-on-failure",
+    // Keep synthetic registrations out of the shared PostHog project.
+    launchOptions: { args: ["--host-resolver-rules=MAP *.posthog.com ~NOTFOUND"] },
+  },
   webServer: [
     {
       name: "MailDev",

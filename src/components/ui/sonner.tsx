@@ -13,7 +13,6 @@ const toastStyle = {
 export function Toaster() {
   return (
     <Sonner
-      className="ph-no-capture"
       icons={{
         success: <CircleCheck className="size-4" />,
         info: <Info className="size-4" />,
