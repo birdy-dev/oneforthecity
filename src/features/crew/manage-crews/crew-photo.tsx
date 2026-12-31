@@ -1,0 +1,271 @@
+import { Dialog } from "@base-ui/react/dialog";
+import { useHydrated, useRouter } from "@tanstack/react-router";
+import { cn } from "cn";
+import { ImagePlus, Pencil } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+
+import { Button } from "@/src/components/ui/button";
+import {
+  DialogCancel,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from "@/src/components/ui/dialog";
+import { FormError } from "@/src/components/ui/form-error";
+import { maxCrewPhotoBytes } from "@/src/features/crew/crew-photo-limits";
+import { PhotoCropEditor } from "@/src/features/crew/manage-crews/photo-crop-editor";
+
+type PhotoProps = {
+  crewId: string;
+  memberId?: string;
+  name: string;
+  photoUpdatedAt: number | null;
+  readOnly?: boolean;
+};
+
+export function CrewPhoto({ crewId, memberId, name, photoUpdatedAt, readOnly }: PhotoProps) {
+  const path = memberId ? `/members/${memberId}` : "";
+  const endpoint = `/api/crews/${crewId}${path}/photo`;
+  const full = `${endpoint}?size=full&v=${photoUpdatedAt}`;
+  const image = photoUpdatedAt !== null && (
+    <img
+      alt={name}
+      src={`${endpoint}?v=${photoUpdatedAt}`}
+      className={cn("aspect-square rounded-lg object-cover", memberId ? "size-11" : "w-full")}
+    />
+  );
+
+  if (readOnly) {
+    return image ? (
+      <a
+        className="relative z-10 block shrink-0"
+        href={full}
+        aria-label={`Full resolution photo of ${name}`}
+      >
+        {image}
+      </a>
+    ) : null;
+  }
+
+  return (
+    <EditablePhoto name={name} member={!!memberId} endpoint={endpoint} full={full} image={image} />
+  );
+}
+
+function EditablePhoto({
+  name,
+  member,
+  endpoint,
+  full,
+  image,
+}: {
+  name: string;
+  member: boolean;
+  endpoint: string;
+  full: string;
+  image: React.ReactNode;
+}) {
+  const router = useRouter();
+  const hydrated = useHydrated();
+  const picker = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [source, setSource] = useState<string>();
+  const [confirmRemoval, setConfirmRemoval] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    if (source) return () => URL.revokeObjectURL(source);
+  }, [source]);
+
+  const label = member
+    ? `${image ? "Manage" : "Add"} photo for ${name}`
+    : image
+      ? "Manage crew photo"
+      : "Select crew photo";
+
+  function close() {
+    setOpen(false);
+    setSource(undefined);
+    setConfirmRemoval(false);
+    setError("");
+  }
+
+  async function save(encode?: () => Promise<Blob>) {
+    setSaving(true);
+    setError("");
+    try {
+      let body: Blob | undefined;
+      if (encode) {
+        try {
+          body = await encode();
+        } catch {
+          setError("Could not prepare the photo. Try a different photo.");
+          return;
+        }
+      }
+      const response = await fetch(endpoint, body ? { method: "PUT", body } : { method: "DELETE" });
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        setError(
+          result?.message ||
+            (response.status === 429
+              ? "Too many photo changes. Please wait a minute before trying again."
+              : "Could not update the photo. Please try again."),
+        );
+        return;
+      }
+      await router.invalidate({ sync: true });
+      close();
+    } catch {
+      setError("Could not update the photo. Check your connection and try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const input = (
+    <input
+      hidden
+      type="file"
+      accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+      ref={picker}
+      aria-label={`Choose photo for ${name}`}
+      onChange={(event) => {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (!file) return;
+        setOpen(true);
+        setError("");
+        if (file.size > maxCrewPhotoBytes) {
+          setSource(undefined);
+          setError("Choose a photo of 20 MB or less.");
+        } else if (!/^image\/(jpeg|png|webp|heic|heif)$/i.test(file.type)) {
+          setSource(undefined);
+          setError("Choose a JPEG, PNG, WebP or HEIC photo.");
+        } else {
+          setSource(URL.createObjectURL(file));
+        }
+      }}
+    />
+  );
+
+  return (
+    <>
+      {!open && input}
+      <Button
+        ref={trigger}
+        variant="ghost"
+        size={member ? "icon" : "md"}
+        aria-label={label}
+        aria-haspopup="dialog"
+        className={cn(
+          "relative overflow-hidden rounded-lg bg-slate-100 text-blue-700 hover:bg-slate-200",
+          member ? "z-10 size-11" : "min-h-14 w-full p-0",
+          !image && "border border-dashed border-slate-300",
+        )}
+        disabled={!hydrated}
+        onClick={() => (image ? setOpen(true) : picker.current?.click())}
+      >
+        {image || <ImagePlus size={20} aria-hidden="true" />}
+        {member && image && (
+          <span className="absolute right-0 bottom-0 rounded-tl-md bg-black/75 p-1 text-white">
+            <Pencil size={11} aria-hidden="true" />
+          </span>
+        )}
+        {!member &&
+          (image ? (
+            <span className="absolute right-2 bottom-2 flex items-center gap-2 rounded-full bg-black/75 px-3 py-2 text-xs text-white">
+              <Pencil size={14} aria-hidden="true" />
+              Manage crew photo
+            </span>
+          ) : (
+            label
+          ))}
+      </Button>
+      <Dialog.Root
+        open={open}
+        onOpenChange={(next, event) => {
+          if (saving) event.cancel();
+          else if (!next) close();
+        }}
+      >
+        <DialogContent
+          finalFocus={trigger}
+          className="max-w-md space-y-3 p-4 transition-opacity data-ending-style:scale-100 data-starting-style:scale-100"
+        >
+          {open && input}
+          <div>
+            <DialogTitle>
+              {source
+                ? "Crop photo"
+                : confirmRemoval
+                  ? "Remove photo?"
+                  : member
+                    ? "Member photo"
+                    : "Crew photo"}
+            </DialogTitle>
+            <DialogDescription className="wrap-anywhere">
+              {name} ·{" "}
+              {member ? "Private to your crew manager and event staff" : "Public when registered"}
+            </DialogDescription>
+          </div>
+          <FormError message={error} />
+          {source ? (
+            <PhotoCropEditor
+              key={source}
+              source={source}
+              member={member}
+              saving={saving}
+              onChoose={() => picker.current?.click()}
+              onSave={(encode) => void save(encode)}
+            />
+          ) : confirmRemoval ? (
+            <>
+              <p className="text-sm">This will permanently delete the photo.</p>
+              <DialogFooter>
+                <DialogCancel disabled={saving} />
+                <Button variant="destructive" disabled={saving} onClick={() => void save()}>
+                  {saving ? "Removing…" : "Confirm removal"}
+                </Button>
+              </DialogFooter>
+            </>
+          ) : (
+            <>
+              {open && image && (
+                <a className="block text-center text-sm text-blue-700 underline" href={full}>
+                  <img
+                    src={full}
+                    alt={name}
+                    className="mx-auto mb-2 aspect-square max-h-[45dvh] rounded-lg"
+                  />
+                  View full resolution
+                </a>
+              )}
+              <Button className="min-h-11 w-full" onClick={() => picker.current?.click()}>
+                {image ? "Replace photo" : "Choose another photo"}
+              </Button>
+              <DialogFooter>
+                {image && (
+                  <Button
+                    className="mr-auto"
+                    variant="destructiveGhost"
+                    onClick={() => {
+                      setError("");
+                      setConfirmRemoval(true);
+                    }}
+                  >
+                    Remove photo
+                  </Button>
+                )}
+                <DialogCancel />
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog.Root>
+    </>
+  );
+}

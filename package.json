@@ -41,6 +41,7 @@
     "posthog-js": "^1.467.13",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-easy-crop": "^6.3.0",
     "react-email": "6.11.23",
     "sonner": "^2.0.8",
     "stripe": "^23.4.0",
@@ -52,6 +53,7 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^2.2.3",
+    "@cloudflare/workers-types": "5.20261217.1",
     "@fontsource-variable/dm-sans": "^6.0.1",
     "@fontsource-variable/inter": "^6.0.1",
     "@playwright/test": "^1.66.1",

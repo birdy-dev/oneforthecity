@@ -184,7 +184,6 @@ function CategoryFilter({
   );
 }
 
-// Placeholder until crews can upload a photo: a circle with the crew's initials.
 const graphemes = new Intl.Segmenter();
 
 function CrewAvatar({ name }: { name: string }) {
@@ -216,8 +215,18 @@ function CrewCard({ crew }: { crew: PublicCrew }) {
   const location = [crew.city, crew.country].filter(Boolean).join(", ");
   const content = (
     <>
+      {crew.photoUpdatedAt !== null && (
+        <img
+          className="aspect-square w-full rounded-lg object-cover"
+          src={`/api/crews/${crew.id}/photo?v=${crew.photoUpdatedAt}`}
+          width={800}
+          height={800}
+          loading="lazy"
+          alt={crew.name}
+        />
+      )}
       <div className="flex items-start gap-3">
-        <CrewAvatar name={crew.name} />
+        {crew.photoUpdatedAt === null && <CrewAvatar name={crew.name} />}
         <div className="min-w-0 flex-1 space-y-1">
           <CrewName name={crew.name} showIcon={Boolean(username)} />
           {location && (

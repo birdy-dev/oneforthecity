@@ -12,14 +12,17 @@ import type {
   CrewMember,
   CrewMemberActions,
 } from "@/src/features/crew/manage-crews/crew-member-dialog";
+import { CrewPhoto } from "@/src/features/crew/manage-crews/crew-photo";
 import { CrewSizePopover } from "@/src/features/crew/manage-crews/crew-size-popover";
 
 export function CrewLineup({
   members,
+  photos,
   actions,
   status,
 }: {
   members: CrewMember[];
+  photos?: { crewId: string; readOnly?: boolean };
   actions?: CrewMemberActions;
   status?: "draft" | "submitted";
 }) {
@@ -62,7 +65,7 @@ export function CrewLineup({
               </Button>
             }
           >
-            To edit your lineup, withdraw your registration first.
+            You can still change photos. To edit member details, withdraw your registration first.
           </HelpPopover>
         )}
         {actions && (
@@ -83,6 +86,11 @@ export function CrewLineup({
         )}
       </CardHeader>
       <CardBody className={members.length ? "py-2" : "py-3"}>
+        {photos && members.length > 0 && (
+          <p className="pt-1 pb-2 text-sm text-slate-600">
+            Only the crew manager and event staff can view member photos.
+          </p>
+        )}
         {members.length === 0 ? (
           <p className="text-sm text-slate-600">No crew members yet.</p>
         ) : (
@@ -94,10 +102,19 @@ export function CrewLineup({
                 : `${firstName} ${lastName}`;
 
               return (
-                <li key={id}>
+                <li key={id} className="flex items-center gap-3 py-1">
+                  {photos && (
+                    <CrewPhoto
+                      crewId={photos.crewId}
+                      memberId={id}
+                      name={name}
+                      photoUpdatedAt={member.photoUpdatedAt}
+                      readOnly={photos.readOnly}
+                    />
+                  )}
                   <div
                     className={cn(
-                      "relative -mx-2 flex min-h-11 items-center rounded-md px-2 py-2.5",
+                      "relative -mx-2 flex min-h-11 min-w-0 flex-1 items-center rounded-md px-2 py-2.5",
                       actions && "pr-10 hover:bg-ui-muted/60",
                     )}
                   >

@@ -22,6 +22,7 @@ import {
   updateCrewMemberInput,
 } from "@/src/features/crew/crew-validation";
 import { auth, crewScope } from "@/src/features/crew/manage-crews/crew-access.server";
+import { cleanUpDeletedPhotos } from "@/src/features/crew/photo-cleanup.server";
 import type { Db } from "@/src/lib/db/db.server";
 import { createId } from "@/src/lib/db/id";
 import { crew, crewMember } from "@/src/lib/db/schema";
@@ -40,6 +41,7 @@ const crewDetails = {
 const crewAccess = auth(["crew_manager"]);
 const crewMemberFields = {
   id: crewMember.id,
+  photoUpdatedAt: crewMember.photoUpdatedAt,
   firstName: crewMember.firstName,
   lastName: crewMember.lastName,
   alias: crewMember.alias,
@@ -163,6 +165,7 @@ export function crewAuthPlugin(db: Db) {
               .select({
                 id: crew.id,
                 ...crewDetails,
+                photoUpdatedAt: crew.photoUpdatedAt,
                 managedCrewCount: managedCrewCount(managerId),
               })
               .from(crew)
@@ -202,6 +205,7 @@ export function crewAuthPlugin(db: Db) {
             if (!existing) throw new APIError("NOT_FOUND");
             throw new APIError("CONFLICT", { message: "You must keep at least one crew." });
           }
+          await cleanUpDeletedPhotos(db);
           return ctx.json({ deleted: true as const });
         },
       ),
@@ -223,6 +227,8 @@ export function crewAuthPlugin(db: Db) {
                 db
                   .select({
                     id: sql`${createId()}`.as("id"),
+                    photoUpdatedAt: sql`null`.as("photo_updated_at"),
+                    photoLockUntil: sql`null`.as("photo_lock_until"),
                     crewId: crew.id,
                     firstName: sql`${firstName}`.as("first_name"),
                     lastName: sql`${lastName}`.as("last_name"),
@@ -285,6 +291,7 @@ export function crewAuthPlugin(db: Db) {
               .returning({ id: crewMember.id }),
           );
           if (!member) return rejectCrewMemberMutation(slug, managerId, "delete");
+          await cleanUpDeletedPhotos(db);
           return ctx.json(member);
         },
       ),

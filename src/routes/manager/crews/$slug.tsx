@@ -25,6 +25,7 @@ import { crewDetailsFormInput, crewNameInput } from "@/src/features/crew/crew-va
 import { addCrewMemberFn } from "@/src/features/crew/manage-crews/add-crew-member.fn";
 import { ConfirmCrewDialog } from "@/src/features/crew/manage-crews/confirm-crew-dialog";
 import { CrewLineup } from "@/src/features/crew/manage-crews/crew-lineup";
+import { CrewPhoto } from "@/src/features/crew/manage-crews/crew-photo";
 import { deleteCrewMemberFn } from "@/src/features/crew/manage-crews/delete-crew-member.fn";
 import { deleteCrewFn } from "@/src/features/crew/manage-crews/delete-crew.fn";
 import { FinalizeCrewDialog } from "@/src/features/crew/manage-crews/finalize-crew-dialog";
@@ -88,6 +89,7 @@ function CrewPage() {
             <EditCrewDialog key={crew.slug} crew={crew} />
           </CardHeader>
           <CardBody className="space-y-3">
+            <CrewPhoto crewId={crew.id} name={crew.name} photoUpdatedAt={crew.photoUpdatedAt} />
             {(location || instagram) && (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                 {location && (
@@ -107,6 +109,7 @@ function CrewPage() {
         </Card>
         <CrewLineup
           key={slug}
+          photos={{ crewId: crew.id }}
           members={members}
           status={crew.status}
           actions={

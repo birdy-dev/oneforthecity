@@ -18,6 +18,7 @@ export const getAdminCrewFn = createServerFn({ method: "GET" })
       db
         .select({
           id: crew.id,
+          photoUpdatedAt: crew.photoUpdatedAt,
           slug: crew.slug,
           name: crew.name,
           city: crew.city,
@@ -37,6 +38,7 @@ export const getAdminCrewFn = createServerFn({ method: "GET" })
       db
         .select({
           id: crewMember.id,
+          photoUpdatedAt: crewMember.photoUpdatedAt,
           firstName: crewMember.firstName,
           lastName: crewMember.lastName,
           alias: crewMember.alias,

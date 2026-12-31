@@ -42,6 +42,8 @@ import { Route as ManagerCrewIdRouteImport } from './routes/manager/crew.$id'
 import { Route as ManagerCrewsSlugRouteImport } from './routes/manager/crews/$slug'
 import { Route as StoreProductIdRouteImport } from './routes/store/product.$id'
 import { Route as StoreWebhookStripeRouteImport } from './routes/store/webhook/stripe'
+import { Route as ApiCrewsCrewIdPhotoRouteImport } from './routes/api/crews/$crewId/photo'
+import { Route as ApiCrewsCrewIdMembersMemberIdPhotoRouteImport } from './routes/api/crews/$crewId/members/$memberId/photo'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -207,6 +209,17 @@ const StoreWebhookStripeRoute = StoreWebhookStripeRouteImport.update({
   path: '/webhook/stripe',
   getParentRoute: () => StoreRouteRoute,
 } as any)
+const ApiCrewsCrewIdPhotoRoute = ApiCrewsCrewIdPhotoRouteImport.update({
+  id: '/api/crews/$crewId/photo',
+  path: '/api/crews/$crewId/photo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCrewsCrewIdMembersMemberIdPhotoRoute =
+  ApiCrewsCrewIdMembersMemberIdPhotoRouteImport.update({
+    id: '/api/crews/$crewId/members/$memberId/photo',
+    path: '/api/crews/$crewId/members/$memberId/photo',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -241,6 +254,8 @@ export interface FileRoutesByFullPath {
   '/store/webhook/stripe': typeof StoreWebhookStripeRoute
   '/signin/': typeof ManagerAuthSigninIndexRoute
   '/admin/crews/': typeof AdminCrewsIndexRoute
+  '/api/crews/$crewId/photo': typeof ApiCrewsCrewIdPhotoRoute
+  '/api/crews/$crewId/members/$memberId/photo': typeof ApiCrewsCrewIdMembersMemberIdPhotoRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -271,6 +286,8 @@ export interface FileRoutesByTo {
   '/store/webhook/stripe': typeof StoreWebhookStripeRoute
   '/signin': typeof ManagerAuthSigninIndexRoute
   '/admin/crews': typeof AdminCrewsIndexRoute
+  '/api/crews/$crewId/photo': typeof ApiCrewsCrewIdPhotoRoute
+  '/api/crews/$crewId/members/$memberId/photo': typeof ApiCrewsCrewIdMembersMemberIdPhotoRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -307,6 +324,8 @@ export interface FileRoutesById {
   '/store/webhook/stripe': typeof StoreWebhookStripeRoute
   '/_manager-auth/signin/': typeof ManagerAuthSigninIndexRoute
   '/admin/crews/': typeof AdminCrewsIndexRoute
+  '/api/crews/$crewId/photo': typeof ApiCrewsCrewIdPhotoRoute
+  '/api/crews/$crewId/members/$memberId/photo': typeof ApiCrewsCrewIdMembersMemberIdPhotoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -343,6 +362,8 @@ export interface FileRouteTypes {
     | '/store/webhook/stripe'
     | '/signin/'
     | '/admin/crews/'
+    | '/api/crews/$crewId/photo'
+    | '/api/crews/$crewId/members/$memberId/photo'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -373,6 +394,8 @@ export interface FileRouteTypes {
     | '/store/webhook/stripe'
     | '/signin'
     | '/admin/crews'
+    | '/api/crews/$crewId/photo'
+    | '/api/crews/$crewId/members/$memberId/photo'
   id:
     | '__root__'
     | '/'
@@ -408,6 +431,8 @@ export interface FileRouteTypes {
     | '/store/webhook/stripe'
     | '/_manager-auth/signin/'
     | '/admin/crews/'
+    | '/api/crews/$crewId/photo'
+    | '/api/crews/$crewId/members/$memberId/photo'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -426,6 +451,8 @@ export interface RootRouteChildren {
   R2027IndexRoute: typeof R2027IndexRoute
   TimerIndexRoute: typeof TimerIndexRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
+  ApiCrewsCrewIdPhotoRoute: typeof ApiCrewsCrewIdPhotoRoute
+  ApiCrewsCrewIdMembersMemberIdPhotoRoute: typeof ApiCrewsCrewIdMembersMemberIdPhotoRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -661,6 +688,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StoreWebhookStripeRouteImport
       parentRoute: typeof StoreRouteRoute
     }
+    '/api/crews/$crewId/photo': {
+      id: '/api/crews/$crewId/photo'
+      path: '/api/crews/$crewId/photo'
+      fullPath: '/api/crews/$crewId/photo'
+      preLoaderRoute: typeof ApiCrewsCrewIdPhotoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/crews/$crewId/members/$memberId/photo': {
+      id: '/api/crews/$crewId/members/$memberId/photo'
+      path: '/api/crews/$crewId/members/$memberId/photo'
+      fullPath: '/api/crews/$crewId/members/$memberId/photo'
+      preLoaderRoute: typeof ApiCrewsCrewIdMembersMemberIdPhotoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -767,6 +808,9 @@ const rootRouteChildren: RootRouteChildren = {
   R2027IndexRoute: R2027IndexRoute,
   TimerIndexRoute: TimerIndexRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
+  ApiCrewsCrewIdPhotoRoute: ApiCrewsCrewIdPhotoRoute,
+  ApiCrewsCrewIdMembersMemberIdPhotoRoute:
+    ApiCrewsCrewIdMembersMemberIdPhotoRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
