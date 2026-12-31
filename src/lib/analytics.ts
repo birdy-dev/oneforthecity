@@ -124,19 +124,23 @@ export function trackPages(router: AnyRouter) {
     else pending.push(name);
   };
 
-  const stopReplay = () => {
+  const stopReplay = (flushPublic = false) => {
     if (!recordingPage) return;
-    recordingPage = undefined;
+    // PostHog can emit the last batch synchronously during stop. Only allow
+    // that flush before navigation, while before_send still sees the same public URL.
+    if (!flushPublic) recordingPage = undefined;
     try {
       client?.stopSessionRecording();
     } catch {
       // A blocked recorder must not interrupt navigation.
+    } finally {
+      recordingPage = undefined;
     }
   };
 
   const beforeNavigate = () => {
+    stopReplay(current === recordingPage);
     current = undefined;
-    stopReplay();
   };
 
   let lastPage: string | undefined;
@@ -176,7 +180,8 @@ export function trackPages(router: AnyRouter) {
   return () => {
     unsubscribeBefore();
     unsubscribe();
-    beforeNavigate();
+    current = undefined;
+    stopReplay();
     captureCrew = undefined;
   };
 }

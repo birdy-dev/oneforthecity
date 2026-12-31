@@ -143,3 +143,52 @@ it.each([
     expect(config.before_send(snapshot)).toBeNull();
   },
 );
+
+it("accepts the final synchronous public batch and closes the filter before private content renders", async () => {
+  const { before, resolve } = await setup("/2027");
+  await vi.dynamicImportSettled();
+  const filter = sdk.init.mock.calls[0][1].before_send;
+  sdk.stopSessionRecording.mockImplementationOnce(() => filter(snapshot));
+
+  before();
+  expect(sdk.stopSessionRecording).toHaveReturnedWith(snapshot);
+  // Even a delayed flush while the old URL is still visible must be dropped.
+  await Promise.resolve();
+  expect(filter(snapshot)).toBeNull();
+  await resolve("/manager/crews/private");
+  expect(filter(snapshot)).toBeNull();
+});
+
+it.each(["/admin", "/manager/crews/private", "/archive"])(
+  "rejects the stop batch if the browser URL has already changed to %s",
+  async (path) => {
+    const { before } = await setup("/2027");
+    await vi.dynamicImportSettled();
+    const filter = sdk.init.mock.calls[0][1].before_send;
+    sdk.stopSessionRecording.mockImplementationOnce(() => filter(snapshot));
+
+    location.href = origin + path;
+    before();
+    expect(sdk.stopSessionRecording).toHaveReturnedWith(null);
+  },
+);
+
+it("closes replay even if the SDK throws during navigation", async () => {
+  const { before } = await setup("/archive");
+  await vi.dynamicImportSettled();
+  const filter = sdk.init.mock.calls[0][1].before_send;
+  sdk.stopSessionRecording.mockImplementationOnce(() => {
+    throw new Error("stop failed");
+  });
+  before();
+  expect(filter(snapshot)).toBeNull();
+});
+
+it("rejects stop batches during cleanup even on a public URL", async () => {
+  const { cleanup } = await setup("/archive");
+  await vi.dynamicImportSettled();
+  const filter = sdk.init.mock.calls[0][1].before_send;
+  sdk.stopSessionRecording.mockImplementationOnce(() => filter(snapshot));
+  cleanup?.();
+  expect(sdk.stopSessionRecording).toHaveReturnedWith(null);
+});
