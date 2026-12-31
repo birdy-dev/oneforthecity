@@ -8,6 +8,8 @@ const sdk = vi.hoisted(() => ({
   capture: vi.fn(),
   startSessionRecording: vi.fn(),
   stopSessionRecording: vi.fn(),
+  sessionRecordingStarted: vi.fn(() => false),
+  set_config: vi.fn(),
 }));
 vi.mock("posthog-js/dist/module.slim.no-external", () => ({ default: sdk }));
 vi.mock("posthog-js/dist/posthog-recorder", () => ({}));
@@ -173,15 +175,67 @@ it.each(["/admin", "/manager/crews/private", "/archive"])(
   },
 );
 
-it("closes replay even if the SDK throws during navigation", async () => {
-  const { before } = await setup("/archive");
-  await vi.dynamicImportSettled();
-  const filter = sdk.init.mock.calls[0][1].before_send;
-  sdk.stopSessionRecording.mockImplementationOnce(() => {
-    throw new Error("stop failed");
+it.each(["throws", "stays active"])(
+  "disables replay for the document when stop %s",
+  async (failure) => {
+    const { before, resolve, cleanup, trackCrew } = await setup("/archive");
+    await vi.dynamicImportSettled();
+    const filter = sdk.init.mock.calls[0][1].before_send;
+    if (failure === "throws") {
+      sdk.stopSessionRecording.mockImplementationOnce(() => {
+        throw new Error("stop failed");
+      });
+    } else {
+      sdk.sessionRecordingStarted.mockReturnValueOnce(true);
+    }
+    sdk.set_config.mockImplementationOnce(() => {
+      throw new Error("fallback failed");
+    });
+    before();
+    expect(sdk.set_config).toHaveBeenCalledWith({ disable_session_recording: true });
+    expect(filter(snapshot)).toBeNull();
+    await resolve("/manager");
+    trackCrew(crewEvents.draftCreated);
+    before();
+    await resolve("/archive");
+    expect(filter(snapshot)).toBeNull();
+    cleanup?.();
+    await setup("/2027");
+    await vi.dynamicImportSettled();
+    expect(filter(snapshot)).toBeNull();
+    expect(sdk.startSessionRecording).toHaveBeenCalledOnce();
+    expect(sdk.capture.mock.calls.map(([name]) => name)).toEqual([
+      "$pageview",
+      crewEvents.draftCreated,
+      "$pageview",
+      "$pageview",
+    ]);
+  },
+);
+
+it("keeps queued crew milestones and pageviews when the replay extension cannot load", async () => {
+  vi.doMock("posthog-js/dist/extension-bundles", () => {
+    throw new Error("extension unavailable");
   });
-  before();
-  expect(filter(snapshot)).toBeNull();
+  try {
+    const { before, resolve, trackCrew } = await setup("/manager");
+    trackCrew(crewEvents.draftCreated);
+    await vi.dynamicImportSettled();
+    before();
+    await resolve("/archive");
+    expect(sdk.capture.mock.calls.map(([name]) => name)).toEqual([
+      crewEvents.draftCreated,
+      "$pageview",
+    ]);
+    const config = sdk.init.mock.calls[0][1];
+    expect(config.extensionClasses).toBeUndefined();
+    expect(config.advanced_disable_flags).toBe(true);
+    expect(config.disable_session_recording).toBe(true);
+    expect(config.before_send(snapshot)).toBeNull();
+    expect(sdk.startSessionRecording).not.toHaveBeenCalled();
+  } finally {
+    vi.doUnmock("posthog-js/dist/extension-bundles");
+  }
 });
 
 it("rejects stop batches during cleanup even on a public URL", async () => {

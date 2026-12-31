@@ -26,17 +26,27 @@ function currentPage() {
     return "crew";
 }
 
-function productionReplay() {
-  return import.meta.env.PROD && location.origin === "https://oneforthecity.com";
+// A recorder that failed to stop may hold private DOM even after a router remount.
+let replayDisabled = false;
+
+function canReplay() {
+  return !replayDisabled && import.meta.env.PROD && location.origin === "https://oneforthecity.com";
+}
+
+async function loadReplayExtension() {
+  if (!canReplay()) return;
+  try {
+    return (await import("posthog-js/dist/extension-bundles")).SessionReplayExtensions;
+  } catch {
+    // Keep the slim client available for pageviews and crew milestones.
+    replayDisabled = true;
+  }
 }
 
 async function loadSdk() {
   const { default: posthog } = await import("posthog-js/dist/module.slim.no-external");
   // The slim SDK needs the replay extension for remote config and a separate rrweb bundle.
-  const extensionClasses = productionReplay()
-    ? (await import("posthog-js/dist/extension-bundles")).SessionReplayExtensions
-    : undefined;
-
+  const extensionClasses = await loadReplayExtension();
   return { posthog, extensionClasses };
 }
 
@@ -70,7 +80,7 @@ function initialize({ posthog, extensionClasses }: Awaited<ReturnType<typeof loa
       if (!event || !page) return null;
       // Replay batches carry their own session IDs and encoded rrweb payload.
       if (event.event === "$snapshot")
-        return recordingPage === page && page !== "crew" ? event : null;
+        return canReplay() && recordingPage === page && page !== "crew" ? event : null;
       const pageview = event.event === "$pageview";
       if (
         pageview ? page === "crew" : !Object.values(crewEvents).some((name) => name === event.event)
@@ -131,10 +141,19 @@ export function trackPages(router: AnyRouter) {
     if (!flushPublic) recordingPage = undefined;
     try {
       client?.stopSessionRecording();
+      if (!client?.sessionRecordingStarted()) return;
     } catch {
-      // A blocked recorder must not interrupt navigation.
+      // Treat an exception like a recorder that is still running.
     } finally {
       recordingPage = undefined;
+    }
+
+    replayDisabled = true;
+    try {
+      // Best effort only. The snapshot filter stays closed even if this also fails.
+      client?.set_config({ disable_session_recording: true });
+    } catch {
+      // Analytics must not interrupt navigation.
     }
   };
 
@@ -162,9 +181,15 @@ export function trackPages(router: AnyRouter) {
       lastPage = current;
       for (const name of pending.splice(0)) client.capture(name, {}, { send_instantly: true });
 
-      if (productionReplay() && current !== "crew" && !recordingPage) {
+      if (canReplay() && current !== "crew" && !recordingPage) {
         await import("posthog-js/dist/posthog-recorder");
-        if (recordingPage || !current || currentPage() !== current || !publicPages.has(current))
+        if (
+          !canReplay() ||
+          recordingPage ||
+          !current ||
+          currentPage() !== current ||
+          !publicPages.has(current)
+        )
           return;
         recordingPage = current;
         client.startSessionRecording();
