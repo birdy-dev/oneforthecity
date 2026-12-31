@@ -13,7 +13,7 @@ export function VolumeSevenHeader({ showCrewActions }: { showCrewActions: boolea
   const isEventPage = useMatch({ from: "/2027/", shouldThrow: false });
 
   return (
-    <header className="border-b border-slate-200 bg-slate-50 font-display">
+    <header data-private className="border-b border-slate-200 bg-slate-50 font-display">
       <Container>
         <nav
           aria-label="Crew navigation"
@@ -141,7 +141,7 @@ function CrewSwitcher({ crews }: { crews: ManagedCrew[] }) {
         <ChevronDown size={16} aria-hidden="true" />
       </Menu.Trigger>
       <Menu.Portal>
-        <Menu.Positioner align="end" sideOffset={6} className="z-40">
+        <Menu.Positioner data-private align="end" sideOffset={6} className="z-40">
           <Menu.Popup className="max-h-(--available-height) w-64 max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-lg border border-slate-200 bg-ui-background p-1 font-display text-sm font-medium shadow-md outline-none">
             {crews.map(({ name, slug, memberCount }) => (
               <Menu.LinkItem
