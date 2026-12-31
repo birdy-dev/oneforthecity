@@ -11,6 +11,7 @@ import { listCrewManagersFn } from "@/src/features/crew/admin-crews/list-crew-ma
 import { CrewCategoryList } from "@/src/features/crew/crew-category-list";
 import { crewSlugInput } from "@/src/features/crew/crew-validation";
 import { CrewLineup } from "@/src/features/crew/manage-crews/crew-lineup";
+import { CrewPhoto } from "@/src/features/crew/manage-crews/crew-photo";
 import { isRegistered } from "@/src/routes/admin/crews/-components/admin-crew";
 import { useCrewDialogs } from "@/src/routes/admin/crews/-components/use-crew-dialogs";
 
@@ -75,6 +76,12 @@ function AdminCrewPage() {
             </Button>
           </CardHeader>
           <CardBody className="space-y-3">
+            <CrewPhoto
+              crewId={crew.id}
+              name={crew.name}
+              photoUpdatedAt={crew.photoUpdatedAt}
+              readOnly
+            />
             {(location || crew.instagram) && (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                 {location && (
@@ -117,7 +124,7 @@ function AdminCrewPage() {
             </dl>
           </CardBody>
         </Card>
-        <CrewLineup members={members} />
+        <CrewLineup members={members} photos={{ crewId: crew.id, readOnly: true }} />
         <Card>
           <CardHeader className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

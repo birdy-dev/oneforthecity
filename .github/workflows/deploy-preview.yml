@@ -91,6 +91,7 @@ jobs:
           jq -e '.buildContext.isPreview == true' .cloudflare/output/v1/config.json > /dev/null
           jq -e --arg id "$database_id" --arg url "$preview_url" '
             .name == "oneforthecity" and .env.DB.id == $id and ((.domains // []) | length == 0)
+            and .env.CREW_PHOTOS.name == "oneforthecity-photos-preview"
             and .env.BETTER_AUTH_URL.value == $url
           ' .cloudflare/output/v1/workers/default/worker.config.json > /dev/null
           pnpm exec cf d1 migrations apply "$database_id" --dir drizzle

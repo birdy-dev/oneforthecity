@@ -102,6 +102,8 @@ export const crew = sqliteTable(
   "crew",
   {
     id: primaryId(),
+    photoUpdatedAt: integer("photo_updated_at"),
+    photoLockUntil: integer("photo_lock_until"),
     slug: text("slug").notNull().unique(),
     name: text("name").notNull(),
     city: text("city"),
@@ -127,6 +129,8 @@ export const crewMember = sqliteTable(
   "crew_member",
   {
     id: primaryId(),
+    photoUpdatedAt: integer("photo_updated_at"),
+    photoLockUntil: integer("photo_lock_until"),
     crewId: text("crew_id")
       .notNull()
       .references(() => crew.id, { onDelete: "cascade" }),
@@ -138,3 +142,9 @@ export const crewMember = sqliteTable(
   },
   (table) => [index("crew_member_crew_id_idx").on(table.crewId), idCheck("crew_member", table.id)],
 );
+
+export const pendingPhotoDeletion = sqliteTable("pending_photo_deletion", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  crewId: text("crew_id").notNull(),
+  memberId: text("member_id"),
+});

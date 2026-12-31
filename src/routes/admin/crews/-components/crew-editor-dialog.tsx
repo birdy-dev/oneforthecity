@@ -74,6 +74,7 @@ export function CrewEditorDialog({
       const member = {
         ...details,
         id: id ?? `${temporaryMemberIdPrefix}${++nextMemberId.current}`,
+        photoUpdatedAt: savedMembers.find((saved) => saved.id === id)?.photoUpdatedAt ?? null,
         alias: alias || null,
         instagram: instagram || null,
       };
@@ -109,8 +110,10 @@ export function CrewEditorDialog({
         const result = await action({
           ...value,
           categories: registered || meta.register ? value.categories : [],
-          members: members.map(({ id, alias, instagram, ...member }) => ({
-            ...member,
+          members: members.map(({ id, firstName, lastName, under16, alias, instagram }) => ({
+            firstName,
+            lastName,
+            under16,
             id: id.startsWith(temporaryMemberIdPrefix) ? undefined : id,
             alias: alias ?? "",
             instagram: instagram ?? "",

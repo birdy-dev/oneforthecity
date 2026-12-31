@@ -20,6 +20,7 @@ import {
   withU16EligibilityCheck,
 } from "@/src/features/crew/crew-registration.server";
 import { crewSlugForName } from "@/src/features/crew/crew-validation";
+import { cleanUpDeletedPhotos } from "@/src/features/crew/photo-cleanup.server";
 import { requireAdminAuth } from "@/src/lib/auth/admin-auth.server";
 import { user } from "@/src/lib/db/auth-schema";
 import type { Db } from "@/src/lib/db/db.server";
@@ -194,6 +195,7 @@ export async function saveCrewAndLineup(
     );
   }
   const email = await commitCrewBatch(db, id, account, writeCrew, statements);
+  if (removedMemberIds.length) await cleanUpDeletedPhotos(db);
   if (!wasRegistered && categories.length) {
     await sendRegistrationConfirmation({
       to: email,

@@ -150,6 +150,123 @@ async function withdraw(page: Page) {
   await expect(page.getByRole("button", { name: "Register crew" })).toBeVisible();
 }
 
+async function choosePhoto(page: Page, button: string, color: string) {
+  const jpeg = await page.evaluate((fill) => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 2800;
+    canvas.height = 2200;
+    const context = canvas.getContext("2d")!;
+    const gradient = context.createLinearGradient(0, 0, canvas.width, canvas.height);
+    gradient.addColorStop(0, "darkblue");
+    gradient.addColorStop(0.5, fill);
+    gradient.addColorStop(1, "orange");
+    context.fillStyle = gradient;
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg").split(",")[1];
+  }, color);
+  const picker = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: button, exact: true }).click();
+  const chooser = await picker;
+  await chooser.setFiles({
+    name: "photo.jpg",
+    mimeType: "image/jpeg",
+    buffer: Buffer.from(jpeg, "base64"),
+  });
+  return page.getByRole("dialog", { name: "Crop photo" });
+}
+
+test("crew photos follow registration and member photos stay private", async ({
+  page,
+  request,
+}) => {
+  const id = randomUUID();
+  const name = `Photos ${id}`;
+  await startCrew({ page, request }, `photos-${id}@example.test`, name);
+  await addMembers(page, 5);
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  // A PNG header is enough to reject the dimensions before decoding any pixels.
+  const header = Buffer.from("89504e470d0a1a0a0000000d494844520000000000000000", "hex");
+  header.writeUInt32BE(10000, 16);
+  header.writeUInt32BE(5001, 20);
+  const picker = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Select crew photo" }).click();
+  await (await picker).setFiles({ name: "large.png", mimeType: "image/png", buffer: header });
+  await expect(page.getByText("Choose a photo of 50 megapixels or less.")).toBeVisible();
+  const crop = await choosePhoto(page, "Choose another photo", "teal");
+  const save = crop.getByRole("button", { name: "Save photo" });
+  await expect(crop).toBeVisible();
+  await expect(save).toBeDisabled();
+  await crop.getByRole("checkbox").check();
+  const zoom = crop.getByRole("slider", { name: /Zoom/ });
+  await zoom.press("End");
+  await expect(crop.getByText(/Zoom out or choose a larger photo/)).toBeVisible();
+  await expect(save).toBeDisabled();
+  await zoom.press("Home");
+  await expect(crop.getByText("Excellent resolution")).toBeVisible();
+  await save.click();
+  await expect(crop).toBeHidden();
+  const crewPhoto = page.locator('article img[src^="/api/crews/"]');
+  await expect(crewPhoto).toHaveJSProperty("naturalWidth", 800);
+  const source = (await crewPhoto.getAttribute("src"))!;
+  expect((await request.get(source)).status()).toBe(404);
+
+  await submitCrew(page, ["Breaking"]);
+  await page
+    .getByRole("dialog", { name: "Registration confirmed" })
+    .getByRole("button", { name: "Close" })
+    .click();
+  await expect(await request.get(source)).toBeOK();
+  const crewMaster = new URL(source, page.url());
+  crewMaster.searchParams.set("size", "full");
+  expect((await request.get(crewMaster.href)).status()).toBe(404);
+  const master = await page.request.get(crewMaster.href);
+  await expect(master).toBeOK();
+  expect(master.headers()["content-type"]).toBe("image/webp");
+  expect((await master.body()).length).toBeLessThanOrEqual(2_000_000);
+
+  await choosePhoto(page, "Add photo for Alex Dancer", "purple");
+  await expect(crop.getByRole("checkbox")).toHaveCount(0);
+  await save.click();
+  await expect(crop).toBeHidden();
+  const portrait = page.locator('main img[src*="/members/"]');
+  await expect(portrait).toHaveJSProperty("naturalWidth", 128);
+  const memberSource = (await portrait.getAttribute("src"))!;
+  expect((await request.get(memberSource)).status()).toBe(404);
+  const full = new URL(memberSource, page.url());
+  full.searchParams.set("size", "full");
+  const dimensions = await page.evaluate(async (url) => {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    return [image.naturalWidth, image.naturalHeight];
+  }, full.href);
+  expect(dimensions).toEqual([2160, 2160]);
+  expect((await request.get(full.href)).status()).toBe(404);
+
+  await page.getByRole("button", { name: "Manage crew photo" }).click();
+  await choosePhoto(page, "Replace photo", "red");
+  await crop.getByRole("checkbox").check();
+  await save.click();
+  await expect(crop).toBeHidden();
+  await expect(crewPhoto).not.toHaveAttribute("src", source);
+  const replacement = (await crewPhoto.getAttribute("src"))!;
+  expect(replacement.split("?")[0]).toBe(source.split("?")[0]);
+
+  await page.goto("/2027/crews");
+  await expect(page.getByAltText(name)).toHaveAttribute("src", replacement);
+  await expect(portrait).toHaveCount(0);
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "Manage crew photo" })).toBeEnabled();
+  await withdraw(page);
+  expect((await request.get(replacement)).status()).toBe(404);
+  await page.getByRole("button", { name: "Manage photo for Alex Dancer" }).click();
+  await page.getByRole("button", { name: "Remove photo" }).click();
+  await page.getByRole("button", { name: "Confirm removal" }).click();
+  await expect(page.getByRole("button", { name: "Add photo for Alex Dancer" })).toBeVisible();
+  expect((await page.request.get(memberSource)).status()).toBe(404);
+});
+
 test("a new crew manager registers a ten-member crew for Open Style and Breaking", async ({
   page,
   request,

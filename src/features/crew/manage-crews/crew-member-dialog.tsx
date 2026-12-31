@@ -13,7 +13,7 @@ import { CrewCheckboxCard, Field } from "@/src/features/crew/crew-fields";
 import { crewMemberFormInput } from "@/src/features/crew/crew-validation";
 import type { crewMember } from "@/src/lib/db/schema";
 
-export type CrewMember = Omit<typeof crewMember.$inferSelect, "crewId">;
+export type CrewMember = Omit<typeof crewMember.$inferSelect, "crewId" | "photoLockUntil">;
 
 export type CrewMemberActions = {
   save: (values: z.input<typeof crewMemberFormInput>, id?: string) => Promise<CrewActionResult>;

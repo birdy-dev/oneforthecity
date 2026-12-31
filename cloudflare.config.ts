@@ -26,6 +26,14 @@ export default defineConfig(({ isPreview, mode }) => {
       observability: { logs: { enabled: true } },
       ...(isPreview || e2eUrl ? {} : { domains: ["oneforthecity.com"] }),
       env: {
+        CREW_PHOTOS: bindings.r2({
+          name: isLocalDevelopment
+            ? "oneforthecity-photos-dev"
+            : isPreview
+              ? "oneforthecity-photos-preview"
+              : "oneforthecity-photos",
+        }),
+        IMAGES: bindings.images(),
         DB: bindings.d1(
           isPreview
             ? { name: "oneforthecity-preview", id: previewDatabaseId }
