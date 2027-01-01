@@ -16,7 +16,7 @@ import {
 } from "@/src/features/crew/crew-limits";
 import {
   isDatabaseRejection,
-  sendRegistrationConfirmation,
+  sendRegistrationEmails,
   withU16EligibilityCheck,
 } from "@/src/features/crew/crew-registration.server";
 import { crewSlugForName } from "@/src/features/crew/crew-validation";
@@ -197,7 +197,7 @@ export async function saveCrewAndLineup(
   const email = await commitCrewBatch(db, id, account, writeCrew, statements);
   if (removedMemberIds.length) await cleanUpDeletedPhotos(db);
   if (!wasRegistered && categories.length) {
-    await sendRegistrationConfirmation({
+    await sendRegistrationEmails({
       to: email,
       crew: { id, name },
       categories,

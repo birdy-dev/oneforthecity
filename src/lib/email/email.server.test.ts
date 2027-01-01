@@ -86,3 +86,20 @@ it("requires both SMTP credentials before attempting to send", async () => {
   await expect(sendEmail({ to, email })).rejects.toThrow("both a username and a password");
   expect(smtp.createTransport).not.toHaveBeenCalled();
 });
+
+it("renders the organizer notification without a crew management link", async () => {
+  await sendEmail({
+    to: "contact@oneforthecity.com",
+    email: {
+      template: "crew-registration-notification",
+      args: { crewName: "River City", categories: ["breaking", "openstyle"] },
+    },
+  });
+  const { subject, html, text } = smtp.sendMail.mock.calls[0][0];
+  expect(subject).toBe("New crew registration - River City");
+  for (const body of [html, text]) {
+    expect(body).toContain("River City");
+    expect(body).toContain("Breaking and Open Style");
+    expect(body).not.toContain("/manager/");
+  }
+});

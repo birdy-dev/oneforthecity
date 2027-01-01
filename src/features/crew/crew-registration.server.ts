@@ -62,7 +62,7 @@ export async function registerCrew(
       }),
   );
   if (registered) {
-    await sendRegistrationConfirmation({
+    await sendRegistrationEmails({
       to: registered.email,
       crew: registered,
       categories,
@@ -103,7 +103,7 @@ export async function withdrawCrew(db: Db, scope: SQL | undefined) {
   if (!existing) throw new APIError("NOT_FOUND");
 }
 
-export async function sendRegistrationConfirmation({
+export async function sendRegistrationEmails({
   to,
   crew: { id, name },
   categories,
@@ -114,7 +114,7 @@ export async function sendRegistrationConfirmation({
   categories: CrewCategory[];
   baseURL: string | undefined;
 }) {
-  try {
+  async function sendConfirmation() {
     await sendEmail({
       to,
       email: {
@@ -127,7 +127,22 @@ export async function sendRegistrationConfirmation({
         },
       },
     });
-  } catch {
+  }
+
+  const [confirmation, notification] = await Promise.allSettled([
+    sendConfirmation(),
+    sendEmail({
+      to: "contact@oneforthecity.com",
+      email: {
+        template: "crew-registration-notification",
+        args: { crewName: name, categories },
+      },
+    }),
+  ]);
+  if (confirmation.status === "rejected") {
     console.error("Failed to send crew registration confirmation", id);
+  }
+  if (notification.status === "rejected") {
+    console.error("Failed to send crew registration notification", id);
   }
 }
