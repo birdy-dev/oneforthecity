@@ -1,10 +1,10 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { useHydrated, useRouter } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ImagePlus, Pencil } from "lucide-react";
+import { Download, ImagePlus, Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
-import { Button } from "@/src/components/ui/button";
+import { Button, ButtonAnchor } from "@/src/components/ui/button";
 import {
   DialogCancel,
   DialogContent,
@@ -42,18 +42,41 @@ export function CrewPhoto({ crewId, memberId, name, photoUpdatedAt, readOnly }: 
 
   if (readOnly) {
     return image ? (
-      <a
-        className="relative z-10 block shrink-0"
-        href={full}
-        aria-label={`Full resolution photo of ${name}`}
-      >
-        {image}
-      </a>
+      <Dialog.Root>
+        <Dialog.Trigger
+          render={<Button variant="ghost" size={memberId ? "icon" : "md"} />}
+          className={cn("relative z-10 rounded-lg p-0", memberId ? "size-11" : "w-full")}
+          aria-label={`View photo of ${name}`}
+        >
+          {image}
+        </Dialog.Trigger>
+        <DialogContent className="max-w-2xl space-y-3 p-4">
+          <DialogTitle className="wrap-anywhere">{name}</DialogTitle>
+          <FullPhoto src={full} name={name} />
+          <DialogFooter>
+            <DialogCancel>Close</DialogCancel>
+            <ButtonAnchor href={full} download={`${name}.webp`}>
+              <Download size={16} aria-hidden="true" />
+              Download full resolution
+            </ButtonAnchor>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog.Root>
     ) : null;
   }
 
   return (
     <EditablePhoto name={name} member={!!memberId} endpoint={endpoint} full={full} image={image} />
+  );
+}
+
+function FullPhoto({ src, name }: { src: string; name: string }) {
+  return (
+    <img
+      src={src}
+      alt={name}
+      className="mx-auto aspect-square max-h-[65dvh] rounded-lg object-contain"
+    />
   );
 }
 
@@ -226,7 +249,10 @@ function EditablePhoto({
       >
         <DialogContent
           finalFocus={trigger}
-          className="max-w-md space-y-3 p-4 transition-opacity data-ending-style:scale-100 data-starting-style:scale-100"
+          className={cn(
+            "space-y-3 p-4 transition-opacity data-ending-style:scale-100 data-starting-style:scale-100",
+            image && !source && !confirmRemoval && !checking ? "max-w-2xl" : "max-w-md",
+          )}
         >
           {open && input}
           <div>
@@ -268,16 +294,7 @@ function EditablePhoto({
             </>
           ) : (
             <>
-              {open && image && (
-                <a className="block text-center text-sm text-blue-700 underline" href={full}>
-                  <img
-                    src={full}
-                    alt={name}
-                    className="mx-auto mb-2 aspect-square max-h-[45dvh] rounded-lg"
-                  />
-                  View full resolution
-                </a>
-              )}
+              {open && image && <FullPhoto src={full} name={name} />}
               <Button className="min-h-11 w-full" onClick={() => picker.current?.click()}>
                 {image ? "Replace photo" : "Choose another photo"}
               </Button>
