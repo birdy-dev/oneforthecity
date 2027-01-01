@@ -136,7 +136,11 @@ it("confirms overlapping submissions only once and rejects a conflicting retry",
     to: "contact@oneforthecity.com",
     email: {
       template: "crew-registration-notification",
-      args: { crewName: "River City", categories: ["breaking", "openstyle"] },
+      args: {
+        adminUrl: `${baseURL}/admin/crews/river-city`,
+        crewName: "River City",
+        categories: ["breaking", "openstyle"],
+      },
     },
   });
 });
@@ -186,7 +190,11 @@ it("notifies organizers on admin registration and skips later edits", async () =
       to: "contact@oneforthecity.com",
       email: {
         template: "crew-registration-notification",
-        args: { crewName: name, categories: ["breaking"] },
+        args: {
+          adminUrl: `${baseURL}/admin/crews/river-city`,
+          crewName: name,
+          categories: ["breaking"],
+        },
       },
     });
   } finally {

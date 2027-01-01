@@ -58,6 +58,7 @@ export async function registerCrew(
       .returning({
         id: crew.id,
         name: crew.name,
+        slug: crew.slug,
         email: sql<string>`(select ${user.email} from ${user} where ${user.id} = ${crew.managerId})`,
       }),
   );
@@ -105,12 +106,12 @@ export async function withdrawCrew(db: Db, scope: SQL | undefined) {
 
 export async function sendRegistrationEmails({
   to,
-  crew: { id, name },
+  crew: { id, name, slug },
   categories,
   baseURL,
 }: {
   to: string;
-  crew: { id: string; name: string };
+  crew: { id: string; name: string; slug: string };
   categories: CrewCategory[];
   baseURL: string | undefined;
 }) {
@@ -129,15 +130,23 @@ export async function sendRegistrationEmails({
     });
   }
 
-  const [confirmation, notification] = await Promise.allSettled([
-    sendConfirmation(),
-    sendEmail({
+  async function sendNotification() {
+    await sendEmail({
       to: "contact@oneforthecity.com",
       email: {
         template: "crew-registration-notification",
-        args: { crewName: name, categories },
+        args: {
+          crewName: name,
+          categories,
+          adminUrl: new URL(`/admin/crews/${slug}`, baseURL).href,
+        },
       },
-    }),
+    });
+  }
+
+  const [confirmation, notification] = await Promise.allSettled([
+    sendConfirmation(),
+    sendNotification(),
   ]);
   if (confirmation.status === "rejected") {
     console.error("Failed to send crew registration confirmation", id);
