@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 
+import { saveCrewAndLineup } from "@/src/features/crew/admin-crews/admin-crew-mutations.server";
 import { registerCrew } from "@/src/features/crew/crew-registration.server";
 import { cleanUpDeletedPhotos } from "@/src/features/crew/photo-cleanup.server";
 import { user } from "@/src/lib/db/auth-schema";
@@ -117,7 +118,7 @@ it.each(["u16_breaking", "u16_openstyle"] as const)(
     db.update(crewMember).set({ under16: true }).where(dancer).run();
     await register(["breaking", category]);
     expect(read()).toMatchObject({ status: "submitted", categories: ["breaking", category] });
-    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(sendEmail).toHaveBeenCalledTimes(2);
   },
 );
 
@@ -126,5 +127,77 @@ it("confirms overlapping submissions only once and rejects a conflicting retry",
   await Promise.all([register(["breaking", "openstyle"]), register(["openstyle", "breaking"])]);
   await expect(register(["breaking"])).rejects.toMatchObject({ status: "CONFLICT" });
   expect(read()).toMatchObject({ status: "submitted", categories: ["breaking", "openstyle"] });
-  expect(sendEmail).toHaveBeenCalledTimes(1);
+  expect(sendEmail).toHaveBeenCalledTimes(2);
+  expect(sendEmail).toHaveBeenCalledWith({
+    to: "taylor@example.test",
+    email: expect.objectContaining({ template: "crew-registration-confirmation" }),
+  });
+  expect(sendEmail).toHaveBeenCalledWith({
+    to: "contact@oneforthecity.com",
+    email: {
+      template: "crew-registration-notification",
+      args: {
+        adminUrl: `${baseURL}/admin/crews/river-city`,
+        crewName: "River City",
+        categories: ["breaking", "openstyle"],
+      },
+    },
+  });
+});
+
+it("keeps the registration and manager confirmation when the notification fails", async () => {
+  const { register, read } = setupCrew();
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    vi.mocked(sendEmail)
+      .mockResolvedValueOnce(undefined)
+      .mockRejectedValueOnce(new Error("Unavailable"));
+    await register(["breaking"]);
+    expect(read()?.status).toBe("submitted");
+    expect(sendEmail).toHaveBeenCalledTimes(2);
+    expect(log).toHaveBeenCalledWith("Failed to send crew registration notification", read()!.id);
+  } finally {
+    log.mockRestore();
+  }
+});
+
+it("notifies organizers on admin registration and skips later edits", async () => {
+  const { db, read, members } = setupCrew();
+  const { id, name } = read()!;
+  const batchDb = Object.assign(db, {
+    async batch(statements: PromiseLike<unknown>[]) {
+      const results = [];
+      for (const statement of statements) results.push(await statement);
+      return results;
+    },
+  });
+  vi.stubEnv("BETTER_AUTH_URL", baseURL);
+  try {
+    for (const wasRegistered of [false, true]) {
+      await saveCrewAndLineup(
+        batchDb as unknown as Db,
+        id,
+        { name, members: [], categories: ["breaking"] },
+        {
+          writeCrew: db.update(crew).set({ name }).where(eq(crew.id, id)),
+          currentMemberCount: members.length,
+          wasRegistered,
+        },
+      );
+    }
+    expect(sendEmail).toHaveBeenCalledTimes(2);
+    expect(sendEmail).toHaveBeenCalledWith({
+      to: "contact@oneforthecity.com",
+      email: {
+        template: "crew-registration-notification",
+        args: {
+          adminUrl: `${baseURL}/admin/crews/river-city`,
+          crewName: name,
+          categories: ["breaking"],
+        },
+      },
+    });
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });

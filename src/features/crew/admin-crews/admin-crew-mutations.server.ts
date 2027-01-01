@@ -16,7 +16,7 @@ import {
 } from "@/src/features/crew/crew-limits";
 import {
   isDatabaseRejection,
-  sendRegistrationConfirmation,
+  sendRegistrationEmails,
   withU16EligibilityCheck,
 } from "@/src/features/crew/crew-registration.server";
 import { crewSlugForName } from "@/src/features/crew/crew-validation";
@@ -65,7 +65,7 @@ async function commitCrewBatch(
 ) {
   try {
     const savedManager = db
-      .select({ email: user.email })
+      .select({ email: user.email, slug: crew.slug })
       .from(crew)
       .innerJoin(user, eq(user.id, crew.managerId))
       .where(eq(crew.id, id));
@@ -73,7 +73,7 @@ async function commitCrewBatch(
       ? (await withU16EligibilityCheck(db.batch([account, writeCrew, savedManager, ...lineup])))[2]
       : (await withU16EligibilityCheck(db.batch([writeCrew, savedManager, ...lineup])))[1];
     if (!owner) throw new APIError("NOT_FOUND");
-    return owner.email;
+    return owner;
   } catch (error) {
     if (isDatabaseRejection(error, "FOREIGN KEY constraint failed"))
       throw new APIError("NOT_FOUND");
@@ -194,12 +194,12 @@ export async function saveCrewAndLineup(
       db.update(crew).set({ categories, status: "submitted" }).where(eq(crew.id, id)),
     );
   }
-  const email = await commitCrewBatch(db, id, account, writeCrew, statements);
+  const { email, slug } = await commitCrewBatch(db, id, account, writeCrew, statements);
   if (removedMemberIds.length) await cleanUpDeletedPhotos(db);
   if (!wasRegistered && categories.length) {
-    await sendRegistrationConfirmation({
+    await sendRegistrationEmails({
       to: email,
-      crew: { id, name },
+      crew: { id, name, slug },
       categories,
       baseURL: process.env.BETTER_AUTH_URL,
     });
